@@ -70,7 +70,7 @@ Pages on an allowed origin can send and read all these headers. Answers must not
 
 ### GET /autocomplete
 
-Searches your places and VietMap and returns one list, the best first. It takes the [search parameters](#search-parameters).
+The hybrid search: searches your places and VietMap at the same time, joins duplicates and returns one list, the best first. It takes the [search parameters](#search-parameters).
 
 <!-- cols: 20 80 -->
 

@@ -1,7 +1,7 @@
 # GeoSearch from the published image, no source code needed: docker compose up -d
 # Then open http://localhost:8080. Put your .xlsx, .csv and .json files into the folder "import" next to this file.
 # Settings go into a file .env next to it, for example VIETMAP_API_KEY=... and GEOSEARCH_ADMIN_KEY=... The file
-# .env.example of the download explains all of them.
+# .env.example of the download lists all of them.
 name: geosearch
 
 services:

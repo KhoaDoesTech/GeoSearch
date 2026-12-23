@@ -13,13 +13,12 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
-/** .env.example documents every setting of the server and of Docker Compose, with its real default. */
+/** .env.example lists every setting of the server and of Docker Compose, with its real default. */
 class SettingsTest {
 
     private static final Path ROOT = Path.of("..");
     private static final Path RESOURCES = Path.of("src/main/resources");
-    /** Commented out or not. A line of an explanation has a space after the #. */
-    private static final Pattern DOCUMENTED = Pattern.compile("(?m)^#?([A-Z][A-Z0-9_]*)=(.*)$");
+    private static final Pattern DOCUMENTED = Pattern.compile("(?m)^([A-Z][A-Z0-9_]*)=(.*)$");
     /** ${NAME:default} */
     private static final Pattern OF_SPRING = Pattern.compile("\\$\\{([A-Z][A-Z0-9_]*):([^}]*)}");
     /** ${NAME:-default} and ${NAME:+used when set} */

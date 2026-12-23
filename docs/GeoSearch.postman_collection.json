@@ -3,7 +3,7 @@
     "_postman_id": "423ac04c-2ca6-4f82-9bb1-5f67ded04556",
     "name": "GeoSearch API",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Address and place search over your own data and VietMap.\n\nSet `baseUrl` to your server, and `adminKey` when it has one. Chapter 8 of `GeoSearch-Documentation.pdf` explains all fields and errors."
+    "description": "Hybrid autocomplete over your own places and VietMap, in one ranked list.\n\nSet `baseUrl` to your server, and `adminKey` when it has one. Chapter 8 of `GeoSearch-Documentation.pdf` explains all fields and errors."
   },
   "variable": [
     {
@@ -882,7 +882,7 @@
             }
           ],
           "cookie": [],
-          "body": "{\n  \"version\": \"0.2.0\",\n  \"vietmap_enabled\": true,\n  \"admin_key_required\": true,\n  \"api_docs_enabled\": true\n}"
+          "body": "{\n  \"version\": \"0.2.1\",\n  \"vietmap_enabled\": true,\n  \"admin_key_required\": true,\n  \"api_docs_enabled\": true\n}"
         }
       ]
     },
