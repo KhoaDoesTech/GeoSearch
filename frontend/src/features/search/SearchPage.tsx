@@ -8,7 +8,7 @@ import { Sheet } from '../../shared/ui/Sheet'
 import type { Dataset } from '../dataset/useDataset'
 import { FilterBar } from './FilterBar'
 import { FilterSheet } from './FilterSheet'
-import { datasetNote, hasPlacesWithoutProvince, needsData, vietmapProblem } from './notes'
+import { datasetNote, needsData, vietmapProblem } from './notes'
 import { PlaceDetail } from './PlaceDetail'
 import { ResultList } from './ResultList'
 import { SearchBox } from './SearchBox'
@@ -61,13 +61,13 @@ export function SearchPage(props: Props) {
       place={place}
       displayType={shown?.options.displayType ?? options.displayType}
       onDisplayType={(displayType) => {
-        setChosen(keyOf(place))
+        setChosen(place)
         choose({ displayType })
       }}
       changing={dataset.changing}
       onEdit={() => {
         // Stays selected when the change moves it in the list.
-        setChosen(keyOf(place))
+        setChosen(place)
         onEdit(place)
       }}
       onRemove={() => {
@@ -118,7 +118,7 @@ export function SearchPage(props: Props) {
                     selected={selected}
                     vietmap={vietmap}
                     onSelect={(place) => {
-                      setChosen(keyOf(place))
+                      setChosen(place)
                       if (phone) onOpenDetail()
                     }}
                     onChoose={choose}
@@ -153,21 +153,20 @@ function describeScope(places: number | undefined, vietmap: boolean): string {
 
 /** What to know before reading the results. None of it keeps the list from being used. */
 function Notes({ shown: { response, options }, dataset, vietmap }: { shown: Shown; dataset: Dataset; vietmap: boolean }) {
-  const { results, dataset_error: datasetError, vietmap_error: vietmapError } = response
-  const own = options.source === 'vietmap' ? '' : datasetNote(dataset.status)
+  const { dataset_error: datasetError, vietmap_error: vietmapError } = response
+  // Without own places a search is one of VietMap, which is a way to use it and nothing to warn about.
+  const vietmapOnly = options.source === 'vietmap' || (vietmap && !options.source && needsData(dataset.status))
+  const own = vietmapOnly ? '' : datasetNote(dataset.status)
   return (
     <>
       {datasetError !== null && (
         <Message tone="warning" problem={{ message: 'Chưa tìm được trong dữ liệu riêng.', detail: datasetError }} />
       )}
-      {vietmap && vietmapError !== null && <Message tone="warning" problem={vietmapProblem(vietmapError)} />}
+      {vietmap && vietmapError !== null && <Message tone="warning" problem={vietmapProblem(vietmapError, options.source !== 'vietmap' && (dataset.status?.places ?? 0) > 0)} />}
       {own && (
         <Message tone="info" problem={{ message: own }}>
           <a className="link" href="#du-lieu">Mở Dữ liệu</a>
         </Message>
-      )}
-      {hasPlacesWithoutProvince(results, options) && (
-        <p className="hint">Vài nơi không ghi tỉnh, thành trong địa chỉ nên vẫn hiện, nhưng xếp thấp hơn.</p>
       )}
     </>
   )

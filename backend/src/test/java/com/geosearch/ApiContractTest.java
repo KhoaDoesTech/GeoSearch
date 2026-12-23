@@ -117,7 +117,7 @@ class ApiContractTest {
         mvc.perform(get("/openapi"))
                 .andExpect(jsonPath("$.paths['/api/v1/autocomplete'].get.responses['200'].content.keys()")
                         .value(contains("application/json")))
-                .andExpect(jsonPath("$.paths[*][*].operationId", hasSize(11)))
+                .andExpect(jsonPath("$.paths[*][*].operationId", hasSize(13)))
                 // A file and a JSON array are two ways to send the same.
                 .andExpect(jsonPath(upsert + ".requestBody.content.keys()")
                         .value(containsInAnyOrder("application/json", "multipart/form-data")))

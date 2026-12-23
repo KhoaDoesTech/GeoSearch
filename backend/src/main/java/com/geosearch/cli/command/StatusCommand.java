@@ -42,7 +42,11 @@ class StatusCommand extends ServerCommand {
         rows.add(List.of("Rows", String.format(Locale.ROOT, "%,d", status.places())
                 + (isLoading(status) ? ", still reading the data" : "")));
         rows.add(List.of("Last change", time(status.updatedAt())));
-        rows.add(List.of("Changes go to", status.storage().equals("database") ? "the database" : "the server"));
+        rows.add(List.of("Changes go to", switch (status.storage()) {
+            case "database" -> "the database";
+            case "memory" -> "memory only, a restart loses them";
+            default -> "the server";
+        }));
         if (status.hasSource()) {
             rows.add(List.of("Import files", status.files().isEmpty() ? "none" : String.join(", ", status.files())));
             rows.add(List.of("Last read", time(status.syncedAt())));

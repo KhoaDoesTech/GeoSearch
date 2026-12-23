@@ -21,9 +21,10 @@ const VIETMAP_PROBLEMS: [reason: RegExp, message: string][] = [
 export const usesVietmap = (enabled: boolean | undefined, response: PlaceResponse | undefined) =>
   enabled ?? response?.vietmap_error !== VIETMAP_NOT_SET_UP
 
-export function vietmapProblem(reason: string): Problem {
+/** @param own whether the list has the user's own places instead */
+export function vietmapProblem(reason: string, own: boolean): Problem {
   const [, message = 'VietMap chưa trả lời được.'] = VIETMAP_PROBLEMS.find(([pattern]) => pattern.test(reason)) ?? []
-  return { message: `${message} Danh sách chỉ có dữ liệu riêng.`, detail: reason }
+  return { message: own ? `${message} Danh sách chỉ có dữ liệu riêng.` : message, detail: reason }
 }
 
 /** Whether there are no places yet and none on their way, so that the user has to add some. */

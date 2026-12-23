@@ -21,6 +21,9 @@ NEXT STEPS
   After a restart  Your places are still there: they are saved in data/places.json and read into memory again.
                    To start empty, stop GeoSearch and delete that file. To never save them, write
                    GEOSEARCH_DATA_DIR= with nothing behind it into .env.
+  PostgreSQL       Set GEOSEARCH_DATABASE_URL in .env. Places are then kept in your table only, not in a file.
+                   The table is described in chapter 3 of the documentation.
+  VietMap only     Press "Xoá hết dữ liệu" on the page Dữ liệu, or run: geosearch.cmd delete --all --yes
   Settings         Copy .env.example to .env, edit it and start GeoSearch again.
   VietMap          Register for a key on https://maps.vietmap.vn/console-v2/register
                    Write the "Services" key into .env as VIETMAP_API_KEY.

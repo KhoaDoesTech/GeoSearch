@@ -80,7 +80,7 @@ export function PlaceEditor({ place, dataset, onClose }: Props) {
     event.preventDefault()
     if (changing) return
     setProblem(null)
-    const result = rowOf(fields, place === null)
+    const result = rowOf(fields)
     if ('problem' in result) return setProblem({ message: result.problem })
     const { row } = result
     if (!place) {
@@ -112,7 +112,13 @@ export function PlaceEditor({ place, dataset, onClose }: Props) {
         </>
       }
     >
-      <form id={formId} className="fields" onSubmit={submit}>
+      <form
+        id={formId}
+        className="fields"
+        onSubmit={submit}
+        // A failed change would be sent again as it was when the key is given, without what is typed now.
+        onChange={() => notice?.state === 'failed' && dismiss()}
+      >
         {loading && (
           <p className="hint" role="status">
             Đang tải địa điểm…

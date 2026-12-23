@@ -66,6 +66,14 @@ export function describeChange({ places, added, replaced, removed }: DatasetChan
   return done.length ? `Đã ${done.join(', ')}. Hiện có ${total}.` : `Dữ liệu không có gì thay đổi, vẫn là ${total}.`
 }
 
+/** What is left after all places were removed. Those of the files on the server cannot be removed from here. */
+export function describeCleared({ places, removed }: DatasetChange): string {
+  const done = removed > 0 ? `Đã xoá ${formatNumber(removed)} địa điểm. ` : ''
+  return places === 0
+    ? `${done}Không còn dữ liệu riêng nào.`
+    : `${done}Còn ${formatNumber(places)} địa điểm lấy từ file trên máy chủ. Để bỏ chúng, chuyển file ra khỏi thư mục import rồi bấm Đọc lại dữ liệu.`
+}
+
 /** The reasons of the server for a skipped row, which can follow the name of the file. */
 const SKIP_REASONS: [reason: RegExp, explain: (match: RegExpMatchArray) => string][] = [
   [/Id is empty$/, () => 'Thiếu mã (Id).'],

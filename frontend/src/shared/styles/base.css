@@ -4,6 +4,8 @@
 
 html {
   color-scheme: light;
+  /* Also where nothing scrolls: pages are equally wide, and nothing jumps sideways from one to the next. */
+  overflow-y: scroll;
   /* What gets the focus must not end below the search field, which stays at the top. */
   scroll-padding-top: 88px;
 }
@@ -179,4 +181,9 @@ h1:focus {
     transition: none !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Keeps its room. */
+.invisible {
+  visibility: hidden;
 }

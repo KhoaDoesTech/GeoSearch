@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { placeOf } from '../testing/place'
-import { keyOf, otherColumns, titleOf } from './place'
+import { keyOf, otherColumns, samePlace, titleOf } from './place'
 
 it('is titled by its name, or else its address', () => {
   expect(titleOf({ name: 'Kho 1', address: '1 Lê Lợi' })).toBe('Kho 1')
@@ -29,4 +29,11 @@ it('lists only the columns that are not shown elsewhere', () => {
     ['Loại', 'Kho'],
   ])
   expect(otherColumns(placeOf({ payload: null }))).toEqual([])
+})
+
+it('finds a place again after its name was changed, and never another one', () => {
+  const before = placeOf({ source: 'dataset', id: 'A', name: 'Kho 1' })
+  const after = placeOf({ source: 'dataset', id: 'A', name: 'Kho 2' })
+  expect(samePlace([placeOf({ source: 'dataset', id: 'B', name: 'Kho 1' }), after], before)).toBe(after)
+  expect(samePlace([placeOf({ source: 'vietmap', id: null, name: 'Kho 3' })], before)).toBeUndefined()
 })

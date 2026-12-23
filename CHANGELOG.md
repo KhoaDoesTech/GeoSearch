@@ -7,6 +7,11 @@ The versions follow [Semantic Versioning](https://semver.org).
 - **Changed:** the server starts without places, also as a download and from the source code. The demo file
   `data-test-demo.xlsx` is gone: load `import/samples/places-basic.xlsx` instead, 100 places with the columns `Id`,
   `Name`, `Address` and `Point`
+- Delete all places at once, to use VietMap only: **Xoá hết dữ liệu** on the page, `DELETE /api/v1/dataset?confirm=true`
+  or `geosearch delete --all --yes`
+- The log and `geosearch check` tell when an old `places.json` is not read any more because there is a database
+- Commands work from the source code too: `.\geosearch.cmd` on Windows, `./geosearch.sh` on Linux and macOS
+- `GET /api/v1/dataset/places?id=` finds places whose id has `/`, `\`, `;` or `%`. `storage` of the state can be `memory`
 - Downloads for macOS (Apple silicon and Intel) and for Linux on ARM
 - The start page shows how to set up both sources: load a file, and register for a VietMap key
 - Web page for phones: filters behind one button, and an icon for the home screen of iOS and Android
@@ -18,6 +23,10 @@ The versions follow [Semantic Versioning](https://semver.org).
 - Removed the sample `places-200.json`
 - **Fixed:** a file with very many columns or rows could use up the memory and stop the server from answering. It is now
   refused with `DATA_TOO_LARGE`
+- **Fixed:** buttons and panels of the web page moved when a filter, a question or a message appeared
+- **Fixed:** an edit without a name or with wrong coordinates could delete one name of a place
+- **Fixed:** a file that cannot be read in the import folder kept the places of a database from being loaded
+- **Fixed:** a place whose id the database writes in another way, such as a UUID in capitals, was deleted but still found
 - **Fixed:** searches became slower with every update of a large data set
 - **Fixed:** invisible spaces in `Id`, `Point` and column names, and empty rows, caused errors
 

@@ -67,12 +67,11 @@ export function FilterBar({ search: { options, choose }, vietmap }: Props) {
           value={limit}
           onChoose={(next) => choose({ limit: next })}
         />
-        {isFiltered(options) && (
-          <button type="button" className="button plain" onClick={() => choose(NO_FILTERS)}>
-            <Icon name="close" />
-            Bỏ lọc
-          </button>
-        )}
+        {/* Always there, so that the other buttons keep their place when a filter is chosen. */}
+        <button type="button" className="button plain" disabled={!isFiltered(options)} onClick={() => choose(NO_FILTERS)}>
+          <Icon name="close" />
+          Bỏ lọc
+        </button>
       </div>
     </div>
   )

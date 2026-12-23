@@ -6,10 +6,10 @@ import type { DatasetNotice } from './useDataset'
 const MARGIN_PX = 16
 
 /**
- * The notice in the lower corner, where the page has no place of its own for it. The page gets as much room below its
- * content as it is high, so that it never covers the last control.
+ * The notice in the lower corner, where it moves nothing on the page. The page gets as much room below its content as it
+ * is high, so that it never covers the last control.
  */
-export function Toast({ notice, onDismiss }: { notice: DatasetNotice; onDismiss: () => void }) {
+export function Toast(props: { notice: DatasetNotice; onDismiss: () => void; brief: boolean }) {
   const element = useRef<HTMLDivElement>(null)
 
   useLayoutEffect(() => {
@@ -26,7 +26,7 @@ export function Toast({ notice, onDismiss }: { notice: DatasetNotice; onDismiss:
 
   return (
     <div ref={element} className="toast">
-      <ChangeNotice notice={notice} onDismiss={onDismiss} brief />
+      <ChangeNotice {...props} />
     </div>
   )
 }

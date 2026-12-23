@@ -18,7 +18,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.UnaryOperator;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -91,8 +90,7 @@ public class ImportFiles {
             }
             read.put(file, result);
             files.add(name(file));
-            places.putAll(result.places().stream()
-                    .collect(Collectors.groupingBy(Place::id, LinkedHashMap::new, Collectors.toList())));
+            places.putAll(Place.byId(result.places()));
             String where = name(file) + ": ";
             result.skipped().forEach(row -> skipped.add(new PlaceImporter.Skipped(row.row(), where + row.reason())));
         }

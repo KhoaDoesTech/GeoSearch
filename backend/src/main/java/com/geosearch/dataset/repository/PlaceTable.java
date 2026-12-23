@@ -165,6 +165,10 @@ record PlaceTable(String name, Map<PlaceColumn, String> known, Map<String, Strin
         }
         Map<String, Object> all = new LinkedHashMap<>(record);
         all.remove(column);
+        if (extra == null) {
+            // The JSON null.
+            return all;
+        }
         Set<String> names = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
         names.addAll(all.keySet());
         extra.forEach((name, value) -> {

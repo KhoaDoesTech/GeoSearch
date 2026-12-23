@@ -85,6 +85,11 @@ pre.wrapped {
   overflow-wrap: anywhere;
 }
 
+/* The languages have the same height, so that what is below stays where it is. */
+.request-code pre {
+  height: 300px;
+}
+
 .code-with-hint {
   display: grid;
   gap: var(--space-2);
@@ -151,8 +156,17 @@ pre.wrapped {
   accent-color: var(--brand);
 }
 
-.weight p {
+.weight-help {
+  display: grid;
   grid-column: 1 / -1;
+}
+
+.weight-help > p {
+  grid-area: 1 / 1;
+}
+
+.weight-help > p:not(:last-child) {
+  visibility: hidden;
 }
 
 .formula {

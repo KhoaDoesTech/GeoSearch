@@ -150,6 +150,35 @@ class DatasetDatabaseTest {
     }
 
     @Test
+    void deletingAllAlsoDeletesTheRowsThatCannotBeUsedAndKeepsThePlacesOfTheFile() throws Exception {
+        execute("INSERT INTO places VALUES (NULL, 'Chợ Không Mã', '10,105')");
+        Path file = folder.resolve("places.csv");
+        Files.writeString(file, "Id,Name,Point\nf1,Chợ Từ File,\"10,105\"\n", StandardCharsets.UTF_8);
+        DatasetService dataset = service(file.toString());
+        dataset.sync();
+
+        assertThatThrownBy(() -> dataset.clear(false)).isInstanceOfSatisfying(ApiException.class,
+                e -> assertThat(e.code()).isEqualTo(ErrorCode.DELETIONS_NOT_CONFIRMED));
+        assertThat(engine.size()).isEqualTo(3);
+
+        assertThat(dataset.clear(true).removed()).isEqualTo(2);
+        assertThat(engine.all()).extracting(Place::id).containsExactly("f1");
+        assertThat(dataset.sync().skipped()).as("rows left in the table").isZero();
+    }
+
+    @Test
+    void aFileThatCannotBeUsedDoesNotKeepTheDatabaseFromBeingLoaded() throws Exception {
+        Path file = folder.resolve("places.csv");
+        Files.writeString(file, "Name\nChợ\n", StandardCharsets.UTF_8);
+        DatasetService dataset = service(file.toString());
+
+        assertThat(dataset.sync().skipped()).isEqualTo(1);
+
+        assertThat(engine.size()).isEqualTo(2);
+        assertThat(dataset.status().syncError()).startsWith("places.csv: The columns Id, Name and Point are required");
+    }
+
+    @Test
     void theDatabaseCountsForAnIdThatTheFileHasToo() throws SQLException, IOException {
         Path file = folder.resolve("places.csv");
         Files.writeString(file, "Id,Name,Point\ns1,Chợ Từ File,\"10,105\"\nf1,Chợ Khác,\"10,105\"\n",

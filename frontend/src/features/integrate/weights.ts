@@ -65,7 +65,7 @@ export const WEIGHTS: WeightField[] = [
   },
 ]
 
-export type Signal = keyof Signals
+type Signal = keyof Signals
 
 /** The signals of the score, in the order of the formula. */
 export const SIGNALS = WEIGHTS.filter(({ key }) => key !== 'half_distance_km') as (WeightField & { key: Signal })[]

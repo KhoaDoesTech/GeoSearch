@@ -2,6 +2,8 @@ import { API } from './config'
 import { areNumbers, fetchJson, isObject, STATUS_TIMEOUT_MS } from './http'
 import type { PlaceResponse, RankedResponse, Source, Weights } from './types'
 
+/** The server rejects longer queries. */
+export const MAX_QUERY_LENGTH = 200
 const SEARCH_TIMEOUT_MS = 15_000
 
 type PriorityMode = 'top' | 'tie'

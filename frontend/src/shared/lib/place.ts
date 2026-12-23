@@ -9,6 +9,11 @@ export function keyOf({ source, id, ref_id, address, name, point }: Place): stri
   return [source, id ?? ref_id ?? address, name, point].join('|')
 }
 
+/** The same place in a newer list. One of the user's own keeps its Id when its name or point was changed. */
+export const samePlace = (places: Place[], chosen: Place): Place | undefined =>
+  places.find((place) => keyOf(place) === keyOf(chosen)) ??
+  places.find(({ source, id }) => id !== null && id === chosen.id && source === chosen.source)
+
 /** The columns of the user's file that are not shown as the name, address or point of the place anyway. */
 export function otherColumns({ id, name, address, point, payload }: Place): [column: string, value: string][] {
   const compact = (value: string) => value.replace(/\s/g, '')

@@ -11,8 +11,9 @@ public record DatasetStatusResponse(
         int places,
         @Schema(nullable = true, description = "When the places last changed, null before the first change")
         Instant updatedAt,
-        @Schema(description = "Where changes made through the API are kept: a `database` table, or a file on the "
-                + "`server`", allowableValues = {"server", "database"})
+        @Schema(description = "Where changes made through the API are kept: a `database` table, a file on the "
+                + "`server`, or only in `memory`, where a restart loses them",
+                allowableValues = {"server", "database", "memory"})
         String storage,
         @Schema(description = "Whether the server has an import folder or a database, which can be read again")
         boolean hasSource,

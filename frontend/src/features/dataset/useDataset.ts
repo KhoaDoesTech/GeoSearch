@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   getDatasetStatus,
+  removeAllPlaces,
   removePlace,
   saveRows,
   sendFile,
@@ -9,7 +10,7 @@ import {
 } from '../../shared/api/dataset'
 import { hasCode, problemOf, type Problem } from '../../shared/api/errors'
 import type { DatasetChange, DatasetStatus, Row } from '../../shared/api/types'
-import { describeChange, describeUploadFailure, rejection } from './messages'
+import { describeChange, describeCleared, describeUploadFailure, rejection } from './messages'
 
 /** Used until the server has said how large a file may be. */
 const DEFAULT_MAX_FILE_BYTES = 50 * 1024 * 1024
@@ -24,9 +25,11 @@ const KEY_FORMAT = /^[\x21-\x7e]+$/
 export interface DatasetNotice extends Problem {
   /** Tells notices with the same text apart, so that each is shown afresh. */
   id: number
-  state: 'question' | 'pending' | 'done' | 'failed'
+  state: 'pending' | 'done' | 'failed'
   /** The counts, when the change was more than one place. */
   change?: DatasetChange
+  /** What to do about the rows that were skipped. */
+  advice?: string
   /** The answers to a question. */
   actions?: { label: string; danger?: boolean; run: () => void }[]
   /** Set when the server needs its key: runs the same change again with it. */
@@ -44,7 +47,7 @@ interface Change {
   onDone?: () => void
 }
 
-const withCounts = (change: DatasetChange) => ({ message: describeChange(change), change })
+const withCounts = (advice: string) => (change: DatasetChange) => ({ message: describeChange(change), change, advice })
 
 /** The user's own data on the server: its state, and every way to change it. */
 export function useDataset(onChanged: () => void) {
@@ -63,7 +66,7 @@ export function useDataset(onChanged: () => void) {
   /** Counts the start and the end of each change, so that a status asked for before or during one is not shown. */
   const changes = useRef(0)
   const busy = useRef(false)
-  const replacing = mode === 'replace' && (status?.places ?? 0) > 0
+  const replacing = mode === 'replace' && status?.places !== 0
   const maxBytes = typeof status?.max_file_size === 'number' ? status.max_file_size : DEFAULT_MAX_FILE_BYTES
 
   const show = useCallback((next: NewNotice) => setNotice({ ...next, id: ++noticeId.current }), [])
@@ -161,7 +164,7 @@ export function useDataset(onChanged: () => void) {
       void run({
         pending: `Đang nạp ${sent.name}…`,
         send: (sentKey) => sendFile(sent, mode, deleteMissing, sentKey),
-        done: withCounts,
+        done: withCounts('Sửa các dòng này trong file rồi nạp lại bằng “Thêm và cập nhật”.'),
         onDone: () => setFile(null),
         failed: (cause) => {
           if (!hasCode(cause, 'DELETIONS_NOT_CONFIRMED')) return describeUploadFailure(cause, sent, maxBytes)
@@ -186,7 +189,13 @@ export function useDataset(onChanged: () => void) {
   )
 
   const sync = useCallback(
-    () => void run({ pending: 'Đang đọc lại dữ liệu…', send: syncDataset, done: withCounts, failed: problemOf }),
+    () =>
+      void run({
+        pending: 'Đang đọc lại dữ liệu…',
+        send: syncDataset,
+        done: withCounts('Sửa các dòng này trên máy chủ, trong file hoặc database, rồi bấm Đọc lại dữ liệu.'),
+        failed: problemOf,
+      }),
     [run],
   )
 
@@ -216,6 +225,17 @@ export function useDataset(onChanged: () => void) {
     [run],
   )
 
+  const clear = useCallback(
+    () =>
+      void run({
+        pending: 'Đang xoá hết dữ liệu…',
+        send: removeAllPlaces,
+        done: (change) => ({ message: describeCleared(change) }),
+        failed: problemOf,
+      }),
+    [run],
+  )
+
   const dismiss = useCallback(() => setNotice(null), [])
   /** Takes away what is no longer news. A change that still runs stays visible. */
   const dismissOld = useCallback(() => setNotice((current) => (current?.state === 'pending' ? current : null)), [])
@@ -236,6 +256,7 @@ export function useDataset(onChanged: () => void) {
     sync,
     save,
     remove,
+    clear,
     dismiss,
     dismissOld,
   }

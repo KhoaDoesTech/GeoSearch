@@ -61,7 +61,7 @@ const MESSAGES = {
   UNEXPECTED_STATUS: ({ status }: Facts) => `Máy chủ trả về lỗi ${status}.`,
 } satisfies Record<string, string | ((facts: Facts) => string)>
 
-export type ErrorCode = keyof typeof MESSAGES
+type ErrorCode = keyof typeof MESSAGES
 
 /** The code of an error whose body has none, as a proxy in front of the server answers. */
 const CODES_BY_STATUS: Partial<Record<number, ErrorCode>> = {

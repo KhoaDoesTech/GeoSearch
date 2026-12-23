@@ -1,5 +1,6 @@
 @echo off
-rem Starts GeoSearch with its own Java runtime, Ctrl+C stops it. With a command it runs that one: geosearch.cmd help
+rem Starts GeoSearch, Ctrl+C stops it. With a command it runs that one: .\geosearch.cmd help
+rem A download has its own Java. In the source code this uses the server that start.ps1 has built.
 setlocal DisableDelayedExpansion
 rem Java for Windows loses letters such as those of Vietnamese in arguments, but not in variables.
 set GEOSEARCH_CLI_ARGS=%*
@@ -7,7 +8,16 @@ set "GEOSEARCH_CLI_DIR=%CD%"
 set "started=%cmdcmdline:"=%"
 rem Settings, import and data are next to this file.
 cd /d "%~dp0"
-set java=runtime\bin\java.exe -XX:MaxRAMPercentage=75 -XX:+UseStringDeduplication -XX:+ExitOnOutOfMemoryError -jar geosearch.jar
+set program=runtime\bin\java.exe
+set jar=geosearch.jar
+if exist runtime goto found
+cd backend
+set jar=target\geosearch.jar
+if not exist %jar% echo The server is not built yet. Run this first: powershell -ExecutionPolicy Bypass -File start.ps1& exit /b 1
+set program=java
+if defined JAVA_HOME set "program=%JAVA_HOME%\bin\java.exe"
+:found
+set java="%program%" -XX:MaxRAMPercentage=75 -XX:+UseStringDeduplication -XX:+ExitOnOutOfMemoryError -jar %jar%
 
 if not defined GEOSEARCH_CLI_ARGS goto server
 rem UTF-8 while the command runs, so that the console shows every letter.
@@ -30,5 +40,7 @@ exit /b %result%
 
 :folder
 rem Java for Windows does not start from a path with letters such as those of Vietnamese.
-runtime\bin\java.exe -version >nul 2>&1 || echo Java cannot start from this folder. Move GeoSearch to a path with English letters only, such as C:\GeoSearch
+if "%program%"=="runtime\bin\java.exe" (
+    %program% -version >nul 2>&1 || echo Java cannot start from this folder. Move GeoSearch to a path with English letters only, such as C:\GeoSearch
+)
 exit /b 0

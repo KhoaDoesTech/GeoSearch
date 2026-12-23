@@ -139,7 +139,7 @@ class LocalCommandsTest {
     }
 
     @Test
-    void readsTheDatabase() throws SQLException {
+    void readsTheDatabase() throws SQLException, IOException {
         String url = "jdbc:h2:mem:cli;DB_CLOSE_DELAY=-1";
         try (Connection connection = DriverManager.getConnection(url)) {
             connection.createStatement().execute("""
@@ -149,7 +149,11 @@ class LocalCommandsTest {
         }
 
         assertThat(check(Map.of("GEOSEARCH_DATABASE_URL", url)).out())
-                .contains("Table places, rows: 1, not usable: 1", "Changes are written to it");
+                .contains("Table places, rows: 1, not usable: 1", "Changes are written to it")
+                .doesNotContain("places.json");
+        write("data/places.json", "[]");
+        assertThat(check(Map.of("GEOSEARCH_DATABASE_URL", url, "GEOSEARCH_DATA_DIR", path("data"))).out())
+                .contains("places.json is not read, because there is a database");
         assertThat(check(Map.of("GEOSEARCH_DATABASE_URL", "jdbc:h2:mem:empty")).out())
                 .contains("PROBLEM  Database").doesNotContain("server log");
         assertThat(check(Map.of("GEOSEARCH_DATABASE_URL", "postgresql://me:hidden@localhost:1/x")).out())

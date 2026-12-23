@@ -1,3 +1,4 @@
+import { withoutTrailingSlash } from '../../shared/api/config'
 import { autocompletePath, parametersOf, type SearchOptions } from '../../shared/api/search'
 import { isThisMachine } from '../../shared/lib/host'
 
@@ -15,9 +16,16 @@ interface Example {
 /** The address has no character that a double quote would not protect, because every parameter is encoded. */
 export const curlOf = ({ text, options, absolute }: Example) => `curl "${absolute(autocompletePath(text, options))}"`
 
-/** Loads a file with the command line of the server. It finds a server on its own machine by itself. */
-export const importCommandOf = (server: URL) =>
-  `geosearch import places.xlsx${isThisMachine(server.hostname) ? '' : ` --url ${server.origin}`}`
+/**
+ * Loads a file with the command line of the server, called in its folder. It finds a server on its own machine by itself.
+ *
+ * @param server its address, which can have a path behind a proxy
+ */
+export function importCommandOf(server: URL, windows: boolean): string {
+  const tool = windows ? '.\\geosearch.cmd' : './geosearch.sh'
+  const address = isThisMachine(server.hostname) ? '' : ` --url ${withoutTrailingSlash(server.origin + server.pathname)}`
+  return `${tool} import places.xlsx${address}`
+}
 
 const quote = (value: string) => `'${JSON.stringify(value).slice(1, -1).replace(/\\"/g, '"').replace(/'/g, "\\'")}'`
 

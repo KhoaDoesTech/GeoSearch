@@ -68,11 +68,11 @@ write_openapi() {
 
 case "$platform" in
     windows-*)
-        cp packaging/geosearch.cmd "$bundle/"
+        cp geosearch.cmd "$bundle/"
         "${jdk}jar" --create --no-manifest --file "dist/$name.zip" -C dist "$name"
         ;;
     *)
-        cp packaging/geosearch.sh "$bundle/"
+        cp geosearch.sh "$bundle/"
         chmod +x "$bundle/geosearch.sh"
         # Without the extra files that the tar of macOS adds for its own attributes.
         COPYFILE_DISABLE=1 tar -czf "dist/$name.tar.gz" -C dist "$name"

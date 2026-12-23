@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { problemOf, type Problem } from '../../shared/api/errors'
 import { autocomplete, type SearchOptions } from '../../shared/api/search'
 import type { Place, PlaceResponse } from '../../shared/api/types'
-import { keyOf } from '../../shared/lib/place'
+import { samePlace } from '../../shared/lib/place'
 import { DEFAULT_OPTIONS } from './options'
 
 interface SearchRequest {
@@ -28,7 +28,7 @@ export function useSearch() {
   const [shown, setShown] = useState<Shown | null>(null)
   const [error, setError] = useState<Problem | null>(null)
   const [loading, setLoading] = useState(false)
-  const [chosen, setChosen] = useState<string | null>(null)
+  const [chosen, setChosen] = useState<Place | null>(null)
   const { options, request } = form
 
   /** @param place the suggestion that was chosen, selected as soon as the list has it */
@@ -36,7 +36,7 @@ export function useSearch() {
     const text = typed.trim()
     if (!text) return
     setForm((current) => ({ ...current, request: { text, options: current.options } }))
-    setChosen(place ? keyOf(place) : null)
+    setChosen(place ?? null)
   }, [])
 
   /** Changes options and, when there was a search, searches again with them. */
@@ -75,8 +75,7 @@ export function useSearch() {
     return () => controller.abort()
   }, [request])
 
-  const results = shown?.response.results
-  const picked = results?.find((place) => keyOf(place) === chosen)
+  const picked = shown && chosen ? samePlace(shown.response.results, chosen) : undefined
 
   return { options, text: request?.text ?? '', shown, error, loading, picked, submit, choose, repeat, setChosen }
 }

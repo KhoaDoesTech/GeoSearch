@@ -114,6 +114,10 @@ public final class GeoSearchClient {
                 .collect(Collectors.joining("&"))).DELETE(), DatasetChangeResponse.class);
     }
 
+    public Answer<DatasetChangeResponse> deleteAll() {
+        return send(change("/dataset?confirm=true").DELETE(), DatasetChangeResponse.class);
+    }
+
     /** An id in the address of a request, which has a limited length. */
     public static String idParameter(String id) {
         return "id=" + encoded(id);

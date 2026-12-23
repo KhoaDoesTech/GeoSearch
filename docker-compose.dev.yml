@@ -6,6 +6,8 @@ name: geosearch-dev
 
 services:
   db:
+    # Not started again with Docker, unlike the one of docker-compose.yml.
+    restart: "no"
     environment:
       POSTGRES_PASSWORD: geosearch
     ports:

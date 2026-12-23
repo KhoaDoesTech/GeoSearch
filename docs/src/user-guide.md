@@ -118,6 +118,7 @@ Rows that cannot be used are skipped, the others are loaded. Open **dòng bị b
 | Add a place | In **Dữ liệu** press **Thêm một địa điểm**. Fill in the form and press **Thêm địa điểm**. **Thêm cột khác** adds a column of your own |
 | Change a place | Find it in **Tìm kiếm**, press **Sửa**, then **Lưu thay đổi**. The id cannot be changed |
 | Delete a place | Find it, press **Xoá**, then confirm with **Xoá địa điểm**. **Giữ lại** keeps it |
+| Delete all places | In **Dữ liệu** press **Xoá hết dữ liệu**, then confirm with **Xoá hết**. Searches then use VietMap only |
 
 The next search already shows the change.
 
