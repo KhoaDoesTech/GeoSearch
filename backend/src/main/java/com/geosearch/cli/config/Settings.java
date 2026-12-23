@@ -1,10 +1,12 @@
 package com.geosearch.cli.config;
 
 import com.geosearch.cli.support.CommandFailedException;
+import com.geosearch.cli.support.Program;
 import com.geosearch.common.config.ApiProperties;
 import com.geosearch.common.config.EmptyVariables;
 import com.geosearch.common.io.TableReader;
 import com.geosearch.dataset.config.DatasetProperties;
+import com.geosearch.dataset.config.UploadLimit;
 import com.geosearch.dataset.importer.PlaceImporter;
 import com.geosearch.geography.service.AdminDirectory;
 import com.geosearch.search.config.SearchProperties;
@@ -62,7 +64,6 @@ public final class Settings {
     private static final Set<String> OF_DOCKER_COMPOSE = Set.of("GEOSEARCH_VERSION");
     /** ${NAME:default} */
     private static final Pattern PLACEHOLDER = Pattern.compile("\\$\\{([A-Z][A-Z0-9_]*):");
-    private static final String MAX_UPLOAD_SIZE = "spring.servlet.multipart.max-file-size";
     private static final Pattern NAME = Pattern.compile("(?:GEOSEARCH|VIETMAP)_.*");
     private static final Map<Class<?>, String> EXPECTED = Map.of(
             Integer.class, "a whole number",
@@ -127,7 +128,8 @@ public final class Settings {
 
     /** Blank without one. */
     public String adminKey() {
-        return environment.getProperty("geosearch.api.admin-key", "").strip();
+        // Bound like the server does it, because a key can have the characters of a placeholder.
+        return Binder.get(environment).bind("geosearch.api.admin-key", String.class).orElse("").strip();
     }
 
     public Optional<ApiProperties> api() {
@@ -153,7 +155,7 @@ public final class Settings {
     /** The importer of the server, with its limits. */
     public PlaceImporter importer() {
         DatasetProperties properties = dataset()
-                .orElseThrow(() -> new CommandFailedException("A setting is wrong, see: geosearch check"));
+                .orElseThrow(() -> new CommandFailedException("A setting is wrong, see: " + Program.call("check")));
         return new PlaceImporter(new AdminDirectory(),
                 new TableReader.Limits(properties.maxRows(), properties.maxColumns()));
     }
@@ -169,10 +171,10 @@ public final class Settings {
             problems.addAll(bind(property, Boolean.class).problems());
         }
         // The rule of DatasetController, which only the running server can apply.
-        maxUploadSize().map(DataSize::toBytes).filter(size -> size < 1 || size >= Integer.MAX_VALUE).ifPresent(
-                size -> problems.add(new Problem(variables.get(MAX_UPLOAD_SIZE),
-                        "must be more than 0 and less than 2 GB")));
-        return problems;
+        maxUploadSize().filter(size -> !UploadLimit.allows(size))
+                .ifPresent(size -> problems.add(new Problem(UploadLimit.VARIABLE, UploadLimit.RULE)));
+        // One variable can set several properties.
+        return problems.stream().distinct().toList();
     }
 
     /** The names of the variables in the files .env that were read. Empty without one. */

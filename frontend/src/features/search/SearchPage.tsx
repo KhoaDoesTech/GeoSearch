@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Place } from '../../shared/api/types'
+import { focusMain } from '../../shared/lib/focus'
 import { formatNumber } from '../../shared/lib/format'
 import { keyOf, titleOf } from '../../shared/lib/place'
 import { PHONE, useMediaQuery } from '../../shared/lib/useMediaQuery'
@@ -26,6 +27,8 @@ interface Props {
   dataset: Dataset
   /** Whether results of VietMap can be expected. */
   vietmap: boolean
+  /** Whether it is known what the server has to search in. */
+  ready: boolean
   onEdit: (place: Place) => void
   /** Whether the details are open over the list, which they are on a phone. */
   detailOpen: boolean
@@ -35,7 +38,7 @@ interface Props {
 
 /** The search field, and below it either how to start or the results with the details of one. */
 export function SearchPage(props: Props) {
-  const { search, dataset, vietmap, onEdit, detailOpen, onOpenDetail, onCloseDetail } = props
+  const { search, dataset, vietmap, ready, onEdit, detailOpen, onOpenDetail, onCloseDetail } = props
   const { options, text, shown, error, loading, picked, submit, choose, repeat, setChosen } = search
   const phone = useMediaQuery(PHONE)
   const start = text === ''
@@ -57,7 +60,6 @@ export function SearchPage(props: Props) {
 
   const detail = (place: Place) => (
     <PlaceDetail
-      key={keyOf(place)}
       place={place}
       displayType={shown?.options.displayType ?? options.displayType}
       onDisplayType={(displayType) => {
@@ -84,11 +86,11 @@ export function SearchPage(props: Props) {
         <div className="wrap">
           <h1 className={start ? undefined : 'visually-hidden'}>Tìm địa điểm và địa chỉ</h1>
           <SearchBox searched={text} options={options} onSubmit={submit} busy={loading} />
-          {start && <p>{describeScope(dataset.status?.places, vietmap)}</p>}
+          {start && <p>{describeScope(dataset.status?.places, ready && vietmap)}</p>}
         </div>
       </div>
 
-      {start && <StartPanel dataset={dataset} vietmap={vietmap} onSearch={submit} />}
+      {start && ready && <StartPanel dataset={dataset} vietmap={vietmap} onSearch={submit} />}
       {!start && nothingToSearch && (
         <div className="start wrap">
           <section aria-labelledby="nothing-to-search">
@@ -102,12 +104,19 @@ export function SearchPage(props: Props) {
           {phone ? <FilterSheet search={search} vietmap={vietmap} /> : <FilterBar search={search} vietmap={vietmap} />}
           {error && (
             <Message tone="error" problem={error}>
-              <button type="button" className="button" onClick={repeat}>
+              <button
+                type="button"
+                className="button"
+                onClick={() => {
+                  focusMain()
+                  repeat()
+                }}
+              >
                 Thử lại
               </button>
             </Message>
           )}
-          {loading && <SlowNote />}
+          {loading && !dataset.offline && <SlowNote />}
           {shown && <Notes shown={shown} dataset={dataset} vietmap={vietmap} />}
           {(shown || loading) && (
             <div className="columns-2">
@@ -128,7 +137,7 @@ export function SearchPage(props: Props) {
                 )}
               </section>
               {!phone && selected && (
-                <aside className="panel detail-panel" aria-label="Chi tiết">
+                <aside key={keyOf(selected)} className="panel detail-panel" aria-label="Chi tiết">
                   {detail(selected)}
                 </aside>
               )}
@@ -172,14 +181,18 @@ function Notes({ shown: { response, options }, dataset, vietmap }: { shown: Show
   )
 }
 
-/** Says that the page still waits when the server is slow. */
+/** Says that the page still waits when the server is slow. Over the page, so that the list below keeps its place. */
 function SlowNote() {
   const [slow, setSlow] = useState(false)
   useEffect(() => {
     const timer = setTimeout(() => setSlow(true), SLOW_MS)
     return () => clearTimeout(timer)
   }, [])
-  return <div role="status">{slow && <p className="hint">Máy chủ trả lời chậm, vẫn đang đợi kết quả.</p>}</div>
+  return (
+    <div className="page-note" role="status">
+      {slow && <p>Máy chủ trả lời chậm, vẫn đang đợi kết quả.</p>}
+    </div>
+  )
 }
 
 /** Rows in the shape of the results. */

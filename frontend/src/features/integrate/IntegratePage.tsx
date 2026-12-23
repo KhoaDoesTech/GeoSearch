@@ -90,7 +90,7 @@ function TextForm({ search: { text, loading, submit } }: { search: Search }) {
         value={typed}
         onChange={(event) => setTyped(event.target.value)}
       />
-      <button type="submit" className="button primary">
+      <button type="submit" className="button primary" aria-busy={loading}>
         {loading && <span className="spinner" />}
         Gửi
       </button>

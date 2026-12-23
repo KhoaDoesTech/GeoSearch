@@ -167,6 +167,8 @@ export function useDataset(onChanged: () => void) {
         done: withCounts('Sửa các dòng này trong file rồi nạp lại bằng “Thêm và cập nhật”.'),
         onDone: () => setFile(null),
         failed: (cause) => {
+          // The browser would send neither this file nor a corrected one again, so it has to be chosen once more.
+          if (hasCode(cause, 'INVALID_FILE', 'INVALID_DATA', 'INVALID_REQUEST', 'FILE_CHANGED')) setFile(null)
           if (!hasCode(cause, 'DELETIONS_NOT_CONFIRMED')) return describeUploadFailure(cause, sent, maxBytes)
           return {
             ...problemOf(cause),

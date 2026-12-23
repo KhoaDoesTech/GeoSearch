@@ -102,7 +102,7 @@ function SkippedRows({ change, advice }: { change: DatasetChange; advice?: strin
   const { skipped, skipped_rows: rows } = change
   const unlisted = skipped - rows.length
   return (
-    <details className="skipped" open>
+    <details open>
       <summary>{formatNumber(skipped)} dòng bị bỏ qua</summary>
       <div className="skipped-rows" tabIndex={0} role="region" aria-label="Các dòng bị bỏ qua">
         <table>

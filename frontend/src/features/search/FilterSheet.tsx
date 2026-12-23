@@ -45,8 +45,9 @@ export function FilterSheet({ search: { options, choose }, vietmap }: Props) {
         aria-label={count > 0 ? `Lọc, đang dùng ${count}` : 'Lọc'}
         onClick={() => setOpen(true)}
       >
-        <Icon name="sliders" />
-        <span>{count > 0 ? `Lọc (${count})` : 'Lọc'}</span>
+        {/* As wide as the icon, so that nothing moves with the first filter. */}
+        {count > 0 ? <strong className="filter-count">{count}</strong> : <Icon name="sliders" />}
+        <span>Lọc</span>
       </button>
       {open && (
         <Sheet

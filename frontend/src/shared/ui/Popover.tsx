@@ -96,7 +96,8 @@ export function Popover({ icon, label, title, active, disabled, kind = 'dialog',
         {chevron && <Icon name="chevron" />}
       </button>
       {open && (
-        <div ref={panel} id={panelId} className={`popover ${kind}`} role="group" aria-label={title}>
+        // A press on its text gives it the focus, which would otherwise leave the panel and close it.
+        <div ref={panel} id={panelId} className={`popover ${kind}`} role="group" aria-label={title} tabIndex={-1}>
           {children(close)}
         </div>
       )}

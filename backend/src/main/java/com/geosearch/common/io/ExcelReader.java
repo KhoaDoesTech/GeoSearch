@@ -13,14 +13,17 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.dhatim.fastexcel.reader.Cell;
 import org.dhatim.fastexcel.reader.ReadableWorkbook;
 import org.dhatim.fastexcel.reader.ReadingOptions;
 import org.dhatim.fastexcel.reader.Row;
+import org.dhatim.fastexcel.reader.Sheet;
+import org.dhatim.fastexcel.reader.SheetVisibility;
 
-/** The rows of the first sheet of a .xlsx file, with each cell as Excel shows it. */
+/** The rows of the first sheet of a .xlsx file that is not hidden, with each cell as Excel shows it. */
 public final class ExcelReader implements TableReader {
 
     /** Excel shows at most 15 significant digits: 0.1 + 0.2 is 0.3, not 0.30000000000000004. */
@@ -28,6 +31,12 @@ public final class ExcelReader implements TableReader {
     /** A number format that shows a date or a time, ignoring quoted text, colours and conditions in brackets. */
     private static final Pattern DATE_FORMAT = Pattern.compile("[dmyhs]", Pattern.CASE_INSENSITIVE);
     private static final Pattern NOT_A_PART_OF_THE_FORMAT = Pattern.compile("\"[^\"]*\"|\\[[^]]*]|\\\\.");
+    /** Hours that go on after 24, as [h]:mm shows them. */
+    private static final Pattern ELAPSED = Pattern.compile("\\[h+]", Pattern.CASE_INSENSITIVE);
+    private static final long SECONDS_PER_DAY = 86_400;
+    /** What a formula shows that has failed, such as a lookup that found nothing. */
+    private static final Pattern ERROR_VALUE =
+            Pattern.compile("#(?:N/A|REF!|VALUE!|NAME\\?|DIV/0!|NUM!|NULL!|SPILL!|CALC!)");
     private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
     /** The cells take a few times the memory of their XML, so a larger file could not be read anyway. */
     private static final long MAX_UNPACKED = Runtime.getRuntime().maxMemory() / 4;
@@ -47,7 +56,7 @@ public final class ExcelReader implements TableReader {
     }
 
     private static Table readSheet(byte[] content, Limits limits) throws IOException {
-        try (ReadableWorkbook workbook = open(content); Stream<Row> stream = workbook.getFirstSheet().openStream()) {
+        try (ReadableWorkbook workbook = open(content); Stream<Row> stream = sheet(workbook).openStream()) {
             Iterator<Row> sheet = stream.iterator();
             Table.Builder table = new Table.Builder(limits);
             while (sheet.hasNext()) {
@@ -56,6 +65,13 @@ public final class ExcelReader implements TableReader {
             }
             return table.build();
         }
+    }
+
+    private static Sheet sheet(ReadableWorkbook workbook) {
+        return workbook.getSheets()
+                .filter(sheet -> sheet.getVisibility() == SheetVisibility.VISIBLE)
+                .findFirst()
+                .orElseGet(workbook::getFirstSheet);
     }
 
     private static List<String> cells(Row row) {
@@ -75,14 +91,17 @@ public final class ExcelReader implements TableReader {
         }
     }
 
-    /** The value as Excel shows it, without its number format: 12.5, 2024-05-01, 07:30, TRUE. */
+    /** The value as Excel shows it, without its number format: 12.5, 2024-05-01, 07:30, TRUE. An error is no value. */
     private static String text(Cell cell) {
         String raw = cell.getRawValue() == null ? "" : cell.getRawValue().strip();
         return switch (cell.getType()) {
             case NUMBER -> isDate(cell) ? date(cell, raw) : number(raw);
-            case FORMULA -> !isNumber(raw) ? raw : isDate(cell) ? date(cell, raw) : number(raw);
+            case FORMULA -> !isNumber(raw)
+                    ? ERROR_VALUE.matcher(raw).matches() ? "" : raw
+                    : isDate(cell) ? date(cell, raw) : number(raw);
             case BOOLEAN -> Boolean.TRUE.equals(cell.asBoolean()) ? "TRUE" : "FALSE";
-            case STRING, ERROR, EMPTY -> cell.getText() == null ? raw : cell.getText().strip();
+            case ERROR -> "";
+            case STRING, EMPTY -> cell.getText() == null ? raw : cell.getText().strip();
         };
     }
 
@@ -107,6 +126,10 @@ public final class ExcelReader implements TableReader {
         }
         if (days.compareTo(BigDecimal.ONE) < 0) {
             return value.toLocalTime().toString();
+        }
+        if (ELAPSED.matcher(cell.getDataFormatString()).find()) {
+            long minutes = Math.round(days.doubleValue() * SECONDS_PER_DAY / 60);
+            return String.format(Locale.ROOT, "%d:%02d", minutes / 60, minutes % 60);
         }
         return value.toLocalTime().equals(LocalTime.MIDNIGHT)
                 ? value.toLocalDate().toString()

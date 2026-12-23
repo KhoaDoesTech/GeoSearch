@@ -17,6 +17,7 @@ import java.util.stream.Collectors;
 final class RequestValues {
 
     private static final Pattern DIGITS = Pattern.compile("[0-9]{1,10}");
+    private static final Pattern DECIMAL = Pattern.compile("[0-9]{1,10}(\\.[0-9]{1,20})?");
 
     private RequestValues() {
     }
@@ -50,8 +51,19 @@ final class RequestValues {
         return number;
     }
 
-    static Double number(String name, String value) {
-        return parse(name, value, Double::valueOf, name + " must be a number");
+    /** @param aboveZero whether 0 itself is refused */
+    static Double number(String name, String value, boolean aboveZero, double max) {
+        String text = text(value);
+        if (text == null) {
+            return null;
+        }
+        // Not Double.valueOf alone, which also takes "0x1p3", "1d" and "NaN".
+        double number = DECIMAL.matcher(text).matches() ? Double.parseDouble(text) : -1;
+        if (number < 0 || number > max || (aboveZero && number == 0)) {
+            throw invalid(name, String.format(Locale.ROOT, "%s must be a number %s %.0f", name,
+                    aboveZero ? "above 0 and at most" : "from 0 to", max));
+        }
+        return number;
     }
 
     /** VietMap shows the circle center in brackets, so they are accepted around any position. */

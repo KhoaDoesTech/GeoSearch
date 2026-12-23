@@ -9,7 +9,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
  */
 public record WeightOverrides(
         @Parameter(name = "text_weight", description = "Weight of the words found, above 0",
-                schema = @Schema(type = "number", minimum = "0", maximum = "1000"))
+                schema = @Schema(type = "number", exclusiveMinimumValue = 0, maximum = "1000"))
         String text,
         @Parameter(name = "phrase_weight", description = "Weight of the same word order",
                 schema = @Schema(type = "number", minimum = "0", maximum = "1000"))
@@ -24,6 +24,6 @@ public record WeightOverrides(
                 schema = @Schema(type = "number", minimum = "0", maximum = "1000"))
         String exact,
         @Parameter(name = "half_distance_km", description = "Distance at which closeness is one half, in km, above 0",
-                schema = @Schema(type = "number", minimum = "0", maximum = "100000"))
+                schema = @Schema(type = "number", exclusiveMinimumValue = 0, maximum = "100000"))
         String halfDistanceKm) {
 }

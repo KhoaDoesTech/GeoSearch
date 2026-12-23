@@ -23,7 +23,8 @@ public record DatasetStatusResponse(
         @Schema(nullable = true, description = "When the files or database were last read, null before that "
                 + "or without them")
         Instant syncedAt,
-        @Schema(nullable = true, description = "Why the last read of the files or database failed, null when it worked")
+        @Schema(nullable = true, description = "Why the last read of the files or database failed, or that the "
+                + "places saved on the server are damaged. Null when all is well")
         String syncError,
         @Schema(description = "Rows of the files or database that cannot be used, see the server log", example = "0")
         int skippedRows,

@@ -1,5 +1,6 @@
 package com.geosearch.dataset.repository;
 
+import com.geosearch.common.config.InvalidSettingException;
 import com.geosearch.common.exception.ApiException;
 import com.geosearch.common.exception.ErrorCode;
 import com.geosearch.common.util.FreeMemory;
@@ -52,7 +53,7 @@ public class ImportFiles {
     }
 
     public ImportFiles(String path, PlaceImporter importer) {
-        this.path = Path.of(path).toAbsolutePath();
+        this.path = InvalidSettingException.path("GEOSEARCH_IMPORT_PATH", path);
         this.importer = importer;
     }
 

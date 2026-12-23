@@ -1,8 +1,8 @@
-/** Lower-cases and removes accents, like the server does. */
+/** Lower-cases and removes accents and apostrophes, like the server does. */
 export function fold(text: string): string {
   return text
     .normalize('NFD')
-    .replace(/\p{Mn}/gu, '')
+    .replace(/[\p{Mn}'\u2018\u2019\u02BC]/gu, '')
     .replace(/đ/gi, 'd')
     .toLowerCase()
 }
@@ -17,7 +17,7 @@ export function matches(name: string, typed: string): boolean {
 /** @param whole all texts of the place together, when the text is only a part of them */
 export type Highlighter = (text: string, whole?: string) => { part: string; marked: boolean }[]
 
-const WORDS = /([\p{L}\p{N}]+)/u
+const WORDS = /([\p{L}\p{N}]+(?:['\u2018\u2019\u02BC][\p{L}\p{N}]+)*)/u
 
 /**
  * Returns a function that splits a text so that joining the parts gives it back. A part is marked when it is a word of

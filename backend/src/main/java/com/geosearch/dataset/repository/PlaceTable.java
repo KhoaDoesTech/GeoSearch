@@ -71,6 +71,10 @@ record PlaceTable(String name, Map<PlaceColumn, String> known, Map<String, Strin
         return known.get(PlaceColumn.ID);
     }
 
+    String placeName() {
+        return known.get(PlaceColumn.NAME);
+    }
+
     String quoted(String column) {
         return quote.isEmpty() ? column : quote + column.replace(quote, quote + quote) + quote;
     }
@@ -152,7 +156,15 @@ record PlaceTable(String name, Map<PlaceColumn, String> known, Map<String, Strin
     /** The record with the members of its payload column as columns of their own. The table's columns count first. */
     static Map<String, Object> expanded(Map<String, Object> record) {
         String column = record.keySet().stream().filter(PAYLOAD::equalsIgnoreCase).findFirst().orElse(null);
-        if (column == null || !(record.get(column) instanceof String text)) {
+        if (column == null) {
+            return record;
+        }
+        if (record.get(column) == null) {
+            Map<String, Object> others = new LinkedHashMap<>(record);
+            others.remove(column);
+            return others;
+        }
+        if (!(record.get(column) instanceof String text)) {
             return record;
         }
         Map<String, Object> extra;

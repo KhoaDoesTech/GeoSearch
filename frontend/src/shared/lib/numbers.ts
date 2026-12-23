@@ -7,10 +7,16 @@ export function parseDecimal(text: string): number | null {
   return DECIMAL.test(value) ? Number(value) : null
 }
 
-/** Whether the text is "lat,lng" with both inside the range of the earth, as the server requires. */
-export function isValidPoint(text: string): boolean {
+/** Latitude or longitude, as the server requires. */
+const DEGREES = /^[+-]?\d{1,3}(\.\d+)?$/
+
+/**
+ * The position as "lat,lng", or null when it is none on earth. There is no latitude beyond 90, so a text with one is
+ * "lng,lat", which the server corrects in the same way.
+ */
+export function parsePoint(text: string): string | null {
   const parts = text.split(',').map((part) => part.trim())
-  if (parts.length !== 2 || !parts.every((part) => DECIMAL.test(part))) return false
-  const [lat, lng] = parts.map(Number)
-  return Math.abs(lat) <= 90 && Math.abs(lng) <= 180
+  if (parts.length !== 2 || !parts.every((part) => DEGREES.test(part))) return null
+  const [lat, lng] = Math.abs(Number(parts[0])) > 90 ? parts.reverse() : parts
+  return Math.abs(Number(lat)) <= 90 && Math.abs(Number(lng)) <= 180 ? `${lat},${lng}` : null
 }

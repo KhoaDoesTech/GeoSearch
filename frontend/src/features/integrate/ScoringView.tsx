@@ -63,7 +63,7 @@ function WeightPanel({ tried, onTry }: Pick<Props, 'tried' | 'onTry'>) {
     <section className="panel weights" aria-labelledby={`${id}-title`}>
       <header>
         <h2 id={`${id}-title`}>Trọng số</h2>
-        <button type="button" className="button" disabled={!changed} onClick={() => onTry({})}>
+        <button type="button" className="button" aria-disabled={!changed} onClick={() => changed && onTry({})}>
           Về mặc định
         </button>
       </header>

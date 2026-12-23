@@ -371,8 +371,8 @@ class SearchServiceTest {
                             new PlaceInfo("new", 0.0, "Đường D", "12 Chợ Phượng", "12 Chợ Phượng, Đường D",
                                     List.of(new Boundary(2, 7, "B", "Phường", "Phường B")),
                                     List.of("1002-1"), List.of(new PlaceInfo.EntryPoint("gate", "Cổng 1")),
-                                    new PlaceInfo("old", 0.01, "Xã A", "12 Chợ Phượng", "", List.of(), List.of(),
-                                            List.of(), null, null), null),
+                                    new PlaceInfo("old", 0.01, "Xã A", "12 Chợ Phượng", "12 Chợ Phượng, Xã A", List.of(),
+                                            List.of(), List.of(), null, null), null),
                             new PlaceInfo(null, 0.0, "", "Chợ Phượng Mới", "Chợ Phượng Mới", List.of(), List.of(),
                                     List.of(), null, null));
         }

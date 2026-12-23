@@ -15,6 +15,14 @@ class GeoPointTest {
         assertThat(GeoPoint.parse("-90,180")).contains(new GeoPoint(-90, 180));
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"105.25,10.5", " 105.25 , 10.5 "})
+    void readsTheLongitudeFirstWhenItCannotBeALatitude(String text) {
+        assertThat(GeoPoint.parse(text)).contains(new GeoPoint(10.5, 105.25));
+        assertThat(GeoPoint.isSwapped(text)).isTrue();
+        assertThat(GeoPoint.isSwapped("10.5,105.25")).isFalse();
+    }
+
     @Test
     void isWrittenWithoutAnExponent() {
         assertThat(new GeoPoint(0.00001, 106).toString()).isEqualTo("0.00001,106");
@@ -22,7 +30,7 @@ class GeoPointTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"", "10.5", "10.5,", "abc,105", "10,105,3", "90.1,105", "10,181", "NaN,105", "Infinity,105",
+    @ValueSource(strings = {"", "10.5", "10.5,", "abc,105", "10,105,3", "90.1,105", "105,-90.1", "10,181", "181,10", "NaN,105", "Infinity,105",
             "10.5;105.2", "10,,105", "10° N,105° E",
             "1e1,105", "0x1p3,106", "10f,105", "10.5d,105", " ,105", "١٠,١٠٥"})
     void rejectsInvalidText(String text) {

@@ -3,6 +3,7 @@ package com.geosearch.dataset.repository;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.geosearch.common.config.InvalidSettingException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -42,7 +43,8 @@ class DatabaseUrlTest {
             "postgresql://u:secret#1@db/shop", "postgresql:///shop", "postgresql://u:secret@/shop"})
     void refusesWhatItCannotReadWithoutShowingIt(String url) {
         assertThatThrownBy(() -> DatabaseUrl.parse(url))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOfSatisfying(InvalidSettingException.class,
+                        e -> assertThat(e.variable()).isEqualTo("GEOSEARCH_DATABASE_URL"))
                 .hasMessageNotContaining("secret")
                 .hasNoCause();
     }

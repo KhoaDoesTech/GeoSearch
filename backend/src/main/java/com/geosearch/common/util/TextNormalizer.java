@@ -34,6 +34,8 @@ public final class TextNormalizer {
         }
     };
 
+    /** People leave them out when they type: "McDonald's" is "mcdonalds", "Cư M'gar" is "cu mgar". */
+    private static final String APOSTROPHES = "'\u2018\u2019\u02BC";
     /** The combining marks of the five tones. */
     private static final String TONES = "\u0300\u0301\u0303\u0309\u0323";
 
@@ -75,16 +77,19 @@ public final class TextNormalizer {
 
     /**
      * Without the punctuation that would keep two words together: "Đ.Lê Lợi", "P.Bến Nghé" and "TP.HCM" are how
-     * addresses are written. Between digits it stays, so "1.5" is one word.
+     * addresses are written, "12,14 Đồng Khởi" has two numbers. A dot between digits stays, so "1.5" is one word.
+     * Apostrophes are left out, which keeps their word together.
      */
     private static String separateWords(String text) {
-        StringBuilder result = new StringBuilder(text);
+        StringBuilder result = new StringBuilder(text.length());
         for (int i = 0; i < text.length(); i++) {
             char c = text.charAt(i);
             boolean betweenDigits = i > 0 && isDigit(text.charAt(i - 1))
                     && i + 1 < text.length() && isDigit(text.charAt(i + 1));
-            if ((c == '.' || c == ':' || c == '_') && !betweenDigits) {
-                result.setCharAt(i, ' ');
+            if (c == ',' || c == ';' || (c == '.' || c == ':' || c == '_') && !betweenDigits) {
+                result.append(' ');
+            } else if (APOSTROPHES.indexOf(c) < 0) {
+                result.append(c);
             }
         }
         return result.toString();
@@ -171,7 +176,7 @@ public final class TextNormalizer {
 
     /**
      * The words by which places are found and compared: those of {@link #words} with the usual short forms written out.
-     * "Q5" and "q 5" are "quan 5", "TP.HCM" is "thanh pho ho chi minh".
+     * "Q5", "q 5" and "Quận 05" are "quan 5", "TP.HCM" is "thanh pho ho chi minh".
      */
     public static List<String> searchWords(String text) {
         List<String> split = withoutGluedUnits(words(text));
@@ -184,7 +189,8 @@ public final class TextNormalizer {
                 written.add(NUMBERED_UNITS.get(word));
             } else if (NAMED_UNITS.containsKey(word) && !next.isEmpty()) {
                 written.addAll(NAMED_UNITS.get(word));
-            } else if (NUMBERED_UNITS.containsKey(previous) && isNumber(word)) {
+            } else if (isNumber(word)
+                    && (NUMBERED_UNITS.containsKey(previous) || NUMBERED_UNITS.containsValue(previous))) {
                 written.add(withoutLeadingZeros(word));
             } else if (CITIES.containsKey(word)) {
                 written.addAll(CITIES.get(word));

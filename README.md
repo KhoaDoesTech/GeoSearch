@@ -59,6 +59,9 @@ Then **open a new terminal**, because an open one does not see new programs, and
 
 ### 2. Get the code
 
+On Windows, choose a folder whose path has English letters only, such as `C:\GeoSearch`. Java does not run in a folder such as
+`Tài liệu`.
+
 ```bash
 git clone https://github.com/KhoaDoesTech/GeoSearch.git
 cd GeoSearch

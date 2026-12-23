@@ -82,7 +82,7 @@ Searches your places and VietMap and returns one list, the best first. It takes 
 | `dataset_error` | Why your places are missing, or `null` |
 | `vietmap_error` | Why results of VietMap are missing, or `null` |
 
-The status is 200 also when one source or both have failed, so read the error fields. A server without a VietMap key always answers with `VietMap is not configured on the server.` unless you send `sources=dataset`. After an outage VietMap is not asked for 10 seconds. The wording of these texts can change.
+The status is 200 also when one source or both have failed, so read the error fields. A server without a VietMap key answers with `VietMap is not configured on the server.` unless you send `sources=dataset` or the text is too short to be searched. After an outage VietMap is not asked for 10 seconds. The wording of these texts can change.
 
 ### Search parameters
 
@@ -238,7 +238,8 @@ All changes except the deletion of one place return this answer when the new dat
 | `storage` | Where changes are kept: a file on the `server`, the `database`, or only in `memory` until the server stops |
 | `has_source` | There is an import folder or a database, so that `sync` can be used |
 | `files` | Files that were read from the import folder |
-| `synced_at`, `sync_error` | When the sources were last read, and why it failed. Each can be `null` |
+| `synced_at` | When the sources were last read, `null` without sources |
+| `sync_error` | Why the last read failed, or that the places saved on the server are damaged. `null` when all is well |
 | `skipped_rows` | Number of rows that could not be used then |
 | `max_file_size` | Largest upload in bytes |
 
@@ -265,7 +266,7 @@ All changes except the deletion of one place return this answer when the new dat
 |---|---|---|
 | `INVALID_PARAMETER` | 400 | A parameter is missing or wrong. `detail` says what is allowed |
 | `INVALID_REQUEST` | 400 | The body is not a JSON array in UTF-8, or the part `file` is missing |
-| `INVALID_FILE` | 400 | The file is damaged, has a password or another format |
+| `INVALID_FILE` | 400 | The file is damaged, has a password, a wrong quote or another format |
 | `UNSUPPORTED_API_VERSION` | 400 | The path has another version than `v1` |
 | `UNAUTHORIZED` | 401 | The admin key is missing or wrong |
 | `FORBIDDEN` | 403 | A page of another site sent a change |

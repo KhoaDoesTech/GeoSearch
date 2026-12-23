@@ -72,7 +72,7 @@ public class DatasetService {
      * @param hasSource whether there are files or a database to read again
      * @param files the names of the import files that are read
      * @param syncedAt when the files or database were last read, null before that or without them
-     * @param syncError why the last read failed, null when it worked
+     * @param syncError why the last read failed or what is wrong with the saved places, null when all is well
      * @param skippedRows rows of the files or database that cannot be used
      */
     public record Status(int places, Instant updatedAt, PlaceStore.Kind storage, boolean hasSource,
@@ -105,7 +105,7 @@ public class DatasetService {
             return;
         }
         try {
-            engine.replace(store.read().places());
+            engine.replace(store.read().places(), store.changedAt());
         } catch (ApiException e) {
             log.error("The places saved on the server cannot be searched: {}", e.getMessage());
             load = new Load(null, e.getMessage(), 0);
@@ -121,7 +121,7 @@ public class DatasetService {
         PlaceSearchEngine.Status places = engine.status();
         Load last = load;
         return new Status(places.places(), places.updatedAt(), store.kind(), hasSources(), imported.files(),
-                last.at(), last.error(), last.skippedRows());
+                last.at(), last.error() == null ? store.damage() : last.error(), last.skippedRows());
     }
 
     /** The rows with this id, as they were read. Empty when there are none. */

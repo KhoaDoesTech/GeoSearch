@@ -50,7 +50,7 @@ public enum ErrorCode {
     }
 
     /** The code of an error that the framework raised, by its status. */
-    static ErrorCode of(HttpStatusCode status) {
+    public static ErrorCode of(HttpStatusCode status) {
         return switch (status.value()) {
             case 400 -> INVALID_REQUEST;
             case 401 -> UNAUTHORIZED;

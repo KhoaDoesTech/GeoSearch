@@ -33,7 +33,7 @@ Use WGS 84 in decimal degrees, latitude first. Web maps show them like this.
 | Value | Accepted |
 |---|---|
 | `10.757,106.676` | Yes. With a decimal comma, write `10,757;106,676` |
-| `106.676,10.757` | No, swapped. The message shows the right order |
+| `106.676,10.757` | Yes, longitude first. A latitude is never above 90, so it is read and returned as `10.757,106.676` |
 | `10°45'25"N` | No, convert it to decimal degrees first |
 
 ### Addresses
@@ -51,7 +51,7 @@ When the province is missing or the address could mean two areas, the place is s
 
 | Format | Rules |
 |---|---|
-| Excel | `.xlsx` without a password, not `.xls`. The first sheet is read, its first row holds the names of the columns. Formulas count with their last result |
+| Excel | `.xlsx` without a password, not `.xls`. The first sheet that is not hidden is read, its first row holds the names of the columns. Formulas count with their last result, and errors such as `#N/A` are empty |
 | CSV | UTF-8, in Excel **CSV UTF-8**. Separated by comma, semicolon or tab. Values that contain the separator are in double quotes, a double quote inside them is written twice |
 | JSON | UTF-8, a list of objects as below. Values are text, numbers, `true`, `false` or `null`, not lists or objects |
 
@@ -152,7 +152,6 @@ The command `validate` shows every problem of a file and changes nothing. After 
 |---|---|
 | `Id is empty`, `Name is empty` | Fill in the value |
 | `Point is not "lat,lng" …`, `Lat must be a number …` | Write decimal degrees, see [Coordinates](#coordinates) |
-| `Latitude and longitude are swapped …` | Swap the two values |
 | `The row has more values than there are columns …` | Put values that contain the separator into double quotes |
 
 **The whole file is refused**, the places from before stay:
@@ -164,5 +163,6 @@ The command `validate` shows every problem of a file and changes nothing. After 
 | `No row can be used …` | Correct the problem in the message. Often `Lat` and `Lng` are the wrong columns |
 | `Old .xls files …` | Save it as `.xlsx` without a password |
 | `The CSV file is not UTF-8` | Save it as **CSV UTF-8** |
-| `The CSV file is broken …` | Close the double quote that is still open |
+| `Row 7 has text after a closing quote …` | Put the whole value into double quotes and write each quote inside it twice: `"Quán ""Ngon"" Phở"` |
+| `Row 7 has a value whose quote is never closed` | Close it, or write a single quote inside the value twice |
 | `Maximum upload size exceeded` | Split the file, or have the limit raised |

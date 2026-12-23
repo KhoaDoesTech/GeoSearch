@@ -501,4 +501,4 @@ For help, write to {{support}}. Include the version, what you did, and the `requ
 | No results of VietMap | Run `check --vietmap`. With `VietMap blocked the request`, the key is not the **Services** key or its quota is used up, see [VietMap key](#vietmap-key) |
 | A phone does not reach the server | See [Phones and other computers](#phones-and-other-computers) |
 | Status 429 for many users at once | Behind a proxy, set `SERVER_FORWARD_HEADERS_STRATEGY=native`. Otherwise all users count as one |
-| A file `places.json.broken-…` appears | Some saved places could not be read, and this is a copy of them. Correct it and import it |
+| A file `places.json.broken-…` appears | Some saved places could not be read, and this is a copy of them. The page and `sync_error` say so until the next change. Restore a backup, or correct the copy and import it |

@@ -30,7 +30,7 @@ export function DatasetPage({ dataset, info, dragging, onAdd }: Props) {
               : 'Địa điểm của bạn, tìm được ngay sau khi nạp.'}
           </p>
         </div>
-        <button type="button" className="button" disabled={changing} onClick={onAdd}>
+        <button type="button" className="button" aria-disabled={changing} onClick={() => !changing && onAdd()}>
           <Icon name="add" />
           Thêm một địa điểm
         </button>

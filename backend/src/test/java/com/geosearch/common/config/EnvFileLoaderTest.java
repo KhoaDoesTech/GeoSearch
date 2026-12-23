@@ -3,9 +3,11 @@ package com.geosearch.common.config;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -45,6 +47,17 @@ class EnvFileLoaderTest {
         assertThat(load(line).getProperty("KEY")).isEqualTo(value);
         assertThat(load("# first\r\n" + line + "\r\nOTHER=x\r\n").getProperty("KEY")).isEqualTo(value);
         assertThat(load("\uFEFF" + line).getProperty("KEY")).isEqualTo(value);
+    }
+
+    /** As Notepad and older versions of PowerShell save it. */
+    @Test
+    void readsAFileInUtf16() throws IOException {
+        for (Charset charset : List.of(StandardCharsets.UTF_16LE, StandardCharsets.UTF_16BE)) {
+            byte[] content = "\uFEFFKEY=Dữ liệu\r\n".getBytes(charset);
+
+            assertThat(new EnvFileLoader().load("test", new ByteArrayResource(content)).getFirst().getProperty("KEY"))
+                    .isEqualTo("Dữ liệu");
+        }
     }
 
     /** For the placeholders of application.yml, and for the names that Spring itself knows. */

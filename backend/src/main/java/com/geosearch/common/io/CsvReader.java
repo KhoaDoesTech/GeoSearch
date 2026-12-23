@@ -2,6 +2,7 @@ package com.geosearch.common.io;
 
 import com.geosearch.common.exception.ApiException;
 import com.geosearch.common.exception.ErrorCode;
+import com.geosearch.common.util.Encodings;
 import com.opencsv.CSVReader;
 import com.opencsv.CSVReaderBuilder;
 import com.opencsv.RFC4180ParserBuilder;
@@ -12,8 +13,6 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.CharacterCodingException;
-import java.nio.charset.Charset;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 /**
@@ -41,7 +40,7 @@ public final class CsvReader implements TableReader {
                     ErrorCode.INVALID_FILE, "The CSV file is not UTF-8. In Excel save it as \"CSV UTF-8\"", e);
         } catch (IOException | CsvValidationException e) {
             throw new ApiException(
-                    ErrorCode.INVALID_FILE, "The CSV file is broken, check that every quote is closed", e);
+                    ErrorCode.INVALID_FILE, "The CSV file is broken, check its quotes", e);
         }
     }
 
@@ -59,33 +58,57 @@ public final class CsvReader implements TableReader {
         }
     }
 
-    /** Before the rows are read, because the reader makes a whole row first and one row can be the whole file. */
+    /** Where the check below is in a value. */
+    private enum Position {
+        START, PLAIN, QUOTED, AFTER_QUOTE
+    }
+
+    /**
+     * Before the rows are read: the reader makes a whole row first and one row can be the whole file. It also takes a
+     * value that goes on after its closing quote, together with the rows below up to the next quote.
+     */
     private static void check(byte[] content, char separator, Limits limits) throws IOException {
         Reader text = text(content);
-        boolean quoted = false;
+        Position position = Position.START;
+        int row = 1;
+        int quotedSince = 0;
         int columns = 1;
+        int previous = 0;
         for (int c = text.read(); c >= 0; c = text.read()) {
             if (c == 0) {
                 throw new ApiException(ErrorCode.INVALID_FILE, "The file is not a .xlsx, .csv or .json file");
-            } else if (c == '"') {
-                quoted = !quoted;
-            } else if (!quoted && c == separator) {
+            } else if (position == Position.QUOTED) {
+                position = c == '"' ? Position.AFTER_QUOTE : Position.QUOTED;
+            } else if (c == separator) {
                 limits.check(0, ++columns);
-            } else if (!quoted && c == '\n') {
+                position = Position.START;
+            } else if (c == '\n' || c == '\r') {
+                // Both together are one line end.
+                row += c == '\n' && previous == '\r' ? 0 : 1;
                 columns = 1;
+                position = Position.START;
+            } else if (c == '"' && position != Position.PLAIN) {
+                // Two quotes inside of a value are one that belongs to it.
+                quotedSince = position == Position.START ? row : quotedSince;
+                position = Position.QUOTED;
+            } else if (position == Position.AFTER_QUOTE) {
+                throw new ApiException(ErrorCode.INVALID_FILE, "Row " + row + " has text after a closing quote. "
+                        + "Write a quote inside of a value twice, and the whole value in quotes");
+            } else {
+                position = Position.PLAIN;
             }
+            previous = c;
+        }
+        if (position == Position.QUOTED) {
+            throw new ApiException(ErrorCode.INVALID_FILE,
+                    "Row " + quotedSince + " has a value whose quote is never closed");
         }
     }
 
     private static Reader text(byte[] content) throws IOException {
-        // The UTF_16 decoder reads the byte order mark and picks the byte order from it.
-        boolean utf16 = content.length >= 2
-                && ((content[0] == (byte) 0xFF && content[1] == (byte) 0xFE)
-                        || (content[0] == (byte) 0xFE && content[1] == (byte) 0xFF));
-        Charset charset = utf16 ? StandardCharsets.UTF_16 : StandardCharsets.UTF_8;
         // A decoder reports wrong bytes. With the charset alone they would be replaced silently.
         Reader text = new BufferedReader(
-                new InputStreamReader(new ByteArrayInputStream(content), charset.newDecoder()));
+                new InputStreamReader(new ByteArrayInputStream(content), Encodings.of(content).newDecoder()));
         text.mark(1);
         if (text.read() != BYTE_ORDER_MARK) {
             text.reset();

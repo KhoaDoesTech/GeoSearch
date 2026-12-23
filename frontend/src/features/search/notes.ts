@@ -1,9 +1,7 @@
 import type { Problem } from '../../shared/api/errors'
+import { isDamaged } from '../../shared/api/dataset'
 import type { SearchOptions } from '../../shared/api/search'
-import type { DatasetStatus, Place, PlaceResponse } from '../../shared/api/types'
-
-/** What an older server says for a missing key, which a newer one tells with /api/v1/info. */
-const VIETMAP_NOT_SET_UP = 'VietMap is not configured on the server.'
+import type { DatasetStatus, Place } from '../../shared/api/types'
 
 /** The reasons of the server why VietMap did not answer. */
 const VIETMAP_PROBLEMS: [reason: RegExp, message: string][] = [
@@ -12,14 +10,6 @@ const VIETMAP_PROBLEMS: [reason: RegExp, message: string][] = [
   [/quota|blocked/i, 'Khoá VietMap đã hết lượt dùng, hoặc chưa được bật dịch vụ tìm kiếm.'],
   [/too many requests/i, 'VietMap đang nhận quá nhiều yêu cầu. Thử lại sau vài phút.'],
 ]
-
-/**
- * Whether results of VietMap can be expected.
- *
- * @param enabled what the server tells, undefined when it does not
- */
-export const usesVietmap = (enabled: boolean | undefined, response: PlaceResponse | undefined) =>
-  enabled ?? response?.vietmap_error !== VIETMAP_NOT_SET_UP
 
 /** @param own whether the list has the user's own places instead */
 export function vietmapProblem(reason: string, own: boolean): Problem {
@@ -35,6 +25,7 @@ export const needsData = (status: DatasetStatus | null) =>
 export function datasetNote(status: DatasetStatus | null): string {
   if (!status) return ''
   const { places, sync_error: syncError } = status
+  if (isDamaged(syncError)) return 'Dữ liệu riêng lưu trên máy chủ bị hỏng. Mở mục Dữ liệu để nạp lại.'
   if (syncError) {
     return places === 0
       ? 'Máy chủ chưa đọc được dữ liệu riêng, nên không tìm trong đó được.'

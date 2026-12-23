@@ -3,7 +3,7 @@ import { formatDateTime, formatNumber } from '../../shared/lib/format'
 import { ConfirmButton } from '../../shared/ui/ConfirmButton'
 import { Icon } from '../../shared/ui/Icon'
 import { Message } from '../../shared/ui/Message'
-import { describeSource } from './messages'
+import { describeReadProblem, describeSource } from './messages'
 
 const STORAGE: Record<DatasetStatus['storage'], string> = {
   database: 'Database của bạn',
@@ -52,10 +52,7 @@ export function StatusPanel({ status, changing, onSync, onClear }: Props) {
       {syncError && (
         <Message
           tone="warning"
-          problem={{
-            message: `Lần đọc gần nhất không thành công. ${places > 0 ? 'Dữ liệu cũ vẫn dùng được.' : ''}`,
-            detail: syncError,
-          }}
+          problem={{ message: describeReadProblem(status), detail: syncError }}
         />
       )}
       {skippedRows > 0 && (
@@ -68,7 +65,7 @@ export function StatusPanel({ status, changing, onSync, onClear }: Props) {
       )}
       {hasSource && (
         <>
-          <button type="button" className="button wide" disabled={changing} onClick={onSync}>
+          <button type="button" className="button wide" aria-disabled={changing} onClick={() => !changing && onSync()}>
             <Icon name="refresh" />
             Đọc lại dữ liệu
           </button>

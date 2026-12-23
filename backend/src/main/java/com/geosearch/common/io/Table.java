@@ -59,14 +59,19 @@ public record Table(List<List<String>> headers, List<Row> rows) {
         }
 
         /**
-         * Takes a row of a file, of which the first one is the header. Passes over empty rows: spreadsheets can have a
-         * million of them below the data, with nothing but a format.
+         * Takes a row of a file, of which the first one is the header. Passes over empty rows and the empty cells at the
+         * end of a row: spreadsheets can have a million of them around the data, with nothing but a format.
          */
         void add(int number, List<String> cells) {
             List<String> values = cells.stream().map(Table::trimmed).toList();
-            if (values.stream().allMatch(String::isEmpty)) {
+            int filled = values.size();
+            while (filled > 0 && values.get(filled - 1).isEmpty()) {
+                filled--;
+            }
+            if (filled == 0) {
                 return;
             }
+            values = List.copyOf(values.subList(0, filled));
             if (columns == null) {
                 columns = header(values);
             } else {
