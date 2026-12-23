@@ -1,0 +1,27 @@
+name: Bug report
+description: Something does not work as described
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Report security problems privately, see SECURITY.md. Remove keys, passwords and personal data from what you paste.
+  - type: textarea
+    attributes:
+      label: What happened, and what did you expect?
+      placeholder: The request or the steps, the answer, and what it should have been
+    validations: { required: true }
+  - type: input
+    attributes:
+      label: Version
+      placeholder: 0.2.0, or the commit
+    validations: { required: true }
+  - type: dropdown
+    attributes:
+      label: How do you run it?
+      options: [Docker, Download for Windows or Linux, JAR file, From the source code]
+    validations: { required: true }
+  - type: textarea
+    attributes:
+      label: Log lines
+      description: The lines with the request_id of the answer
+      render: text

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 194">
+<defs><marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0 8 4 0 8z"/></marker></defs>
+<text class="name" x="1" y="16">Loaded now</text>
+<rect class="box" x="1" y="42" width="142" height="28"/>
+<text class="name" x="10" y="60">1</text>
+<text x="35" y="60">Hoa Mai</text>
+<rect class="box" x="1" y="70" width="142" height="28"/>
+<text class="name" x="10" y="88">2</text>
+<text x="35" y="88">Sao Biển</text>
+<rect class="box" x="1" y="98" width="142" height="28"/>
+<text class="name" x="10" y="116">3</text>
+<text x="35" y="116">Bình An</text>
+<text class="name" x="153" y="88" text-anchor="middle">+</text>
+<text class="name" x="164" y="16">Your file</text>
+<rect class="box main" x="164" y="42" width="142" height="28"/>
+<text class="name light" x="173" y="60">2</text>
+<text class="light" x="198" y="60">Sao Biển Mới</text>
+<rect class="box main" x="164" y="70" width="142" height="28"/>
+<text class="name light" x="173" y="88">4</text>
+<text class="light" x="198" y="88">Kho Số 4</text>
+<path class="line" d="M306 84H345" marker-end="url(#head)"/>
+<text class="name" x="352" y="16">Add or update</text>
+<text class="small" x="352" y="31">others stay</text>
+<rect class="box" x="352" y="42" width="142" height="28"/>
+<text class="name" x="361" y="60">1</text>
+<text x="386" y="60">Hoa Mai</text>
+<rect class="box main" x="352" y="70" width="142" height="28"/>
+<text class="name light" x="361" y="88">2</text>
+<text class="light" x="386" y="88">Sao Biển Mới</text>
+<rect class="box" x="352" y="98" width="142" height="28"/>
+<text class="name" x="361" y="116">3</text>
+<text x="386" y="116">Bình An</text>
+<rect class="box main" x="352" y="126" width="142" height="28"/>
+<text class="name light" x="361" y="144">4</text>
+<text class="light" x="386" y="144">Kho Số 4</text>
+<text class="name" x="537" y="16">Replace all</text>
+<text class="small" x="537" y="31">others are removed</text>
+<rect class="box main" x="537" y="42" width="142" height="28"/>
+<text class="name light" x="546" y="60">2</text>
+<text class="light" x="571" y="60">Sao Biển Mới</text>
+<rect class="box main" x="537" y="70" width="142" height="28"/>
+<text class="name light" x="546" y="88">4</text>
+<text class="light" x="571" y="88">Kho Số 4</text>
+<text class="small" x="509" y="88" text-anchor="middle">or</text>
+<text class="small" x="1" y="186">The number is the Id. Places of the import folder are never removed by a file that is uploaded.</text>
+</svg>

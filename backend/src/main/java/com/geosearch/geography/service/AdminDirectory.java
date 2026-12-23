@@ -1,0 +1,210 @@
+package com.geosearch.geography.service;
+
+import com.geosearch.common.io.ExcelReader;
+import com.geosearch.common.io.Table;
+import com.geosearch.common.io.TableReader;
+import com.geosearch.geography.model.Address;
+import com.geosearch.geography.model.AdminAreas;
+import com.geosearch.geography.model.Boundary;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.regex.Pattern;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.stereotype.Component;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.PropertyNamingStrategies.SnakeCaseStrategy;
+import tools.jackson.databind.annotation.JsonNaming;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * The administrative units of Vietnam before and after the merger of 2025, from the open data of VietMap. Finds the
+ * units of an address without calling an API. What is not certain is left out instead of guessed.
+ *
+ * @see <a href="https://github.com/vietmap-company/vietnam_administrative_address">The data and its license</a>
+ */
+@Component
+public class AdminDirectory {
+
+    private static final String FOLDER = "vietnam-admin/";
+    private static final int PROVINCE = 0;
+    private static final int DISTRICT = 1;
+    private static final int WARD = 2;
+    private static final Pattern DIGITS = Pattern.compile("\\d{1,9}");
+
+    private final Map<Integer, AdminUnit> provinces = new HashMap<>();
+    private final Map<Integer, AdminUnit> wards = new HashMap<>();
+    private final Map<Integer, AdminUnit> oldProvinces = new HashMap<>();
+    private final Map<Integer, AdminUnit> oldDistricts = new HashMap<>();
+    private final Map<Integer, AdminUnit> oldWards = new HashMap<>();
+    private final AddressParser parser;
+
+    @JsonNaming(SnakeCaseStrategy.class)
+    private record Entry(String name, String nameWithType, String parentCode) {
+    }
+
+    public AdminDirectory() {
+        Map<String, List<AdminUnit>> provinceNames = new HashMap<>();
+        Map<String, List<AdminUnit>> oldProvinceNames = new HashMap<>();
+        load("province.json", PROVINCE, false, null, provinces, provinceNames);
+        load("ward.json", WARD, false, provinces, wards, null);
+        load("province_old.json", PROVINCE, true, null, oldProvinces, oldProvinceNames);
+        load("district_old.json", DISTRICT, true, oldProvinces, oldDistricts, null);
+        load("ward_old.json", WARD, true, oldDistricts, oldWards, null);
+        linkOldToNew();
+        parser = new AddressParser(provinceNames, oldProvinceNames);
+    }
+
+    /** @param names where the units are found by name, null for the children of their parents */
+    private static void load(String file, int type, boolean old, Map<Integer, AdminUnit> parents,
+            Map<Integer, AdminUnit> units, Map<String, List<AdminUnit>> names) {
+        Map<String, Entry> entries = JsonMapper.shared().readValue(read(file), new TypeReference<>() { });
+        entries.forEach((code, entry) -> {
+            AdminUnit parent = parents == null ? null : parents.get(Integer.valueOf(entry.parentCode()));
+            String prefix = prefixOf(entry);
+            String fullName = (prefix + " " + entry.name()).strip();
+            int id = Integer.parseInt(code);
+            AdminUnit unit = new AdminUnit(new Boundary(type, id, entry.name(), prefix, fullName), parent, old);
+            units.put(id, unit);
+            (parent == null ? names : parent.children())
+                    .computeIfAbsent(AddressParser.fold(entry.name()), name -> new ArrayList<>()).add(unit);
+        });
+    }
+
+    /** "Thành phố" of "Thành Phố Hà Nội", written the same way everywhere. */
+    private static String prefixOf(Entry entry) {
+        String withType = entry.nameWithType().strip();
+        String prefix = withType.substring(0, withType.length() - entry.name().length()).strip();
+        return prefix.isEmpty() ? "" : prefix.charAt(0) + prefix.substring(1).toLowerCase(Locale.ROOT);
+    }
+
+    /** An old ward can be split between several new ones, and a new one is made of several old ones. */
+    private void linkOldToNew() {
+        byte[] mapping = read("admin_mapping_old_to_new_10_25.xlsx");
+        for (Table.Row row : new ExcelReader().read(mapping, TableReader.Limits.NONE).rows()) {
+            List<String> cells = row.cells();
+            if (cells.size() > 8) {
+                AdminUnit.link(oldProvinces.get(id(cells.get(0))), provinces.get(id(cells.get(6))));
+                AdminUnit.link(oldWards.get(id(cells.get(4))), wards.get(id(cells.get(8))));
+            }
+        }
+    }
+
+    private static Integer id(String cell) {
+        return DIGITS.matcher(cell).matches() ? Integer.valueOf(cell) : null;
+    }
+
+    private static byte[] read(String file) {
+        try (InputStream in = new ClassPathResource(FOLDER + file).getInputStream()) {
+            return in.readAllBytes();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /** The parts of an address written one way, to compare addresses of different sources. */
+    public static List<String> comparableParts(String address) {
+        return AddressParser.comparableParts(address);
+    }
+
+    /**
+     * The units of an address, by the ids of the file or by the text, whichever is more precise. When the two disagree
+     * the ids are right. A province id means a province of the side the address is written in, because the provinces
+     * use the same ids for other names before and after the merger.
+     *
+     * @param text for example "12 Trần Phú, Phường 4, Quận 5, TP.HCM"
+     */
+    public Address read(String text, Integer provinceId, Integer districtId, Integer wardId) {
+        Integer district = oldDistricts.containsKey(districtId) ? districtId : null;
+        Integer ward = wards.containsKey(wardId) || oldWards.containsKey(wardId) ? wardId : null;
+        AddressParser.Written written = parser.readEnd(text);
+        boolean old = written == null ? isOld(provinceId, district, ward) : written.unit().old();
+        AdminUnit coded = find(provinceId, district, ward, old);
+        // "Hải Phòng" is a province on both sides. Its id 13 of before the merger must not become Đà Nẵng of after.
+        if (written != null && coded != null && district == null && ward == null && disagrees(written.unit(), coded)) {
+            AdminUnit otherSide = find(provinceId, null, null, !old);
+            coded = otherSide != null && !disagrees(written.unit(), otherSide) ? otherSide : coded;
+        }
+        if (written == null) {
+            return new Address(text, text, coded == null ? AdminAreas.UNKNOWN : coded.areas(), false);
+        }
+        AdminAreas areas = written.unit().areas();
+        if (coded != null) {
+            Double agreement = areas.agreementWith(coded.areas());
+            if (coded.boundary().type() > written.unit().boundary().type() || agreement != null && agreement == 0) {
+                areas = coded.areas();
+            }
+        }
+        return new Address(text, written.street(), areas, written.unit().old());
+    }
+
+    /**
+     * What a search is limited to. Ids that are not known are kept, so that places which are known to be elsewhere are
+     * still left out.
+     *
+     * @param old whether the ids are those before the merger
+     */
+    public AdminAreas wanted(Integer provinceId, Integer districtId, Integer wardId, boolean old) {
+        AdminUnit unit = find(provinceId, districtId, wardId, old);
+        if (unit != null) {
+            return unit.areas();
+        }
+        List<Boundary> unnamed = new ArrayList<>();
+        addUnnamed(unnamed, WARD, wardId);
+        addUnnamed(unnamed, DISTRICT, districtId);
+        addUnnamed(unnamed, PROVINCE, provinceId);
+        return old ? new AdminAreas(List.of(), unnamed) : new AdminAreas(unnamed, List.of());
+    }
+
+    private static void addUnnamed(List<Boundary> units, int type, Integer id) {
+        if (id != null) {
+            units.add(new Boundary(type, id, "", "", ""));
+        }
+    }
+
+    /**
+     * Whether these ids are from before the merger, which removed the districts and gave the wards new ids. A province
+     * id that both sides have is taken as a new one.
+     */
+    public boolean isOld(Integer provinceId, Integer districtId, Integer wardId) {
+        if (districtId != null || wardId != null) {
+            return districtId != null || oldWards.containsKey(wardId);
+        }
+        return provinceId != null && !provinces.containsKey(provinceId) && oldProvinces.containsKey(provinceId);
+    }
+
+    /** The smallest unit that is named, null when it is unknown or not in the larger ones that are named with it. */
+    private AdminUnit find(Integer provinceId, Integer districtId, Integer wardId, boolean old) {
+        AdminUnit unit;
+        if (wardId != null) {
+            unit = wards.getOrDefault(wardId, oldWards.get(wardId));
+        } else if (districtId != null) {
+            unit = oldDistricts.get(districtId);
+        } else {
+            // Ids that only the old provinces have are certain. The others are taken as the search or the file says.
+            unit = old || !provinces.containsKey(provinceId) ? oldProvinces.get(provinceId) : provinces.get(provinceId);
+        }
+        if (unit == null) {
+            return null;
+        }
+        // The province is compared on the side of the unit only: 14 is Đà Nẵng before and Hải Phòng after the merger.
+        List<Boundary> path = unit.path();
+        boolean fits = (districtId == null || has(path, DISTRICT, districtId))
+                && (provinceId == null || has(path, PROVINCE, provinceId));
+        return fits ? unit : null;
+    }
+
+    private static boolean disagrees(AdminUnit one, AdminUnit other) {
+        Double agreement = one.areas().agreementWith(other.areas());
+        return agreement != null && agreement == 0;
+    }
+
+    private static boolean has(List<Boundary> units, int type, int id) {
+        return units.stream().anyMatch(unit -> unit.type() == type && unit.id() == id);
+    }
+}

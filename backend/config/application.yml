@@ -1,0 +1,5 @@
+# Only for a server started in this folder from the source code, as an IDE does: the settings are in the root of the
+# project. This file is in no JAR, download or image, so that those never read a file outside their own folder.
+spring:
+  config:
+    import: "optional:file:../.env[.env]"

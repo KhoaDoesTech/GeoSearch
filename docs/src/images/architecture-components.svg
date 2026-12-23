@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 500">
+<defs><marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0 8 4 0 8z"/></marker></defs>
+<rect class="area" x="1" y="1" width="678" height="74" rx="6"/>
+<text class="name" x="15" y="22">common</text>
+<rect class="box" x="92" y="15" width="148" height="46" rx="5"/>
+<text class="name" x="166" y="35" text-anchor="middle">RequestLoggingFilter</text>
+<text class="small" x="166" y="50" text-anchor="middle">request id, log</text>
+<rect class="box" x="254" y="15" width="130" height="46" rx="5"/>
+<text class="name" x="319" y="35" text-anchor="middle">SecurityConfig</text>
+<text class="small" x="319" y="50" text-anchor="middle">limits, key, CORS</text>
+<rect class="box" x="398" y="15" width="130" height="46" rx="5"/>
+<text class="name" x="463" y="35" text-anchor="middle">Problem Details</text>
+<text class="small" x="463" y="50" text-anchor="middle">GlobalExceptionHandler</text>
+<rect class="box" x="542" y="15" width="123" height="46" rx="5"/>
+<text class="name" x="603.5" y="35" text-anchor="middle">io, util</text>
+<text class="small" x="603.5" y="50" text-anchor="middle">files, text rules</text>
+<path class="line" d="M159 75V93" marker-end="url(#head)"/>
+<path class="line" d="M512 75V207" marker-end="url(#head)"/>
+<rect class="area" x="1" y="94" width="332" height="230" rx="6"/>
+<text class="name" x="15" y="115">search</text>
+<rect class="box" x="15" y="124" width="144" height="46" rx="5"/>
+<text class="name" x="87" y="144" text-anchor="middle">SearchController</text>
+<text class="small" x="87" y="159" text-anchor="middle">autocomplete, search</text>
+<rect class="box" x="175" y="124" width="144" height="46" rx="5"/>
+<text class="name" x="247" y="144" text-anchor="middle">SearchQueryFactory</text>
+<text class="small" x="247" y="159" text-anchor="middle">checks parameters</text>
+<path class="line" d="M159 147H174" marker-end="url(#head)"/>
+<rect class="box main" x="15" y="194" width="304" height="46" rx="5"/>
+<text class="name light" x="167" y="214" text-anchor="middle">SearchService</text>
+<text class="small light" x="167" y="229" text-anchor="middle">asks both sources, merges, sorts, cuts</text>
+<path class="line" d="M87 170V193" marker-end="url(#head)"/>
+<rect class="box main" x="15" y="264" width="144" height="46" rx="5"/>
+<text class="name light" x="87" y="284" text-anchor="middle">PlaceSearchEngine</text>
+<text class="small light" x="87" y="299" text-anchor="middle">segments, snapshot</text>
+<rect class="box" x="175" y="264" width="144" height="46" rx="5"/>
+<text class="name" x="247" y="284" text-anchor="middle">PlaceText, Score</text>
+<text class="small" x="247" y="299" text-anchor="middle">one formula for both</text>
+<path class="line" d="M87 240V263" marker-end="url(#head)"/>
+<path class="line" d="M247 240V263" marker-end="url(#head)"/>
+<path class="line" d="M159 287H174" marker-end="url(#head)"/>
+<rect class="area" x="347" y="94" width="154" height="100" rx="6"/>
+<text class="name" x="361" y="115">vietmap</text>
+<rect class="box" x="361" y="126" width="126" height="54" rx="5"/>
+<text class="name" x="424" y="150" text-anchor="middle">VietmapClient</text>
+<text class="small" x="424" y="165" text-anchor="middle">cache, timeout, pause</text>
+<path class="line" d="M319 208H340V153H360" marker-end="url(#head)"/>
+<rect class="area" x="525" y="94" width="154" height="100" rx="6"/>
+<text class="name" x="539" y="115">info</text>
+<rect class="box" x="539" y="126" width="126" height="54" rx="5"/>
+<text class="name" x="602" y="150" text-anchor="middle">InfoController</text>
+<text class="small" x="602" y="165" text-anchor="middle">version, setup</text>
+<rect class="area" x="347" y="208" width="332" height="170" rx="6"/>
+<text class="name" x="361" y="229">dataset</text>
+<rect class="box" x="361" y="238" width="144" height="46" rx="5"/>
+<text class="name" x="433" y="258" text-anchor="middle">DatasetController</text>
+<text class="small" x="433" y="273" text-anchor="middle">changes, status, sync</text>
+<rect class="box" x="521" y="238" width="144" height="46" rx="5"/>
+<text class="name" x="593" y="258" text-anchor="middle">DatasetLoader</text>
+<text class="small" x="593" y="273" text-anchor="middle">first load, retries</text>
+<rect class="box main" x="361" y="318" width="144" height="46" rx="5"/>
+<text class="name light" x="433" y="338" text-anchor="middle">DatasetService</text>
+<text class="small light" x="433" y="353" text-anchor="middle">one change at a time</text>
+<rect class="box" x="521" y="318" width="144" height="46" rx="5"/>
+<text class="name" x="593" y="338" text-anchor="middle">PlaceImporter, stores</text>
+<text class="small" x="593" y="353" text-anchor="middle">file, folder, database</text>
+<path class="line" d="M433 284V317" marker-end="url(#head)"/>
+<path class="line" d="M593 284V301H470V317" marker-end="url(#head)"/>
+<path class="line" d="M505 341H520" marker-end="url(#head)"/>
+<path class="line" d="M361 341H87V311" marker-end="url(#head)"/>
+<text class="small" x="216" y="335" text-anchor="middle">new and changed places</text>
+<rect class="area" x="1" y="392" width="678" height="50" rx="6"/>
+<text class="name" x="15" y="421">geography, place</text>
+<text class="small" x="135" y="421">addresses, old and new units, the place itself: used by search, dataset and vietmap</text>
+<rect class="area" x="1" y="450" width="678" height="50" rx="6"/>
+<text class="name" x="15" y="479">cli</text>
+<text class="small" x="135" y="479">commands: check and validate use the settings and dataset code directly, all others call the API of a server</text>
+</svg>

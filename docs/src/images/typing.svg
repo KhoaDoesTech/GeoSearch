@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 214">
+<defs><marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0 8 4 0 8z"/></marker></defs>
+<text class="name" x="1" y="38">User</text>
+<text class="name" x="1" y="96">Request</text>
+<text class="name" x="1" y="160">List</text>
+<rect class="box" x="80" y="18" width="96" height="32" rx="5"/>
+<text class="name" x="128" y="38" text-anchor="middle">types “tra”</text>
+<text class="small" x="206" y="38" text-anchor="middle">200 ms</text>
+<rect class="box" x="260" y="18" width="116" height="32" rx="5"/>
+<text class="name" x="318" y="38" text-anchor="middle">types “tran phu”</text>
+<text class="small" x="411" y="38" text-anchor="middle">200 ms</text>
+<path class="line" d="M176 56V64H236V56"/>
+<path class="line" d="M376 56V64H446V56"/>
+<rect class="box" x="236" y="76" width="66" height="32" rx="5"/>
+<text class="name" x="269" y="96" text-anchor="middle">tra</text>
+<path class="line dashed" d="M302 92H362" marker-end="url(#head)"/>
+<text class="small" x="334" y="84" text-anchor="middle">cancelled</text>
+<rect class="box main" x="446" y="76" width="134" height="32" rx="5"/>
+<text class="name light" x="513" y="96" text-anchor="middle">tran phu</text>
+<path class="line" d="M580 108V139" marker-end="url(#head)"/>
+<rect class="box" x="80" y="140" width="440" height="32" rx="5"/>
+<text class="name" x="300" y="160" text-anchor="middle">results of the text before stay visible</text>
+<rect class="box" x="536" y="140" width="143" height="32" rx="5"/>
+<text class="name" x="607.5" y="160" text-anchor="middle">new results</text>
+<path class="line" d="M80 192H678" marker-end="url(#head)"/>
+<text class="small" x="80" y="205">Time</text>
+</svg>

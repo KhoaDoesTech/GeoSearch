@@ -1,0 +1,52 @@
+package com.geosearch.dataset.repository;
+
+import com.geosearch.dataset.importer.PlaceImporter;
+import com.geosearch.place.model.Place;
+import java.util.Collection;
+import java.util.List;
+
+/**
+ * Where the places that are managed through the API are kept: a database table, or a file of the server. Changes are
+ * made one at a time.
+ */
+public interface PlaceStore {
+
+    enum Kind {
+        DATABASE, SERVER
+    }
+
+    /**
+     * @param rows how many were removed
+     * @param ids of these places as the store writes them, such as 7 for "007" where ids are numbers
+     */
+    record Removed(int rows, Collection<String> ids) {
+    }
+
+    Kind kind();
+
+    /** For logs, never with a password. */
+    String description();
+
+    /** Everything it holds. */
+    PlaceImporter.Result read();
+
+    /**
+     * Adds places, and replaces those with the same ids.
+     *
+     * @return the rows of these ids as the store holds them now
+     */
+    PlaceImporter.Result upsert(List<Place> places);
+
+    /**
+     * Removes the places of these ids. Ids it does not have are ignored.
+     */
+    Removed remove(Collection<String> ids);
+
+    /**
+     * Makes it hold these places only.
+     *
+     * @param deleteMissing whether places that are not among them may be removed
+     * @return what it holds now
+     */
+    PlaceImporter.Result replace(List<Place> places, boolean deleteMissing);
+}

@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Refuses to push to a protected branch, to release by accident, and to publish a history that is not this project's.
+set -euo pipefail
+
+remote="$1"
+none=0000000000000000000000000000000000000000
+
+refuse() {
+    echo "Push refused: $1" >&2
+    exit 1
+}
+
+while read -r _ local_sha remote_ref _; do
+    case "$remote_ref" in
+        refs/heads/main | refs/heads/dev)
+            refuse "${remote_ref#refs/heads/} only changes through pull requests. Push your own branch."
+            ;;
+        refs/heads/internal/*)
+            refuse "internal/ branches stay on this machine."
+            ;;
+        refs/tags/v*)
+            tag="${remote_ref#refs/tags/}"
+            [ "${RELEASE:-}" = "$tag" ] || refuse "this tag publishes a release. If that is wanted: RELEASE=$tag git push $remote $tag"
+            ;;
+    esac
+    [ "$local_sha" != "$none" ] || continue
+    if git rev-parse --quiet --verify "refs/remotes/$remote/main" >/dev/null \
+        && ! git merge-base "$local_sha" "refs/remotes/$remote/main" >/dev/null; then
+        refuse "${remote_ref} has another history than $remote/main."
+    fi
+done

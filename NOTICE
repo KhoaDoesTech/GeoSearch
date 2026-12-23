@@ -1,0 +1,15 @@
+GeoSearch
+Copyright 2026 The GeoSearch authors
+
+Licensed under the Apache License, Version 2.0, see LICENSE.
+
+backend/src/main/resources/vietnam-admin/ is an unmodified copy of administrative data provided by VietMap,
+https://github.com/vietmap-company/vietnam_administrative_address, under its own license in that folder.
+
+The web page and the documents use the fonts Be Vietnam Pro and JetBrains Mono under the SIL Open Font License 1.1. The
+licenses are next to the fonts.
+
+The releases include open source libraries, each under its own license, and a Java runtime built from Eclipse Temurin
+under the GNU General Public License, version 2, with the Classpath Exception. Its licenses are in runtime/legal.
+
+VIETMAP and its logo are trademarks of their owner. The Apache License does not cover them.

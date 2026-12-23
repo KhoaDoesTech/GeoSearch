@@ -1,0 +1,13 @@
+# Tests never use the settings of the developer's .env or environment, never call VietMap and save nothing.
+geosearch:
+  data-dir: ""
+  api:
+    # Tests that change data send it, see AdminKeyHeader.
+    admin-key: test-key
+    allowed-origins: ""
+  dataset:
+    import-path: ""
+    database:
+      url: ""
+  vietmap:
+    api-key: ""

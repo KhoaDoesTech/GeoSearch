@@ -1,0 +1,9 @@
+{
+  "support": "support@vietmap.vn",
+  "repository": "https://github.com/KhoaDoesTech/GeoSearch",
+  "image": "ghcr.io/khoadoestech/geosearch",
+  "register": "https://maps.vietmap.vn/console-v2/register",
+  "pricing": "https://maps.vietmap.vn/web#pricingSection",
+  "tests": "641",
+  "coverage": "95% of the lines, 89% of the branches"
+}

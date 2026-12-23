@@ -1,0 +1,6 @@
+# Used with SPRING_PROFILES_ACTIVE=prod: logs as JSON (Elastic Common Schema), one object per line, for log collectors.
+logging:
+  structured:
+    format:
+      console: ecs
+      file: ecs

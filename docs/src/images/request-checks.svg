@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 132">
+<defs><marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0 8 4 0 8z"/></marker></defs>
+<rect class="box" x="1" y="14" width="118" height="46" rx="5"/>
+<text class="name" x="60" y="34" text-anchor="middle">Limit</text>
+<text class="small" x="60" y="49" text-anchor="middle">requests per minute</text>
+<path class="line" d="M119 37H140" marker-end="url(#head)"/>
+<path class="line dashed" d="M60.0 60V89" marker-end="url(#head)"/>
+<text class="name" x="60" y="104" text-anchor="middle">429</text>
+<rect class="box" x="141" y="14" width="118" height="46" rx="5"/>
+<text class="name" x="200" y="34" text-anchor="middle">Admin key</text>
+<text class="small" x="200" y="49" text-anchor="middle">only for changes</text>
+<path class="line" d="M259 37H280" marker-end="url(#head)"/>
+<path class="line dashed" d="M200.0 60V89" marker-end="url(#head)"/>
+<text class="name" x="200" y="104" text-anchor="middle">401, 403</text>
+<rect class="box" x="281" y="14" width="118" height="46" rx="5"/>
+<text class="name" x="340" y="34" text-anchor="middle">Request</text>
+<text class="small" x="340" y="49" text-anchor="middle">path and content</text>
+<path class="line" d="M399 37H420" marker-end="url(#head)"/>
+<path class="line dashed" d="M340.0 60V89" marker-end="url(#head)"/>
+<text class="name" x="340" y="104" text-anchor="middle">400, 404, 405, 406,</text>
+<text class="name" x="340" y="117" text-anchor="middle">413, 415</text>
+<rect class="box" x="421" y="14" width="118" height="46" rx="5"/>
+<text class="name" x="480" y="34" text-anchor="middle">Data</text>
+<text class="small" x="480" y="49" text-anchor="middle">only for changes</text>
+<path class="line" d="M539 37H560" marker-end="url(#head)"/>
+<path class="line dashed" d="M480.0 60V89" marker-end="url(#head)"/>
+<text class="name" x="480" y="104" text-anchor="middle">409, 422, 502</text>
+<rect class="box main" x="561" y="14" width="118" height="46" rx="5"/>
+<text class="name light" x="620" y="34" text-anchor="middle">Answer</text>
+<text class="small light" x="620" y="49" text-anchor="middle">JSON</text>
+<text class="name" x="620" y="80" text-anchor="middle">200, 204</text>
+</svg>

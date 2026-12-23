@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Checks the first line of a commit message against Conventional Commits.
+#   feat(search): understand joined words
+set -euo pipefail
+
+subject="$(grep -v '^#' "$1" | head -n 1)"
+case "$subject" in
+    Merge\ * | Revert\ * | fixup!\ * | squash!\ *) exit 0 ;;
+esac
+
+pattern='^(feat|fix|perf|refactor|docs|test|build|ci|chore)(\([a-z0-9-]+\))?!?: [^ ].*[^.]$'
+if ! [[ "$subject" =~ $pattern ]] || [ "${#subject}" -gt 72 ]; then
+    cat >&2 <<HELP
+Commit message refused: "$subject"
+  The first line must look like "type(scope): what changes", at most 72 characters, without a period.
+  Types: feat, fix, perf, refactor, docs, test, build, ci, chore. The scope is optional.
+HELP
+    exit 1
+fi

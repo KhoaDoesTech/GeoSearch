@@ -1,0 +1,207 @@
+package com.geosearch.dataset.repository;
+
+import com.geosearch.common.exception.ApiException;
+import com.geosearch.common.exception.ErrorCode;
+import com.geosearch.common.util.FreeMemory;
+import com.geosearch.dataset.importer.PlaceImporter;
+import com.geosearch.place.model.Place;
+import java.io.BufferedOutputStream;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.io.UncheckedIOException;
+import java.nio.channels.Channels;
+import java.nio.channels.FileChannel;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import tools.jackson.core.StreamWriteFeature;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Keeps the places on the disk of the server, as a JSON array of their columns, for installations without a database. A
+ * change is written before it is confirmed, and the file is replaced as a whole, so that a crash leaves the previous one.
+ * Without a directory they are only kept in memory.
+ */
+public class LocalPlaceStore implements PlaceStore {
+
+    /** The name of the file in the directory. */
+    public static final String FILE = "places.json";
+    private static final Logger log = LoggerFactory.getLogger(LocalPlaceStore.class);
+    private static final JsonMapper JSON = JsonMapper.builder().build();
+
+    /** Null to keep the places in memory only. */
+    private final Path file;
+    private final PlaceImporter importer;
+    /** The rows by id, in the order they were added. Null until read from the disk. Changed as a whole. */
+    private Map<String, List<Place>> rows;
+
+    public LocalPlaceStore(String directory, PlaceImporter importer) {
+        this.file = directory.isBlank() ? null : Path.of(directory, FILE).toAbsolutePath();
+        this.importer = importer;
+    }
+
+    @Override
+    public Kind kind() {
+        return Kind.SERVER;
+    }
+
+    @Override
+    public String description() {
+        return file == null ? "memory only" : "file " + file;
+    }
+
+    @Override
+    public synchronized PlaceImporter.Result read() {
+        if (rows == null) {
+            rows = load();
+        }
+        return result(rows);
+    }
+
+    @Override
+    public synchronized PlaceImporter.Result upsert(List<Place> places) {
+        Map<String, List<Place>> added = byId(places);
+        Map<String, List<Place>> next = new LinkedHashMap<>(current());
+        // Replaced places keep their position, new ones come last.
+        next.putAll(added);
+        save(next);
+        return result(added);
+    }
+
+    @Override
+    public synchronized Removed remove(Collection<String> ids) {
+        Map<String, List<Place>> next = new LinkedHashMap<>(current());
+        int removed = 0;
+        for (String id : ids) {
+            List<Place> gone = next.remove(id);
+            removed += gone == null ? 0 : gone.size();
+        }
+        if (removed > 0) {
+            save(next);
+        }
+        return new Removed(removed, ids);
+    }
+
+    /** There is nothing to lose that was not uploaded here, so {@code deleteMissing} does not matter. */
+    @Override
+    public synchronized PlaceImporter.Result replace(List<Place> places, boolean deleteMissing) {
+        Map<String, List<Place>> next = byId(places);
+        save(next);
+        return result(next);
+    }
+
+    private Map<String, List<Place>> current() {
+        read();
+        return rows;
+    }
+
+    private Map<String, List<Place>> load() {
+        if (file == null || !Files.exists(file)) {
+            return new LinkedHashMap<>();
+        }
+        byte[] content;
+        try {
+            FreeMemory.require(Files.size(file));
+            content = Files.readAllBytes(file);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot read " + file, e);
+        }
+        try {
+            PlaceImporter.Result saved = importer.readSaved(content);
+            if (!saved.skipped().isEmpty()) {
+                PlaceImporter.Skipped first = saved.skipped().getFirst();
+                log.error("{} of the saved places cannot be used, such as number {}: {}", saved.skipped().size(),
+                        first.row(), first.reason());
+                keepCopy();
+            }
+            log.info("Restored {} places from {}", saved.places().size(), file);
+            return byId(saved.places());
+        } catch (ApiException e) {
+            if (e.code() == ErrorCode.DATA_TOO_LARGE) {
+                // Nothing is wrong with the file, so it must not be replaced by the next change.
+                throw e;
+            }
+            log.error("The saved places cannot be used: {}", e.getMessage());
+            keepCopy();
+            return new LinkedHashMap<>();
+        }
+    }
+
+    /** Of a file that cannot be used completely, because the next change overwrites it. One copy, however often read. */
+    private void keepCopy() {
+        try {
+            Path copy = file.resolveSibling(
+                    FILE + ".broken-" + Files.getLastModifiedTime(file).toInstant().getEpochSecond());
+            Files.copy(file, copy, StandardCopyOption.REPLACE_EXISTING);
+            log.warn("Copied the saved places to {}", copy);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot copy " + file, e);
+        }
+    }
+
+    private void save(Map<String, List<Place>> next) {
+        if (file != null) {
+            try {
+                write(next);
+            } catch (IOException | RuntimeException e) {
+                log.error("Cannot save the places to {}", file, e);
+                throw new ApiException(ErrorCode.SOURCE_UNAVAILABLE,
+                        "The places cannot be saved on the server, so nothing was changed. See the server log", e);
+            }
+        }
+        rows = next;
+    }
+
+    private void write(Map<String, List<Place>> places) throws IOException {
+        if (places.isEmpty()) {
+            Files.deleteIfExists(file);
+            return;
+        }
+        Files.createDirectories(file.getParent());
+        Path temporary = file.resolveSibling(FILE + ".tmp");
+        try {
+            writeTo(temporary, places);
+            try {
+                Files.move(temporary, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException e) {
+                Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } catch (IOException | RuntimeException e) {
+            // Half of the places would fill what is left of a full disk.
+            temporary.toFile().delete();
+            throw e;
+        }
+    }
+
+    private static void writeTo(Path temporary, Map<String, List<Place>> places) throws IOException {
+        try (FileChannel channel = FileChannel.open(temporary, StandardOpenOption.CREATE,
+                StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE)) {
+            OutputStream out = new BufferedOutputStream(Channels.newOutputStream(channel));
+            JSON.writer().without(StreamWriteFeature.AUTO_CLOSE_TARGET)
+                    .writeValue(out, places.values().stream().flatMap(List::stream).map(Place::payload).toList());
+            out.flush();
+            // On disk before it takes the place of the previous file, so that a power cut cannot leave half of it.
+            channel.force(true);
+        }
+    }
+
+    private static Map<String, List<Place>> byId(List<Place> places) {
+        return places.stream().collect(Collectors.groupingBy(Place::id, LinkedHashMap::new, Collectors.toList()));
+    }
+
+    private static PlaceImporter.Result result(Map<String, List<Place>> places) {
+        List<Place> all = new ArrayList<>();
+        places.values().forEach(all::addAll);
+        return new PlaceImporter.Result(all, List.of());
+    }
+}

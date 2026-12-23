@@ -1,0 +1,45 @@
+# GeoSearch from the published image, no source code needed: docker compose up -d
+# Then open http://localhost:8080. Put your .xlsx, .csv and .json files into the folder "import" next to this file.
+# Settings go into a file .env next to it, for example VIETMAP_API_KEY=... and GEOSEARCH_ADMIN_KEY=... The file
+# .env.example of the download explains all of them.
+name: geosearch
+
+services:
+  app:
+    image: ghcr.io/khoadoestech/geosearch:${GEOSEARCH_VERSION:-latest}
+    restart: unless-stopped
+    ports:
+      - "${SERVER_ADDRESS:+$SERVER_ADDRESS:}${GEOSEARCH_PORT:-8080}:8080"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # Always the same inside the container. The port and address of this machine are in "ports", the folders in
+      # "volumes".
+      GEOSEARCH_PORT: 8080
+      SERVER_ADDRESS: 0.0.0.0
+      GEOSEARCH_IMPORT_PATH: /app/import
+      GEOSEARCH_DATA_DIR: /app/data
+      LOGGING_FILE_NAME: ""
+    volumes:
+      - app-data:/app/data
+      - ./import:/app/import:ro
+    # So that host.docker.internal also reaches a database on this machine on Linux.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 40s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+volumes:
+  app-data:

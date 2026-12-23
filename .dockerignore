@@ -1,0 +1,16 @@
+# Only the sources go into the image. Settings, secrets and local data never do.
+**
+!backend/pom.xml
+!backend/mvnw
+!backend/.mvn/**
+!backend/src/**
+!frontend/package.json
+!frontend/package-lock.json
+!frontend/index.html
+!frontend/tsconfig*.json
+!frontend/vite.config.ts
+!frontend/src/**
+!frontend/public/**
+!packaging/java-modules.txt
+!LICENSE
+!NOTICE

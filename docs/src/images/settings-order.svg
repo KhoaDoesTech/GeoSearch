@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 116">
+<defs><marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0 8 4 0 8z"/></marker></defs>
+<rect class="box main" x="1" y="6" width="150" height="72" rx="5"/>
+<text class="name light" x="76.0" y="31.0" text-anchor="middle">1. Environment</text>
+<text class="small light" x="76.0" y="46.0" text-anchor="middle">variable of the system</text>
+<text class="small light" x="76.0" y="61.0" text-anchor="middle">or the container</text>
+<path class="line" d="M151 42H176" marker-end="url(#head)"/>
+<rect class="box" x="177" y="6" width="150" height="72" rx="5"/>
+<text class="name" x="252.0" y="31.0" text-anchor="middle">2. Secret</text>
+<text class="small" x="252.0" y="46.0" text-anchor="middle">file in /run/secrets</text>
+<text class="small" x="252.0" y="61.0" text-anchor="middle">named like the setting</text>
+<path class="line" d="M327 42H352" marker-end="url(#head)"/>
+<rect class="box" x="353" y="6" width="150" height="72" rx="5"/>
+<text class="name" x="428.0" y="31.0" text-anchor="middle">3. File .env</text>
+<text class="small" x="428.0" y="46.0" text-anchor="middle">beside the program</text>
+<text class="small" x="428.0" y="61.0" text-anchor="middle">or docker-compose.yml</text>
+<path class="line" d="M503 42H528" marker-end="url(#head)"/>
+<rect class="box" x="529" y="6" width="150" height="72" rx="5"/>
+<text class="name" x="604.0" y="31.0" text-anchor="middle">4. Default</text>
+<text class="small" x="604.0" y="46.0" text-anchor="middle">built into</text>
+<text class="small" x="604.0" y="61.0" text-anchor="middle">GeoSearch</text>
+<text class="small" x="1" y="103">GeoSearch takes the first value that it finds, from left to right.</text>
+</svg>

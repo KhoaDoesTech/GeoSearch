@@ -1,0 +1,194 @@
+.panel {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--panel-radius);
+  background: var(--surface);
+}
+
+.message {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--panel-radius);
+  background: var(--brand-soft);
+}
+
+.message.warning {
+  background: var(--warning-soft);
+}
+
+.message.warning > .icon {
+  color: var(--warning);
+}
+
+.message.error {
+  background: var(--danger-soft);
+}
+
+.message.error > .icon {
+  color: var(--danger);
+}
+
+.message > .icon {
+  /* In the middle of the first line. */
+  margin-top: 2px;
+}
+
+.message-body {
+  flex: 1;
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.message-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.message-actions:not(:first-child) {
+  margin-top: var(--space-1);
+}
+
+.more-detail {
+  font-size: var(--small);
+}
+
+.more-detail p {
+  margin-top: var(--space-1);
+  color: var(--muted);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.popover-anchor {
+  position: relative;
+  min-width: 0;
+}
+
+.popover-anchor > .button {
+  max-width: 100%;
+}
+
+.popover {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  left: 0;
+  z-index: 5;
+  width: max-content;
+  min-width: 100%;
+  max-width: calc(100vw - 2 * var(--gutter));
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--panel-radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  overflow-y: auto;
+}
+
+.popover.dialog {
+  width: 336px;
+}
+
+/* Only the list scrolls, the field above it stays. */
+.popover.listbox {
+  display: flex;
+  min-width: max(100%, 232px);
+  padding: var(--space-2);
+  overflow: hidden;
+}
+
+.popover .options {
+  flex: 1;
+  max-height: 440px;
+}
+
+.popover-anchor > .button > .icon:last-child {
+  width: 16px;
+  height: 16px;
+  margin-inline: 2px -4px;
+}
+
+.sheet {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: none;
+  /* Not hidden, which the focus could still scroll sideways while the content comes in. */
+  overflow: clip;
+}
+
+.sheet::backdrop {
+  background: rgb(18 36 58 / 45%);
+}
+
+.sheet-content {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: min(480px, 100%);
+  height: 100%;
+  margin-inline-start: auto;
+  background: var(--surface);
+  animation: sheet-in 0.18s ease-out;
+}
+
+.sheet-content > header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-5);
+  border-bottom: 1px solid var(--line);
+}
+
+.sheet-body {
+  container-type: inline-size;
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+  padding: var(--space-5);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.sheet-content > footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-5) calc(var(--space-3) + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateX(48px);
+  }
+}
+
+@media (max-width: 819px) {
+  .sheet-content {
+    width: 100%;
+  }
+
+  .sheet-content > header {
+    padding-inline-start: var(--gutter);
+  }
+
+  .sheet-body {
+    padding: var(--space-4) var(--gutter);
+  }
+
+  .sheet-content > footer {
+    padding-inline: var(--gutter);
+  }
+
+  .sheet-content > footer > .button {
+    flex: 1;
+  }
+}

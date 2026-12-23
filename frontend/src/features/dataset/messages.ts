@@ -1,0 +1,94 @@
+import { CHANGE_TIMEOUT_MS, type DatasetMode } from '../../shared/api/dataset'
+import { hasCode, problemOf, type Problem } from '../../shared/api/errors'
+import type { DatasetChange, DatasetStatus } from '../../shared/api/types'
+import { formatFileSize, formatNumber } from '../../shared/lib/format'
+
+/** What each way to use a file does. */
+export const MODES: { mode: DatasetMode; label: string; description: string }[] = [
+  {
+    mode: 'merge',
+    label: 'Thêm và cập nhật',
+    description: 'Thêm địa điểm mới. Địa điểm có cùng mã (Id) thì được thay bằng dòng trong file.',
+  },
+  {
+    mode: 'replace',
+    label: 'Thay toàn bộ',
+    description: 'Xoá các địa điểm đã nạp hoặc thêm trước đây, chỉ giữ những dòng trong file.',
+  },
+]
+
+const tooLarge = (file: File, maxBytes: number) =>
+  `${file.name} lớn hơn ${formatFileSize(maxBytes)}, là mức tối đa máy chủ nhận.`
+
+/** A reason not to send a file at all, or null. */
+export function rejection(file: File, maxBytes: number): string | null {
+  if (!/\.(xlsx|csv|json)$/i.test(file.name)) {
+    return `Không dùng được ${file.name}. Hãy chọn file .xlsx, .csv hoặc .json.`
+  }
+  if (file.size === 0) return `${file.name} là file trống.`
+  return file.size > maxBytes ? tooLarge(file, maxBytes) : null
+}
+
+/** Why the content of a file cannot be used, from the reason of the server, or null when that is a new one. */
+function explainData(reason: string): string | null {
+  const columns = reason.match(/^The columns Id, Name and Point are required.*The columns found are: (.+)$/)
+  if (columns) return `File thiếu cột Id, Name hoặc Point. Các cột đọc được: ${columns[1] === 'none' ? 'không có' : columns[1]}.`
+  const rows = reason.match(/^No row can be used\. Row (\d+): (.+)$/)
+  if (rows) return `Không có dòng nào dùng được. Dòng ${rows[1]}: ${explainSkipped(rows[2])}`
+  if (reason === 'There are no rows') return 'File chỉ có tên cột, chưa có dòng dữ liệu nào.'
+  const twice = reason.match(/^There is more than one column named (.+)$/)
+  return twice && `Có hai cột cùng tên ${twice[1]}. Hãy đổi tên hoặc bỏ một cột.`
+}
+
+/** Why a file could not be loaded. A size names the limit, in the words of the check before sending. */
+export function describeUploadFailure(cause: unknown, file: File, maxBytes: number): Problem {
+  const { message, detail } = problemOf(cause)
+  if (hasCode(cause, 'PAYLOAD_TOO_LARGE')) return { message: tooLarge(file, maxBytes), detail }
+  if (hasCode(cause, 'TIMEOUT')) {
+    const minutes = CHANGE_TIMEOUT_MS / 60_000
+    return {
+      message: `Máy chủ chưa trả lời sau ${minutes} phút. Dữ liệu có thể đã được nạp, hãy xem lại số địa điểm trước khi thử lại.`,
+    }
+  }
+  const reason = hasCode(cause, 'INVALID_DATA') && detail ? explainData(detail) : null
+  return { message: `Chưa nạp được ${file.name}. ${reason ?? message}`, detail }
+}
+
+/** What a change did, in one sentence. What did not happen is left out. */
+export function describeChange({ places, added, replaced, removed }: DatasetChange): string {
+  const counts = [
+    ['thêm', added],
+    ['cập nhật', replaced],
+    ['xoá', removed],
+  ] as const
+  const done = counts.filter(([, count]) => count > 0).map(([what, count]) => `${what} ${formatNumber(count)}`)
+  const total = `${formatNumber(places)} địa điểm`
+  return done.length ? `Đã ${done.join(', ')}. Hiện có ${total}.` : `Dữ liệu không có gì thay đổi, vẫn là ${total}.`
+}
+
+/** The reasons of the server for a skipped row, which can follow the name of the file. */
+const SKIP_REASONS: [reason: RegExp, explain: (match: RegExpMatchArray) => string][] = [
+  [/Id is empty$/, () => 'Thiếu mã (Id).'],
+  [/Name is empty$/, () => 'Thiếu tên (Name).'],
+  [
+    /Latitude and longitude are swapped: (.+) has to be (.+)$/,
+    ([, , right]) => `Vĩ độ và kinh độ bị đảo chỗ. Đúng phải là ${right}.`,
+  ],
+  [/Lat must be a number/, () => 'Vĩ độ (Lat) hoặc kinh độ (Lng) không phải là số hợp lệ.'],
+  [/Point is not "lat,lng"/, () => 'Toạ độ (Point) chưa đúng dạng vĩ độ,kinh độ. Ví dụ 10.7731,106.7031.'],
+  [/more values than there are columns/, () => 'Dòng có nhiều ô hơn số cột. Chữ có dấu phẩy cần đặt trong ngoặc kép.'],
+]
+
+/** A reason in plain words, or as the server said it when it is a new one. */
+export function explainSkipped(reason: string): string {
+  for (const [pattern, explain] of SKIP_REASONS) {
+    const match = reason.match(pattern)
+    if (match) return `${reason.slice(0, match.index)}${explain(match)}`
+  }
+  return reason
+}
+
+/** Where the server reads places from, besides the changes that are made here. */
+export function describeSource({ storage, files }: DatasetStatus): string {
+  return [files.length > 0 && 'thư mục file', storage === 'database' && 'database'].filter(Boolean).join(' và ')
+}

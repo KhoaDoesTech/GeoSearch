@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 236">
+<defs><marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0 8 4 0 8z"/></marker></defs>
+<text class="name" x="1" y="14">What the user sees</text>
+<text class="name" x="400" y="14">Fields of the answer</text>
+<rect class="box" x="1" y="22" width="330" height="88" rx="5"/>
+<text class="name" x="16" y="46">Siêu Thị Mini Mỹ Hạnh Trần Phú</text>
+<text class="small" x="16" y="64">319 Điện Biên Phủ, Xã Minh Thạnh, TP Hồ Chí Minh</text>
+<text class="small" x="16" y="79">7.9 km · Open 24/7</text>
+<rect class="box main" x="250" y="82" width="70" height="19" rx="9"/>
+<text class="small light" x="285" y="95" text-anchor="middle">Your place</text>
+<rect class="box" x="1" y="140" width="330" height="88" rx="5"/>
+<text class="name" x="16" y="164">Trần Phú</text>
+<text class="small" x="16" y="182">Phường Chợ Quán, Thành phố Hồ Chí Minh</text>
+<text class="small" x="16" y="197">0.8 km</text>
+<rect class="box" x="250" y="200" width="70" height="19" rx="9"/>
+<text class="small" x="285" y="213" text-anchor="middle">VietMap</text>
+<path class="line dashed" d="M236 42H392"/>
+<text font-family="JetBrains Mono" font-size="10" x="400" y="45" xml:space="preserve">name</text>
+<text class="small" x="520" y="45">always there</text>
+<path class="line dashed" d="M278 61H392"/>
+<text font-family="JetBrains Mono" font-size="10" x="400" y="64" xml:space="preserve">address</text>
+<text class="small" x="520" y="64">empty when unknown</text>
+<path class="line dashed" d="M124 76H392"/>
+<text font-family="JetBrains Mono" font-size="10" x="400" y="79" xml:space="preserve">distance, payload</text>
+<text class="small" x="520" y="79">kilometres, your columns</text>
+<path class="line dashed" d="M322 91H392"/>
+<text font-family="JetBrains Mono" font-size="10" x="400" y="94" xml:space="preserve">source</text>
+<text class="small" x="520" y="94">dataset</text>
+<text class="name" x="400" y="122">Remember</text>
+<text font-family="JetBrains Mono" font-size="10" x="472" y="122" xml:space="preserve">id, point</text>
+<path class="line dashed" d="M82 160H392"/>
+<text font-family="JetBrains Mono" font-size="10" x="400" y="163" xml:space="preserve">name</text>
+<text class="small" x="520" y="163"></text>
+<path class="line dashed" d="M240 179H392"/>
+<text font-family="JetBrains Mono" font-size="10" x="400" y="182" xml:space="preserve">address</text>
+<text class="small" x="520" y="182"></text>
+<path class="line dashed" d="M58 194H392"/>
+<text font-family="JetBrains Mono" font-size="10" x="400" y="197" xml:space="preserve">distance</text>
+<text class="small" x="520" y="197">null without focus</text>
+<path class="line dashed" d="M322 209H392"/>
+<text font-family="JetBrains Mono" font-size="10" x="400" y="212" xml:space="preserve">source</text>
+<text class="small" x="520" y="212">vietmap</text>
+<text class="name" x="400" y="231">Remember</text>
+<text font-family="JetBrains Mono" font-size="10" x="472" y="231" xml:space="preserve">ref_id</text>
+<text class="small" x="520" y="231">it has no point</text>
+</svg>

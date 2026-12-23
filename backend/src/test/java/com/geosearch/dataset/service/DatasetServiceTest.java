@@ -1,0 +1,316 @@
+package com.geosearch.dataset.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.spy;
+
+import com.geosearch.common.exception.ApiException;
+import com.geosearch.common.exception.ErrorCode;
+import com.geosearch.common.io.TableReader;
+import com.geosearch.dataset.config.DatasetProperties;
+import com.geosearch.dataset.dto.DatasetChangeResponse;
+import com.geosearch.dataset.importer.PlaceImporter;
+import com.geosearch.dataset.repository.LocalPlaceStore;
+import com.geosearch.place.model.Place;
+import com.geosearch.search.engine.PlaceSearchEngine;
+import com.geosearch.support.SampleData;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.io.ByteArrayInputStream;
+import java.io.FilterInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/** Places changed through the API without a database, saved on the server, together with a configured file. */
+class DatasetServiceTest {
+
+    @TempDir
+    private Path folder;
+
+    private PlaceSearchEngine engine = new PlaceSearchEngine();
+
+    /** A server that starts: the saved places are restored. */
+    private DatasetService start(String file, int maxRows) {
+        PlaceImporter importer = new PlaceImporter(SampleData.DIRECTORY, new TableReader.Limits(maxRows, 50));
+        DatasetProperties properties = new DatasetProperties(maxRows, 50, folder.toString(), file,
+                new DatasetProperties.Database("", "places", null));
+        DatasetService service = new DatasetService(engine, importer,
+                new LocalPlaceStore(folder.toString(), importer), properties, new SimpleMeterRegistry());
+        service.restore();
+        return service;
+    }
+
+    private DatasetService start() {
+        return start("", 10_000);
+    }
+
+    private void restart() {
+        engine = new PlaceSearchEngine();
+    }
+
+    private static InputStream json(String body) {
+        return new ByteArrayInputStream(body.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static String place(String id, String name) {
+        return "{\"Id\":\"" + id + "\",\"Name\":\"" + name + "\",\"Point\":\"10,105\"}";
+    }
+
+    private static void assertFails(ThrowingCallable call, ErrorCode code) {
+        assertThatThrownBy(call).isInstanceOfSatisfying(ApiException.class,
+                e -> assertThat(e.code()).isEqualTo(code));
+    }
+
+    private Path csv(String content) throws Exception {
+        Path file = folder.resolve("source.csv");
+        Files.writeString(file, content, StandardCharsets.UTF_8);
+        return file;
+    }
+
+    @Test
+    void placesOfTheApiAreThereAgainAfterARestart() throws Exception {
+        DatasetService dataset = start();
+        dataset.replaceJson(json("""
+                [{"Id":"a","Name":"Chợ Mới","Point":"10,105","Phone":"1"},{"Id":"b","Name":"Chợ Cũ","Point":"10,105"}]
+                """), false);
+        dataset.upsertJson(json("[{\"Id\":\"c\",\"Name\":\"Chợ Nhỏ\",\"Lat\":10,\"Lng\":105}]"));
+        dataset.remove(List.of("b"));
+
+        restart();
+        start();
+
+        assertThat(engine.size()).isEqualTo(2);
+        assertThat(engine.find("a").getFirst().payload()).containsEntry("Phone", "1").containsEntry("Point", "10,105");
+        assertThat(engine.find("c").getFirst().payload()).containsEntry("Lat", "10");
+    }
+
+    @Test
+    void aRestartKeepsPlacesAddedByManyRequestsBeyondTheLimitOfOne() throws Exception {
+        DatasetService dataset = start("", 2);
+        dataset.replaceJson(json("[" + place("a", "A") + "]"), false);
+        dataset.upsertJson(json("[" + place("b", "B") + "," + place("c", "C") + "]"));
+
+        restart();
+        start("", 2);
+
+        assertThat(engine.size()).isEqualTo(3);
+    }
+
+    @Test
+    void removingEveryPlaceAlsoRemovesTheSavedFile() throws Exception {
+        DatasetService dataset = start();
+        dataset.upsertJson(json("[" + place("a", "Chợ") + "]"));
+        assertThat(folder.resolve("places.json")).exists();
+
+        assertThat(dataset.remove(List.of("a", "zzz")).removed()).isEqualTo(1);
+
+        assertThat(folder.resolve("places.json")).doesNotExist();
+    }
+
+    @Test
+    void aSavedFileThatCannotBeUsedIsKeptAside() throws Exception {
+        Files.writeString(folder.resolve("places.json"), "[{\"Id\":");
+
+        start();
+
+        assertThat(engine.size()).isZero();
+        start().upsertJson(json("[" + place("a", "Chợ") + "]"));
+        assertThat(copiesKeptAside()).as("one copy, although it was read twice").singleElement()
+                .satisfies(copy -> assertThat(copy).hasContent("[{\"Id\":"));
+    }
+
+    private List<Path> copiesKeptAside() throws Exception {
+        try (Stream<Path> files = Files.list(folder)) {
+            return files.filter(file -> file.getFileName().toString().startsWith("places.json.broken-")).toList();
+        }
+    }
+
+    @Test
+    void savedRowsThatCannotBeUsedAreKeptAside() throws Exception {
+        Files.writeString(folder.resolve("places.json"), "[" + place("a", "Chợ") + "," + place("b", "") + "]");
+
+        start();
+
+        assertThat(engine.all()).extracting(Place::id).containsExactly("a");
+        assertThat(copiesKeptAside()).singleElement()
+                .satisfies(copy -> assertThat(copy).content().contains("\"b\""));
+    }
+
+    @Test
+    void placesSentWithOtherColumnNamesAreAllThereAfterARestart() throws Exception {
+        DatasetService dataset = start();
+        dataset.upsertJson(json("[" + place("a", "Chợ A") + "]"));
+        dataset.upsertJson(json("[{\"Mã\":\"b\",\"Tên\":\"Chợ B\",\"Tọa độ\":\"10,105\"}]"));
+        dataset.upsertJson(json("[{\"Mã\":\"c\",\"Tên\":\"Chợ C\",\"Vĩ độ\":10,\"Kinh độ\":105,\"Phone\":1}]"));
+
+        restart();
+        start();
+
+        assertThat(engine.all()).extracting(Place::name).containsExactly("Chợ A", "Chợ B", "Chợ C");
+        assertThat(engine.find("c").getFirst().payload()).containsOnlyKeys("Mã", "Tên", "Vĩ độ", "Kinh độ", "Phone");
+        assertThat(copiesKeptAside()).isEmpty();
+    }
+
+    @Test
+    void savedPlacesThatNeedMoreMemoryAreNeverOverwritten() throws Exception {
+        start().replaceJson(json("[" + place("a", "Chợ") + "]"), false);
+        engine = spy(new PlaceSearchEngine());
+        doThrow(new ApiException(ErrorCode.DATA_TOO_LARGE, "Not enough memory")).when(engine).replace(anyList());
+
+        DatasetService restarted = start();
+        assertThat(engine.size()).isZero();
+        restarted.upsertJson(json("[" + place("b", "Chợ") + "]"));
+
+        assertThat(folder.resolve("places.json")).content().contains("\"a\"", "\"b\"");
+    }
+
+    @Test
+    void aFileThatTheServerCannotWriteChangesNothing() throws Exception {
+        DatasetService dataset = start();
+        // A folder in the way of the temporary file.
+        Files.createDirectory(folder.resolve("places.json.tmp"));
+
+        assertFails(() -> dataset.upsertJson(json("[" + place("a", "Chợ") + "]")), ErrorCode.SOURCE_UNAVAILABLE);
+
+        assertThat(engine.size()).isZero();
+    }
+
+    @Test
+    void aSaveThatFailsLeavesNoPartOfItBehind() throws Exception {
+        DatasetService dataset = start();
+        // Something in the way of the saved file, so that the complete temporary file cannot take its place.
+        Files.createDirectories(folder.resolve("places.json").resolve("folder"));
+
+        assertFails(() -> dataset.replaceJson(json("[" + place("a", "Chợ") + "]"), false), ErrorCode.SOURCE_UNAVAILABLE);
+
+        assertThat(folder.resolve("places.json.tmp")).doesNotExist();
+        assertThat(engine.size()).isZero();
+    }
+
+    @Test
+    void savedPlacesThatCannotBeReadForLackOfMemoryAreNotReplacedByAChange() throws Exception {
+        start().replaceJson(json("[" + place("a", "Chợ") + "]"), false);
+        PlaceImporter importer = spy(SampleData.IMPORTER);
+        doThrow(new ApiException(ErrorCode.DATA_TOO_LARGE, "Not enough memory")).when(importer).readSaved(any());
+        LocalPlaceStore restarted = new LocalPlaceStore(folder.toString(), importer);
+
+        assertFails(restarted::read, ErrorCode.DATA_TOO_LARGE);
+        assertFails(() -> restarted.upsert(List.of()), ErrorCode.DATA_TOO_LARGE);
+
+        assertThat(folder.resolve("places.json")).content().contains("\"a\"");
+    }
+
+    @Test
+    void runningOutOfMemoryIsReportedLikeEveryOtherFailure() throws Exception {
+        engine = spy(new PlaceSearchEngine());
+        DatasetService dataset = start(csv("Id,Name,Point\nf1,Chợ Mới,\"10,105\"\n").toString(), 10_000);
+        doThrow(new OutOfMemoryError("Java heap space")).when(engine).replace(anyList());
+
+        assertFails(dataset::sync, ErrorCode.SOURCE_UNAVAILABLE);
+
+        assertThat(dataset.status().syncError()).isEqualTo("The places cannot be loaded, see the server log");
+    }
+
+    @Test
+    void changesAreMadeInTheOrderTheyArrive() throws Exception {
+        DatasetService dataset = start();
+        String large = "[" + String.join(",", IntStream.range(0, 3_000)
+                .mapToObj(i -> place("l" + i, "Chợ " + i))
+                .toList()) + "]";
+        CountDownLatch reading = new CountDownLatch(1);
+        InputStream body = new FilterInputStream(json(large)) {
+            @Override
+            public byte[] readAllBytes() throws IOException {
+                reading.countDown();
+                return super.readAllBytes();
+            }
+        };
+
+        Thread first = Thread.ofPlatform().start(() -> {
+            try {
+                dataset.replaceJson(body, false);
+            } catch (Exception e) {
+                throw new AssertionError(e);
+            }
+        });
+        // The small change is sent after the large one has started and must not be overwritten by it.
+        assertThat(reading.await(10, TimeUnit.SECONDS)).isTrue();
+        dataset.upsertJson(json("[" + place("small", "Chợ Nhỏ") + "]"));
+        first.join();
+
+        assertThat(engine.find("small")).hasSize(1);
+        assertThat(engine.size()).isEqualTo(3_001);
+    }
+
+    @Test
+    void onlyTheFirstSkippedRowsAreListed() throws Exception {
+        String rows = "[" + String.join(",", IntStream.range(0, 150)
+                .mapToObj(i -> "{\"Id\":\"a" + i + "\",\"Name\":\"A\",\"Point\":\"" + (i == 0 ? "1,1" : "x") + "\"}")
+                .toList()) + "]";
+
+        DatasetChangeResponse change = start().upsertJson(json(rows));
+
+        assertThat(change.skipped()).isEqualTo(149);
+        assertThat(change.skippedRows()).hasSize(100);
+    }
+
+    @Test
+    void thePlacesOfTheFileAreKeptAndCanBeAddedToAndOverridden() throws Exception {
+        Path file = csv("Id,Name,Point\nf1,Chợ Mới,\"10,105\"\nf2,Chợ Cũ,\"10,105\"\n");
+        DatasetService dataset = start(file.toString(), 10_000);
+        assertThat(dataset.hasSources()).isTrue();
+        dataset.sync();
+
+        dataset.upsertJson(json("[" + place("f1", "Chợ Sửa") + "," + place("a", "Chợ Thêm") + "]"));
+
+        assertThat(engine.size()).isEqualTo(3);
+        assertThat(engine.find("f1")).extracting(Place::name).containsExactly("Chợ Sửa");
+        assertThat(dataset.status().files()).containsExactly("source.csv");
+
+        // Replacing only replaces what was uploaded.
+        dataset.replaceJson(json("[" + place("b", "Chợ Khác") + "]"), false);
+        assertThat(engine.all()).extracting(Place::id).containsExactlyInAnyOrder("f1", "f2", "b");
+        assertThat(engine.find("f1")).extracting(Place::name).containsExactly("Chợ Mới");
+
+        assertFails(() -> dataset.remove(List.of("b", "f2")), ErrorCode.DATASET_READ_ONLY);
+        assertThat(engine.size()).isEqualTo(3);
+    }
+
+    @Test
+    void theFileIsReadAgainOnRequestAndAFileThatCannotBeReadLeavesThePlaces() throws Exception {
+        Path file = csv("Id,Name,Point\nf1,Chợ Mới,\"10,105\"\n");
+        DatasetService dataset = start(file.toString(), 10_000);
+        dataset.sync();
+        csv("Id,Name,Point\nf1,Chợ Mới,\"10,105\"\nf2,Chợ Cũ,\"10,105\"\n");
+
+        DatasetChangeResponse change = dataset.sync();
+
+        assertThat(change.added()).isEqualTo(1);
+        assertThat(change.replaced()).isZero();
+        Files.delete(file);
+        assertFails(dataset::sync, ErrorCode.SOURCE_UNAVAILABLE);
+        assertThat(engine.size()).isEqualTo(2);
+        assertThat(dataset.status().syncError()).isEqualTo("The file source.csv does not exist");
+        csv("Id,Name\n");
+        assertFails(dataset::sync, ErrorCode.INVALID_DATA);
+        assertThat(engine.size()).isEqualTo(2);
+    }
+
+    @Test
+    void withoutAFileOrDatabaseThereIsNothingToSync() {
+        assertFails(start()::sync, ErrorCode.NO_DATA_SOURCE);
+    }
+}

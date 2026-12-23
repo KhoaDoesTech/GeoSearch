@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 196">
+<defs><marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0 8 4 0 8z"/></marker></defs>
+<rect class="box" x="1" y="62" width="130" height="72" rx="5"/>
+<text class="name" x="66" y="88" text-anchor="middle">Your system</text>
+<text class="small" x="66" y="103" text-anchor="middle">ERP, shop,</text>
+<text class="small" x="66" y="116" text-anchor="middle">database</text>
+<rect class="box" x="206" y="1" width="260" height="46" rx="5"/>
+<text class="name" x="336" y="21" text-anchor="middle">Each change</text>
+<text class="small" x="336" y="36" text-anchor="middle">POST or DELETE when it happens</text>
+<path class="line" d="M466 24H508V88H548" marker-end="url(#head)"/>
+<path class="line" d="M131 88H168V24H205" marker-end="url(#head)"/>
+<rect class="box" x="206" y="74" width="260" height="46" rx="5"/>
+<text class="name" x="336" y="94" text-anchor="middle">Complete list</text>
+<text class="small" x="336" y="109" text-anchor="middle">PUT once a night</text>
+<path class="line" d="M466 97H548" marker-end="url(#head)"/>
+<path class="line" d="M131 97H205" marker-end="url(#head)"/>
+<rect class="box" x="206" y="147" width="260" height="46" rx="5"/>
+<text class="name" x="336" y="167" text-anchor="middle">Files</text>
+<text class="small" x="336" y="182" text-anchor="middle">command geosearch import</text>
+<path class="line" d="M466 170H508V108H548" marker-end="url(#head)"/>
+<path class="line" d="M131 108H168V170H205" marker-end="url(#head)"/>
+<rect class="box main" x="549" y="62" width="130" height="72" rx="5"/>
+<text class="name light" x="614" y="88" text-anchor="middle">GeoSearch</text>
+<text class="small light" x="614" y="103" text-anchor="middle">searches the new data</text>
+<text class="small light" x="614" y="116" text-anchor="middle">when it answers</text>
+</svg>

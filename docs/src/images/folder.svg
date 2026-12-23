@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 196">
+<defs><marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0 8 4 0 8z"/></marker></defs>
+<rect class="area" x="1" y="1" width="333" height="194" rx="6"/>
+<text class="name" x="15" y="24">Yours: back up, and copy when you update</text>
+<rect class="area" x="346" y="1" width="333" height="194" rx="6"/>
+<text class="name" x="360" y="24">Program: replaced by a new version</text>
+<rect class="box" x="15" y="45" width="112" height="29" rx="4"/>
+<text class="name" x="71" y="63.5" text-anchor="middle">import/</text>
+<text x="139" y="63.5">Your data files, and samples</text>
+<rect class="box" x="15" y="82" width="112" height="29" rx="4"/>
+<text class="name" x="71" y="100.5" text-anchor="middle">data/</text>
+<text x="139" y="100.5">Places added by page or API</text>
+<rect class="box" x="15" y="119" width="112" height="29" rx="4"/>
+<text class="name" x="71" y="137.5" text-anchor="middle">.env</text>
+<text x="139" y="137.5">Your settings</text>
+<rect class="box" x="15" y="156" width="112" height="29" rx="4"/>
+<text class="name" x="71" y="174.5" text-anchor="middle">logs/</text>
+<text x="139" y="174.5">Log files, no backup needed</text>
+<rect class="box" x="360" y="45" width="112" height="29" rx="4"/>
+<text class="name" x="416" y="63.5" text-anchor="middle">geosearch</text>
+<text x="484" y="63.5">.cmd or .sh, starts it</text>
+<rect class="box" x="360" y="82" width="112" height="29" rx="4"/>
+<text class="name" x="416" y="100.5" text-anchor="middle">runtime/</text>
+<text x="484" y="100.5">Java</text>
+<rect class="box" x="360" y="119" width="112" height="29" rx="4"/>
+<text class="name" x="416" y="137.5" text-anchor="middle">nginx/, docs/</text>
+<text x="484" y="137.5">Proxy example, documents</text>
+<rect class="box" x="360" y="156" width="112" height="29" rx="4"/>
+<text class="name" x="416" y="174.5" text-anchor="middle">.env.example</text>
+<text x="484" y="174.5">All settings, explained</text>
+</svg>

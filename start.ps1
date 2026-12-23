@@ -1,0 +1,144 @@
+<#
+.SYNOPSIS
+    Starts the backend and the web page of GeoSearch together. Ctrl+C stops both.
+.DESCRIPTION
+    Needs Java 21 and Node.js 22.12 or newer. All settings are optional, they are read from .env, see
+    .env.example. -Database also starts a PostgreSQL with sample places (docker-compose.dev.yml, needs Docker)
+    and loads the places from it.
+.EXAMPLE
+    .\start.ps1
+.EXAMPLE
+    .\start.ps1 -Database
+#>
+[CmdletBinding()]
+param(
+    [switch]$Database,
+    [int]$BackendPort = 0,
+    [int]$FrontendPort = 0
+)
+
+$ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
+$backendDir = Join-Path $PSScriptRoot 'backend'
+$frontendDir = Join-Path $PSScriptRoot 'frontend'
+
+function Find-Java {
+    $javaHome = $env:JAVA_HOME
+    if (-not $javaHome) { $javaHome = [Environment]::GetEnvironmentVariable('JAVA_HOME', 'Machine') }
+    $java = if ($javaHome) { Join-Path $javaHome 'bin\java.exe' } else { 'java' }
+    if (-not (Get-Command $java -ErrorAction SilentlyContinue)) { throw 'Java 21 is needed. Install it or set JAVA_HOME.' }
+    $version = [int](((& $java --version)[0] -split '[^0-9]+' | Where-Object { $_ })[0])
+    if ($version -lt 21) { throw "Java 21 or newer is needed, found $version. Set JAVA_HOME." }
+    if ($javaHome) { $env:JAVA_HOME = $javaHome }
+    return $java
+}
+
+function Assert-Node {
+    if (-not (Get-Command node -ErrorAction SilentlyContinue)) { throw 'Node.js 22.12 or newer is needed.' }
+    $version = [version]((node --version).TrimStart('v') -split '-')[0]
+    if ($version -lt [version]'22.12') { throw "Node.js 22.12 or newer is needed, found $version." }
+}
+
+# Settings of .env, for the variables that are not set yet.
+function Import-Settings {
+    $old = Join-Path $backendDir '.env'
+    $file = Join-Path $PSScriptRoot '.env'
+    if (Test-Path $old) {
+        throw "The settings are now in the root of the project. Move them, then start again: Move-Item '$old' '$file'"
+    }
+    if (-not (Test-Path $file)) { return @() }
+    foreach ($line in Get-Content $file -Encoding UTF8) {
+        if ($line -notmatch '^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$') { continue }
+        $name, $value = $Matches[1], $Matches[2]
+        if ($value -match '^"([^"]*)"(\s+#.*)?$' -or $value -match "^'([^']*)'(\s+#.*)?$") { $value = $Matches[1] }
+        else { $value = $value -replace '(^|\s+)#.*$', '' }
+        if ($value -and -not [Environment]::GetEnvironmentVariable($name)) {
+            [Environment]::SetEnvironmentVariable($name, $value)
+            $name
+        }
+    }
+}
+
+function Assert-PortFree([int]$Port) {
+    if (Get-NetTCPConnection -State Listen -LocalPort $Port -ErrorAction SilentlyContinue) {
+        throw "Port $Port is in use. Stop the program that uses it, or choose another with -BackendPort or -FrontendPort."
+    }
+}
+
+function Start-Database {
+    if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { throw '-Database needs Docker Desktop.' }
+    if (-not $env:POSTGRES_PORT) { $env:POSTGRES_PORT = '5432' }
+    docker compose -f (Join-Path $PSScriptRoot 'docker-compose.yml') `
+        -f (Join-Path $PSScriptRoot 'docker-compose.dev.yml') up -d --wait db
+    if ($LASTEXITCODE -ne 0) { throw 'PostgreSQL did not start. Is Docker Desktop running?' }
+    if (-not $env:GEOSEARCH_DATABASE_URL) {
+        $env:GEOSEARCH_DATABASE_URL = "postgresql://geosearch:geosearch@localhost:$env:POSTGRES_PORT/geosearch"
+    }
+}
+
+# Environment variables that are set here are put back afterwards, so that the next run starts clean.
+$saved = @{}
+'JAVA_HOME', 'GEOSEARCH_BACKEND_URL', 'GEOSEARCH_DATABASE_URL', 'POSTGRES_PORT' |
+    ForEach-Object { $saved[$_] = [Environment]::GetEnvironmentVariable($_) }
+$processes = @()
+try {
+    Import-Settings | ForEach-Object { if (-not $saved.ContainsKey($_)) { $saved[$_] = $null } }
+    if (-not $BackendPort) { $BackendPort = @($env:BACKEND_PORT, $env:GEOSEARCH_PORT, 8080 -ne $null)[0] }
+    if (-not $FrontendPort) { $FrontendPort = @($env:FRONTEND_PORT, 5173 -ne $null)[0] }
+    $java = Find-Java
+    Assert-Node
+    Assert-PortFree $BackendPort
+    Assert-PortFree $FrontendPort
+    if ($Database) { Start-Database }
+
+    # Also after an update of the code that changed the dependencies.
+    $installed = Get-Item (Join-Path $frontendDir 'node_modules/.package-lock.json') -ErrorAction SilentlyContinue
+    $wanted = Get-Item (Join-Path $frontendDir 'package-lock.json')
+    if (-not $installed -or $installed.LastWriteTime -lt $wanted.LastWriteTime) {
+        Push-Location $frontendDir
+        try { npm ci; if ($LASTEXITCODE -ne 0) { throw 'npm ci failed.' } } finally { Pop-Location }
+    }
+    Write-Host 'Building the backend...'
+    Push-Location $backendDir
+    try {
+        & .\mvnw.cmd -B -ntp -q package '-Dmaven.test.skip=true'
+        if ($LASTEXITCODE -ne 0) { throw 'The backend did not build.' }
+    } finally { Pop-Location }
+    $jar = Join-Path $backendDir 'target\geosearch.jar'
+
+    # The jar, not spring-boot:run: it runs at full speed and does not change while the code is edited.
+    $processes += Start-Process -FilePath $java -WorkingDirectory $backendDir -NoNewWindow -PassThru `
+        -ArgumentList '-XX:MaxRAMPercentage=75', '-XX:+UseStringDeduplication', '-XX:+ExitOnOutOfMemoryError', '-jar', "`"$jar`"",
+            "--server.port=$BackendPort"
+    $env:GEOSEARCH_BACKEND_URL = "http://localhost:$BackendPort"
+    $processes += Start-Process -FilePath node -WorkingDirectory $frontendDir -NoNewWindow -PassThru `
+        -ArgumentList 'node_modules/vite/bin/vite.js', '--port', $FrontendPort, '--strictPort'
+    # Without their handles the exit codes are lost.
+    $processes | ForEach-Object { $null = $_.Handle }
+
+    $ready = $false
+    while (-not ($processes | Where-Object { $_.HasExited })) {
+        if (-not $ready) {
+            try {
+                # Liveness: the server answers, also while a database is still being read.
+                Invoke-WebRequest "http://localhost:$BackendPort/actuator/health/liveness" -UseBasicParsing -TimeoutSec 2 |
+                    Out-Null
+                $ready = $true
+                Write-Host ("`nReady. Web page: http://localhost:$FrontendPort, API docs: " +
+                    "http://localhost:$BackendPort/scalar. Ctrl+C stops both.") -ForegroundColor Green
+            } catch { }
+        }
+        Start-Sleep -Milliseconds 500
+    }
+    $name = if ($processes[0].HasExited) { 'backend' } else { 'web page' }
+    Write-Host "The $name stopped. See the messages above, the backend also writes backend/logs." -ForegroundColor Red
+} finally {
+    $ErrorActionPreference = 'Continue'
+    foreach ($process in $processes) {
+        # Ctrl+C reaches them too, they get a moment to stop by themselves.
+        if (-not $process.HasExited -and -not $process.WaitForExit(5000)) {
+            taskkill /T /F /PID $process.Id | Out-Null
+        }
+    }
+    $saved.GetEnumerator() | ForEach-Object { [Environment]::SetEnvironmentVariable($_.Key, $_.Value) }
+}

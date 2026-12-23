@@ -1,0 +1,8 @@
+# The same line endings on every checkout: a CRLF breaks shell scripts and the Maven wrapper in Linux builds.
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.xlsx binary
+*.png binary
+*.pdf binary
+*.woff2 binary
+*.ttf binary

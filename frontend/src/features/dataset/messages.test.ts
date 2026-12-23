@@ -1,0 +1,56 @@
+import { describe, expect, it } from 'vitest'
+import { ApiError } from '../../shared/api/errors'
+import { describeChange, describeUploadFailure, explainSkipped, rejection } from './messages'
+
+const MAX = 1024
+const file = new File(['x'], 'kho.csv')
+
+describe('rejection', () => {
+  it('takes the three kinds of file', () => {
+    for (const name of ['a.xlsx', 'a.CSV', 'a.json']) expect(rejection(new File(['x'], name), MAX)).toBeNull()
+  })
+
+  it('says why another file cannot be used', () => {
+    expect(rejection(new File(['x'], 'anh.png'), MAX)).toMatch(/Hãy chọn file/)
+    expect(rejection(new File([], 'a.csv'), MAX)).toBe('a.csv là file trống.')
+    expect(rejection(new File(['x'.repeat(MAX + 1)], 'a.csv'), MAX)).toMatch(/lớn hơn 1 KB/)
+  })
+})
+
+describe('describeUploadFailure', () => {
+  const failure = (code: 'INVALID_DATA' | 'TIMEOUT' | 'PAYLOAD_TOO_LARGE', detail?: string) =>
+    describeUploadFailure(new ApiError(code, { status: 422 }, detail), file, MAX).message
+
+  it.each([
+    ['The columns Id, Name and Point are required. The columns found are: a, b', /Các cột đọc được: a, b\.$/],
+    ['No row can be used. Row 2: Name is empty', /Dòng 2: Thiếu tên \(Name\)\.$/],
+    ['There are no rows', /chưa có dòng dữ liệu nào\.$/],
+    ['There is more than one column named Id', /Có hai cột cùng tên Id\./],
+    ['Something new', /^Chưa nạp được kho\.csv\. File thiếu cột bắt buộc/],
+  ])('explains "%s"', (detail, message) => expect(failure('INVALID_DATA', detail)).toMatch(message))
+
+  it('does not claim that nothing happened after a timeout', () => {
+    expect(failure('TIMEOUT')).toMatch(/có thể đã được nạp/)
+  })
+
+  it('names the limit', () => expect(failure('PAYLOAD_TOO_LARGE')).toMatch(/lớn hơn 1 KB/))
+})
+
+describe('describeChange', () => {
+  const change = { places: 1200, added: 0, replaced: 0, removed: 0, skipped: 0, skipped_rows: [] }
+
+  it('leaves out what did not happen', () => {
+    expect(describeChange({ ...change, added: 1000, removed: 2 })).toBe('Đã thêm 1.000, xoá 2. Hiện có 1.200 địa điểm.')
+  })
+
+  it('says when nothing changed', () => expect(describeChange(change)).toMatch(/không có gì thay đổi/))
+})
+
+describe('explainSkipped', () => {
+  it.each([
+    ['Id is empty', 'Thiếu mã (Id).'],
+    ['kho.xlsx: Name is empty', 'kho.xlsx: Thiếu tên (Name).'],
+    ['Latitude and longitude are swapped: 106.7,10.7 has to be 10.7,106.7', 'Vĩ độ và kinh độ bị đảo chỗ. Đúng phải là 10.7,106.7.'],
+    ['A new reason', 'A new reason'],
+  ])('"%s"', (reason, text) => expect(explainSkipped(reason)).toBe(text))
+})

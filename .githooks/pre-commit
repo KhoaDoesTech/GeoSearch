@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Refuses a commit on a protected branch, and files or values that must never be shared.
+set -euo pipefail
+
+refuse() {
+    echo "Commit refused: $1" >&2
+    exit 1
+}
+
+branch="$(git symbolic-ref --quiet --short HEAD || true)"
+case "$branch" in
+    main | dev) refuse "$branch only changes through pull requests. Start a branch: git switch -c feature/<name>" ;;
+esac
+
+while IFS= read -r -d '' file; do
+    case "${file##*/}" in
+        .env.example) ;;
+        .env | .env.* | *.pem | *.p12 | *.jks | *.key | id_rsa* | id_ed25519*) refuse "$file can hold secrets." ;;
+    esac
+    size="$(git cat-file -s ":$file" 2>/dev/null || echo 0)"
+    [ "$size" -le 5242880 ] || refuse "$file is larger than 5 MB."
+done < <(git diff --cached --name-only --diff-filter=ACMR -z)
+
+# The secrets of this machine, wherever they were pasted.
+added="$(git diff --cached --no-color --unified=0 --text | tr -d '\r\000' | grep -a '^+' || true)"
+for settings in .env backend/.env frontend/.env.local; do
+    [ -f "$settings" ] || continue
+    while IFS='=' read -r name value; do
+        value="${value%$'\r'}"
+        value="${value#[\"\']}"
+        value="${value%[\"\']}"
+        if [ "${#value}" -ge 8 ] && grep -aqF -- "$value" <<<"$added"; then
+            refuse "the value of $name in $settings is in the staged changes."
+        fi
+    done < <(grep -E '^[[:space:]]*[A-Z_]*(KEY|PASSWORD|SECRET|TOKEN|DATABASE_URL)=' "$settings" || true)
+done

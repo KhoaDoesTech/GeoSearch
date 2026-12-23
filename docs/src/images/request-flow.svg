@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 420">
+<defs><marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0 8 4 0 8z"/></marker></defs>
+<rect class="box" x="6.0" y="1" width="100" height="32" rx="5"/>
+<text class="name" x="56" y="21" text-anchor="middle">Client</text>
+<path class="line dashed" d="M56 33V419"/>
+<rect class="box" x="118.0" y="1" width="124" height="32" rx="5"/>
+<text class="name" x="180" y="21" text-anchor="middle">SearchController</text>
+<path class="line dashed" d="M180 33V419"/>
+<rect class="box main" x="250.0" y="1" width="124" height="32" rx="5"/>
+<text class="name light" x="312" y="21" text-anchor="middle">SearchService</text>
+<path class="line dashed" d="M312 33V419"/>
+<rect class="box" x="390.0" y="1" width="124" height="32" rx="5"/>
+<text class="name" x="452" y="21" text-anchor="middle">PlaceSearchEngine</text>
+<path class="line dashed" d="M452 33V419"/>
+<rect class="box" x="520.0" y="1" width="124" height="32" rx="5"/>
+<text class="name" x="582" y="21" text-anchor="middle">VietmapClient</text>
+<path class="line dashed" d="M582 33V419"/>
+<path class="line" d="M56 62H179" marker-end="url(#head)"/>
+<text class="small" x="118" y="56" text-anchor="middle">text, focus, …</text>
+<rect class="box" x="121.0" y="74" width="118" height="40" rx="5"/>
+<text class="small" x="180" y="90" text-anchor="middle">check parameters,</text>
+<text class="small" x="180" y="103" text-anchor="middle">split and normalise</text>
+<path class="line" d="M180 136H311" marker-end="url(#head)"/>
+<text class="small" x="246" y="130" text-anchor="middle">SearchQuery</text>
+<path class="line" d="M312 164H581" marker-end="url(#head)"/>
+<text class="small" x="447" y="158" text-anchor="middle">search, runs in the background</text>
+<path class="line" d="M312 192H451" marker-end="url(#head)"/>
+<text class="small" x="382" y="186" text-anchor="middle">search</text>
+<rect class="box" x="519.0" y="202" width="126" height="40" rx="5"/>
+<text class="small" x="582" y="218" text-anchor="middle">cache, or VietMap</text>
+<text class="small" x="582" y="231" text-anchor="middle">at most 3 seconds</text>
+<rect class="box" x="393.0" y="202" width="118" height="40" rx="5"/>
+<text class="small" x="452" y="218" text-anchor="middle">candidates, filter,</text>
+<text class="small" x="452" y="231" text-anchor="middle">score, accents</text>
+<path class="line dashed" d="M452 266H313" marker-end="url(#head)"/>
+<text class="small" x="382" y="260" text-anchor="middle">places, word weights</text>
+<path class="line dashed" d="M582 294H313" marker-end="url(#head)"/>
+<text class="small" x="447" y="288" text-anchor="middle">results, or the reason why there are none</text>
+<rect class="box" x="242.0" y="306" width="140" height="40" rx="5"/>
+<text class="small" x="312" y="322" text-anchor="middle">score VietMap, merge</text>
+<text class="small" x="312" y="335" text-anchor="middle">duplicates, sort, limit</text>
+<path class="line dashed" d="M312 372H181" marker-end="url(#head)"/>
+<text class="small" x="246" y="366" text-anchor="middle">results, total, errors</text>
+<path class="line dashed" d="M180 400H57" marker-end="url(#head)"/>
+<text class="small" x="118" y="394" text-anchor="middle">JSON</text>
+</svg>

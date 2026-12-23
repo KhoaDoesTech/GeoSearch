@@ -1,0 +1,128 @@
+package com.geosearch.common.io;
+
+import com.geosearch.common.exception.ApiException;
+import com.geosearch.common.exception.ErrorCode;
+import com.geosearch.common.util.Decimals;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.math.BigDecimal;
+import java.math.MathContext;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
+import org.dhatim.fastexcel.reader.Cell;
+import org.dhatim.fastexcel.reader.ReadableWorkbook;
+import org.dhatim.fastexcel.reader.ReadingOptions;
+import org.dhatim.fastexcel.reader.Row;
+
+/** The rows of the first sheet of a .xlsx file, with each cell as Excel shows it. */
+public final class ExcelReader implements TableReader {
+
+    /** Excel shows at most 15 significant digits: 0.1 + 0.2 is 0.3, not 0.30000000000000004. */
+    private static final MathContext EXCEL_DIGITS = new MathContext(15);
+    /** A number format that shows a date or a time, ignoring quoted text, colours and conditions in brackets. */
+    private static final Pattern DATE_FORMAT = Pattern.compile("[dmyhs]", Pattern.CASE_INSENSITIVE);
+    private static final Pattern NOT_A_PART_OF_THE_FORMAT = Pattern.compile("\"[^\"]*\"|\\[[^]]*]|\\\\.");
+    private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    /** The cells take a few times the memory of their XML, so a larger file could not be read anyway. */
+    private static final long MAX_UNPACKED = Runtime.getRuntime().maxMemory() / 4;
+
+    @Override
+    public Table read(byte[] content, Limits limits) {
+        try {
+            ExcelLimits.check(content, MAX_UNPACKED);
+            return readSheet(content, limits);
+        } catch (ApiException e) {
+            throw e;
+        } catch (IOException | RuntimeException e) {
+            // The library throws various exceptions for broken files and for cells it does not know.
+            throw new ApiException(ErrorCode.INVALID_FILE,
+                    "The .xlsx file cannot be read. Open it in Excel and save it again", e);
+        }
+    }
+
+    private static Table readSheet(byte[] content, Limits limits) throws IOException {
+        try (ReadableWorkbook workbook = open(content); Stream<Row> stream = workbook.getFirstSheet().openStream()) {
+            Iterator<Row> sheet = stream.iterator();
+            Table.Builder table = new Table.Builder(limits);
+            while (sheet.hasNext()) {
+                Row row = sheet.next();
+                table.add(row.getRowNum(), cells(row));
+            }
+            return table.build();
+        }
+    }
+
+    private static List<String> cells(Row row) {
+        List<String> cells = new ArrayList<>(row.getCellCount());
+        for (int i = 0; i < row.getCellCount(); i++) {
+            cells.add(row.getOptionalCell(i).map(ExcelReader::text).orElse(""));
+        }
+        return cells;
+    }
+
+    private static ReadableWorkbook open(byte[] content) throws IOException {
+        try {
+            return new ReadableWorkbook(new ByteArrayInputStream(content), new ReadingOptions(true, false));
+        } catch (RuntimeException e) {
+            // Some programs write no styles, which the library needs for number formats. Then there are none.
+            return new ReadableWorkbook(new ByteArrayInputStream(content), new ReadingOptions(false, false));
+        }
+    }
+
+    /** The value as Excel shows it, without its number format: 12.5, 2024-05-01, 07:30, TRUE. */
+    private static String text(Cell cell) {
+        String raw = cell.getRawValue() == null ? "" : cell.getRawValue().strip();
+        return switch (cell.getType()) {
+            case NUMBER -> isDate(cell) ? date(cell, raw) : number(raw);
+            case FORMULA -> !isNumber(raw) ? raw : isDate(cell) ? date(cell, raw) : number(raw);
+            case BOOLEAN -> Boolean.TRUE.equals(cell.asBoolean()) ? "TRUE" : "FALSE";
+            case STRING, ERROR, EMPTY -> cell.getText() == null ? raw : cell.getText().strip();
+        };
+    }
+
+    private static boolean isDate(Cell cell) {
+        String format = cell.getDataFormatString();
+        return format != null && DATE_FORMAT.matcher(NOT_A_PART_OF_THE_FORMAT.matcher(format).replaceAll("")).find();
+    }
+
+    /** A date, a date with a time, or only a time for a value below one day, as in a column of opening hours. */
+    private static String date(Cell cell, String raw) {
+        BigDecimal days = new BigDecimal(raw);
+        LocalDateTime value;
+        try {
+            value = cell.asDate();
+        } catch (RuntimeException e) {
+            // Too large for a date.
+            return number(raw);
+        }
+        // Excel has no negative dates, it shows them as ####.
+        if (days.signum() < 0) {
+            return number(raw);
+        }
+        if (days.compareTo(BigDecimal.ONE) < 0) {
+            return value.toLocalTime().toString();
+        }
+        return value.toLocalTime().equals(LocalTime.MIDNIGHT)
+                ? value.toLocalDate().toString()
+                : value.format(DATE_TIME);
+    }
+
+    private static boolean isNumber(String raw) {
+        try {
+            new BigDecimal(raw);
+            return true;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
+    private static String number(String raw) {
+        return raw.isEmpty() ? "" : Decimals.plain(new BigDecimal(raw).round(EXCEL_DIGITS));
+    }
+}

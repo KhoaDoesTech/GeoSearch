@@ -1,0 +1,614 @@
+/* A4 with the letterhead of VIETMAP. lib/pdf.mjs draws its two images into the margins. */
+:root {
+  --blue: #0056ac;
+  --ink: #1d2430;
+  --muted: #56606f;
+  --line: #d3dae3;
+  --tint: #f3f6fa;
+}
+
+@page {
+  size: A4;
+  margin: 26mm 18mm 35mm;
+
+  @bottom-left {
+    padding-top: 3mm;
+    vertical-align: top;
+    font: 500 7.5pt 'Be Vietnam Pro';
+    color: #56606f;
+    white-space: pre;
+  }
+
+  @bottom-right {
+    content: 'Page ' counter(page) ' of ' counter(pages);
+    padding-top: 3mm;
+    vertical-align: top;
+    font: 500 7.5pt 'Be Vietnam Pro';
+    color: #56606f;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font: 400 10pt/1.6 'Be Vietnam Pro';
+  color: var(--ink);
+  font-variant-ligatures: none;
+  print-color-adjust: exact;
+}
+
+a {
+  color: var(--blue);
+  text-decoration: none;
+}
+
+p,
+ul,
+ol {
+  margin: 0 0 3mm;
+  orphans: 3;
+  widows: 3;
+}
+
+/* Headings */
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  break-after: avoid;
+  break-inside: avoid;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+h1,
+h2,
+h3 {
+  display: flex;
+}
+
+/* A chapter, always on a new page. */
+h1 {
+  break-before: page;
+  margin-bottom: 6mm;
+  font-size: 24pt;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--blue);
+}
+
+h2 {
+  margin: 9mm 0 3.4mm;
+  font-size: 16pt;
+  font-weight: 700;
+  color: var(--blue);
+}
+
+h3 {
+  margin: 7mm 0 2.6mm;
+  font-size: 12.5pt;
+  font-weight: 600;
+}
+
+:is(h1, h2, h3) .number {
+  flex: 0 0 15mm;
+}
+
+h3 .number {
+  color: var(--blue);
+}
+
+h4 {
+  margin: 5mm 0 1.8mm;
+  font-size: 10.5pt;
+  font-weight: 600;
+}
+
+h1 + h2,
+h2 + h3,
+h3 + h4 {
+  margin-top: 0;
+}
+
+h2.newpage,
+h3.newpage,
+.pagebreak {
+  break-before: page;
+}
+
+h2.newpage,
+h3.newpage,
+.pagebreak + h2 {
+  margin-top: 0;
+}
+
+/* Lists */
+
+ul,
+ol {
+  padding-left: 6mm;
+}
+
+li {
+  margin-bottom: 1.6mm;
+  break-inside: avoid;
+}
+
+li::marker {
+  color: var(--blue);
+  font-weight: 600;
+}
+
+li > ul,
+li > ol {
+  margin: 1.2mm 0 0;
+}
+
+li > p {
+  margin-bottom: 1.4mm;
+}
+
+li > figure.code {
+  margin: 1.4mm 0 2.4mm;
+}
+
+/* Code */
+
+code,
+pre {
+  font-family: 'JetBrains Mono';
+  font-variant-ligatures: none;
+}
+
+code {
+  padding: 0.2mm 0.9mm;
+  border-radius: 0.8mm;
+  background: #edf1f6;
+  font-size: 8pt;
+  overflow-wrap: anywhere;
+  box-decoration-break: clone;
+}
+
+a code {
+  color: inherit;
+}
+
+:is(h1, h2, h3, h4) code {
+  padding: 0;
+  background: none;
+  font-size: 0.92em;
+}
+
+figure {
+  margin: 0 0 3.6mm;
+}
+
+figure.code {
+  border: 0.25mm solid var(--line);
+  border-radius: 1.2mm;
+  background: var(--tint);
+  box-decoration-break: clone;
+}
+
+figure.code.short {
+  break-inside: avoid;
+}
+
+figure.code figcaption {
+  padding: 1.2mm 3mm;
+  border-bottom: 0.25mm solid var(--line);
+  font-size: 7.8pt;
+  font-weight: 500;
+  color: var(--muted);
+  break-after: avoid;
+}
+
+pre {
+  margin: 0;
+  padding: 2.2mm 3mm;
+  font-size: 7.9pt;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  orphans: 4;
+  widows: 4;
+}
+
+/* A few lines alone at the end or the start of a page are hard to read. */
+pre div:nth-child(-n + 10):not(:last-child) {
+  break-after: avoid;
+}
+
+pre div:nth-last-child(-n + 6):not(:first-child) {
+  break-before: avoid;
+}
+
+/* The rest of a long line is indented, which shows that it belongs to the line above. */
+pre div {
+  padding-left: 4ch;
+  text-indent: -4ch;
+}
+
+pre .comment {
+  color: var(--muted);
+}
+
+/* The command and the text that introduces it stay together. */
+p:has(+ figure.code.short),
+p:has(+ table),
+p:has(+ ul),
+p:has(+ ol) {
+  break-after: avoid;
+}
+
+/* Tables */
+
+table {
+  width: 100%;
+  margin: 0 0 4.4mm;
+  border-collapse: collapse;
+  font-size: 9pt;
+  line-height: 1.5;
+}
+
+table.fixed {
+  table-layout: fixed;
+}
+
+/* A table without names of columns lists facts, each row begins with the name of one. */
+.facts {
+  border-top: 0.25mm solid var(--line);
+}
+
+.facts td:first-child {
+  color: var(--muted);
+}
+
+table.short {
+  break-inside: avoid;
+}
+
+thead {
+  display: table-header-group;
+}
+
+tr {
+  break-inside: avoid;
+}
+
+th,
+td {
+  padding: 1.5mm 2.4mm;
+  text-align: left;
+  vertical-align: top;
+}
+
+thead th {
+  background: var(--blue);
+  color: #fff;
+  font-weight: 600;
+  vertical-align: bottom;
+}
+
+tbody tr {
+  border-bottom: 0.25mm solid var(--line);
+}
+
+/* Less than three rows at the end or the start of a page looks like a mistake. */
+tbody tr:nth-child(-n + 2):not(:last-child) {
+  break-after: avoid;
+}
+
+tbody tr:nth-last-child(-n + 3):not(:first-child) {
+  break-before: avoid;
+}
+
+/* A name never breaks in the middle, its column becomes wider instead. */
+td code,
+th code {
+  padding: 0;
+  background: none;
+  font-size: 7.8pt;
+  overflow-wrap: normal;
+}
+
+code.word,
+code .word {
+  white-space: nowrap;
+}
+
+.checkbox {
+  display: inline-block;
+  width: 3.4mm;
+  height: 3.4mm;
+  border: 0.3mm solid var(--ink);
+  border-radius: 0.5mm;
+  vertical-align: -0.5mm;
+}
+
+/* Callouts */
+
+.callout {
+  display: flex;
+  gap: 3mm;
+  margin: 0 0 4mm;
+  padding: 2.6mm 3.4mm;
+  border-radius: 1.2mm;
+  background: #eaf2fb;
+  break-inside: avoid;
+}
+
+.callout > strong {
+  flex: 0 0 17mm;
+  font-weight: 600;
+  color: var(--blue);
+}
+
+.callout > div > :last-child {
+  margin-bottom: 0;
+}
+
+.callout.warning {
+  background: #fdf1e3;
+}
+
+.callout.warning > strong {
+  color: #9a4b00;
+}
+
+.callout.tip {
+  background: #eaf6ef;
+}
+
+.callout.tip > strong {
+  color: #1c6b40;
+}
+
+/* Images. The classes are for the SVG files in docs/src/images. */
+
+figure.image {
+  margin: 2mm 0 5mm;
+  break-inside: avoid;
+}
+
+figure.image figcaption {
+  margin-top: 2mm;
+  font-size: 8pt;
+  color: var(--muted);
+}
+
+figure.image img {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--line);
+}
+
+svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: 'Be Vietnam Pro';
+  font-size: 12px;
+}
+
+svg text {
+  fill: var(--ink);
+}
+
+svg .box {
+  fill: #fff;
+  stroke: #8fa3ba;
+  stroke-width: 1;
+}
+
+svg .main {
+  fill: var(--blue);
+}
+
+svg .area {
+  fill: var(--tint);
+  stroke: var(--line);
+}
+
+svg .line {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.3;
+}
+
+svg .dashed {
+  stroke-dasharray: 4 3;
+}
+
+svg .head {
+  fill: var(--muted);
+}
+
+svg .name {
+  font-weight: 600;
+}
+
+svg .small {
+  font-size: 10px;
+  fill: var(--muted);
+}
+
+svg .light {
+  fill: #fff;
+}
+
+/* Title page */
+
+.cover {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 230mm;
+}
+
+.cover header {
+  padding-top: 30mm;
+}
+
+.cover p {
+  margin: 0;
+}
+
+.cover .product {
+  font-size: 15pt;
+  font-weight: 600;
+  color: var(--blue);
+}
+
+.cover .title {
+  margin-top: 2mm;
+  font-size: 34pt;
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+}
+
+.cover .subtitle {
+  max-width: 130mm;
+  margin-top: 5mm;
+  font-size: 12pt;
+  line-height: 1.45;
+  color: var(--muted);
+  text-wrap: balance;
+}
+
+.label,
+.cover .label {
+  margin: 0 0 2.4mm;
+  font-size: 11pt;
+  font-weight: 600;
+  color: var(--blue);
+  break-after: avoid;
+}
+
+.cover table {
+  margin-bottom: 8mm;
+}
+
+.cover table:last-child {
+  margin-bottom: 0;
+}
+
+.control th {
+  width: 42mm;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.revisions th:nth-child(-n + 2) {
+  width: 26mm;
+}
+
+/* The pages between the title page and the first chapter */
+
+.front h1 {
+  margin-bottom: 5mm;
+  font-size: 18pt;
+}
+
+.front .label {
+  margin-top: 9mm;
+}
+
+/* Contents */
+
+.contents ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.contents li {
+  margin: 0;
+}
+
+.contents a {
+  display: flex;
+  align-items: baseline;
+  padding: 0.5mm 0;
+  font-size: 9.4pt;
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+.contents .level1 {
+  margin-top: 2mm;
+  font-weight: 600;
+  break-after: avoid;
+}
+
+.contents .number {
+  flex: 0 0 10mm;
+  color: var(--blue);
+}
+
+.contents .level2 {
+  padding-left: 10mm;
+}
+
+.contents code {
+  padding: 0;
+  background: none;
+  font-size: inherit;
+}
+
+.contents .dots {
+  flex: 1;
+  margin: 0 2mm;
+  border-bottom: 0.3mm dotted #9aa7b7;
+}
+
+.contents .page {
+  min-width: 6mm;
+  text-align: right;
+}
+
+/* Fields to fill in by hand */
+
+.blank td {
+  height: 9mm;
+}
+
+.notes {
+  height: 24mm;
+  margin-bottom: 4.4mm;
+  border: 0.25mm solid var(--line);
+  border-radius: 1.2mm;
+}
+
+.signatures {
+  table-layout: fixed;
+  break-inside: avoid;
+}
+
+.signatures th:first-child {
+  width: 34mm;
+}
+
+.signatures th:last-child {
+  width: 24mm;
+}
+
+.signatures tbody th {
+  font-weight: 500;
+}
+
+.signatures td,
+.signatures tbody th {
+  height: 15mm;
+  vertical-align: middle;
+}
+
+.signatures td {
+  border-left: 0.25mm solid var(--line);
+}

@@ -1,0 +1,1549 @@
+{
+  "info": {
+    "_postman_id": "423ac04c-2ca6-4f82-9bb1-5f67ded04556",
+    "name": "GeoSearch API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Address and place search over your own data and VietMap.\n\nSet `baseUrl` to your server, and `adminKey` when it has one. Chapter 8 of `GeoSearch-Documentation.pdf` explains all fields and errors."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "adminKey",
+      "value": ""
+    },
+    {
+      "key": "placeId",
+      "value": "DEMO-1"
+    }
+  ],
+  "item": [
+    {
+      "name": "Autocomplete",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/autocomplete?text=tran phu&focus=10.7769,106.7009&limit=3",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "autocomplete"
+          ],
+          "query": [
+            {
+              "key": "text",
+              "value": "tran phu",
+              "description": "What the user typed: a name, an address or a part of one. Accents are optional, abbreviations such as `q5` and `tphcm` work. At most 200 characters"
+            },
+            {
+              "key": "focus",
+              "value": "10.7769,106.7009",
+              "description": "Location of the user as `lat,lng`. Nearer places rank higher"
+            },
+            {
+              "key": "display_type",
+              "value": "3",
+              "description": "Address format: `1` units after the 2025 merger, `2` units before it, `3` as typed (VietMap) and as in your data (default), `5` new with old in `data_old`, `6` old with new in `data_new`",
+              "disabled": true
+            },
+            {
+              "key": "cityId",
+              "value": "12",
+              "description": "Only places of this VietMap province id, a new one unless `admin_new` is false",
+              "disabled": true
+            },
+            {
+              "key": "distId",
+              "value": "1292",
+              "description": "Only places of this VietMap district id. Districts only exist before the merger",
+              "disabled": true
+            },
+            {
+              "key": "wardId",
+              "value": "984332",
+              "description": "Only places of this VietMap ward id, old or new",
+              "disabled": true
+            },
+            {
+              "key": "circle_center",
+              "value": "10.7769,106.7009",
+              "description": "Only places inside a circle around this `lat,lng`",
+              "disabled": true
+            },
+            {
+              "key": "circle_radius",
+              "value": "5000",
+              "description": "Radius of the circle in meters. Needed with `circle_center`",
+              "disabled": true
+            },
+            {
+              "key": "cats",
+              "value": "1002-1",
+              "description": "VietMap category codes, comma separated. Only filter VietMap results",
+              "disabled": true
+            },
+            {
+              "key": "layers",
+              "value": "POI,ADDRESS",
+              "description": "VietMap layers, comma separated: `POI`, `ADDRESS`, `VILLAGE`, `WARD`, `DIST`, `CITY`, `STREET`. Your places are `POI`",
+              "disabled": true
+            },
+            {
+              "key": "admin_new",
+              "value": "true",
+              "description": "Whether `cityId`, `distId` and `wardId` are ids after the 2025 merger. Guessed from the ids when not sent",
+              "disabled": true
+            },
+            {
+              "key": "sources",
+              "value": "dataset,vietmap",
+              "description": "Where to search: `dataset` (your places), `vietmap` or both (default), comma separated",
+              "disabled": true
+            },
+            {
+              "key": "priority",
+              "value": "dataset",
+              "description": "Preferred source, see `priority_mode`",
+              "disabled": true
+            },
+            {
+              "key": "priority_mode",
+              "value": "top",
+              "description": "`top` (default): all results of the preferred source first. `tie`: only between equal scores",
+              "disabled": true
+            },
+            {
+              "key": "limit",
+              "value": "3",
+              "description": "Most results to return"
+            }
+          ]
+        },
+        "description": "The search for applications: call it while the user types and when they submit. Searches your places and VietMap at the same time and returns one ranked list in the format of VietMap Autocomplete v4.\n\n- Debounce typing by 200 to 300 ms and send at least 2 characters.\n- Send `focus` whenever you know where the user is: nearer places rank higher.\n- Show `display` to users. `point` is only known for your own places.\n- When a source fails, the other one still answers: check `dataset_error` and `vietmap_error`."
+      },
+      "response": [
+        {
+          "name": "200 One list from both sources",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/autocomplete?text=tran phu&focus=10.7769,106.7009&limit=3",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "autocomplete"
+              ],
+              "query": [
+                {
+                  "key": "text",
+                  "value": "tran phu",
+                  "description": "What the user typed: a name, an address or a part of one. Accents are optional, abbreviations such as `q5` and `tphcm` work. At most 200 characters"
+                },
+                {
+                  "key": "focus",
+                  "value": "10.7769,106.7009",
+                  "description": "Location of the user as `lat,lng`. Nearer places rank higher"
+                },
+                {
+                  "key": "display_type",
+                  "value": "3",
+                  "description": "Address format: `1` units after the 2025 merger, `2` units before it, `3` as typed (VietMap) and as in your data (default), `5` new with old in `data_old`, `6` old with new in `data_new`",
+                  "disabled": true
+                },
+                {
+                  "key": "cityId",
+                  "value": "12",
+                  "description": "Only places of this VietMap province id, a new one unless `admin_new` is false",
+                  "disabled": true
+                },
+                {
+                  "key": "distId",
+                  "value": "1292",
+                  "description": "Only places of this VietMap district id. Districts only exist before the merger",
+                  "disabled": true
+                },
+                {
+                  "key": "wardId",
+                  "value": "984332",
+                  "description": "Only places of this VietMap ward id, old or new",
+                  "disabled": true
+                },
+                {
+                  "key": "circle_center",
+                  "value": "10.7769,106.7009",
+                  "description": "Only places inside a circle around this `lat,lng`",
+                  "disabled": true
+                },
+                {
+                  "key": "circle_radius",
+                  "value": "5000",
+                  "description": "Radius of the circle in meters. Needed with `circle_center`",
+                  "disabled": true
+                },
+                {
+                  "key": "cats",
+                  "value": "1002-1",
+                  "description": "VietMap category codes, comma separated. Only filter VietMap results",
+                  "disabled": true
+                },
+                {
+                  "key": "layers",
+                  "value": "POI,ADDRESS",
+                  "description": "VietMap layers, comma separated: `POI`, `ADDRESS`, `VILLAGE`, `WARD`, `DIST`, `CITY`, `STREET`. Your places are `POI`",
+                  "disabled": true
+                },
+                {
+                  "key": "admin_new",
+                  "value": "true",
+                  "description": "Whether `cityId`, `distId` and `wardId` are ids after the 2025 merger. Guessed from the ids when not sent",
+                  "disabled": true
+                },
+                {
+                  "key": "sources",
+                  "value": "dataset,vietmap",
+                  "description": "Where to search: `dataset` (your places), `vietmap` or both (default), comma separated",
+                  "disabled": true
+                },
+                {
+                  "key": "priority",
+                  "value": "dataset",
+                  "description": "Preferred source, see `priority_mode`",
+                  "disabled": true
+                },
+                {
+                  "key": "priority_mode",
+                  "value": "top",
+                  "description": "`top` (default): all results of the preferred source first. `tie`: only between equal scores",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "3",
+                  "description": "Most results to return"
+                }
+              ]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"query\": \"tran phu\",\n  \"results\": [\n    {\n      \"source\": \"vietmap\",\n      \"id\": null,\n      \"ref_id\": \"vm:0\",\n      \"distance\": 0.8,\n      \"address\": \"Phường Chợ Quán, Thành phố Hồ Chí Minh\",\n      \"name\": \"Trần Phú\",\n      \"display\": \"Trần Phú, Phường Chợ Quán, Thành phố Hồ Chí Minh\",\n      \"boundaries\": [\n        {\n          \"type\": 2,\n          \"id\": 1,\n          \"name\": \"Chợ Quán\",\n          \"prefix\": \"Phường\",\n          \"full_name\": \"Phường Chợ Quán\"\n        },\n        {\n          \"type\": 0,\n          \"id\": 12,\n          \"name\": \"Hồ Chí Minh\",\n          \"prefix\": \"Thành phố\",\n          \"full_name\": \"Thành phố Hồ Chí Minh\"\n        }\n      ],\n      \"categories\": [\n        \"1002-1\"\n      ],\n      \"entry_points\": [],\n      \"data_old\": null,\n      \"data_new\": null,\n      \"point\": null,\n      \"payload\": null\n    },\n    {\n      \"source\": \"dataset\",\n      \"id\": \"HM-00131\",\n      \"ref_id\": null,\n      \"distance\": 1.9637,\n      \"address\": \"50 Phạm Văn Đồng, Phường Phước Long A, Thành Phố Thủ Đức, Thành phố Hồ Chí Minh\",\n      \"name\": \"Quán Cà Phê Tân Tiến Trần Phú\",\n      \"display\": \"Quán Cà Phê Tân Tiến Trần Phú, 50 Phạm Văn Đồng, Phường Phước Long A, Thành Phố Thủ Đức, Thành phố Hồ Chí Minh\",\n      \"boundaries\": [\n        {\n          \"type\": 2,\n          \"id\": 1512204,\n          \"name\": \"Phước Long A\",\n          \"prefix\": \"Phường\",\n          \"full_name\": \"Phường Phước Long A\"\n        },\n        {\n          \"type\": 1,\n          \"id\": 4876,\n          \"name\": \"Thủ Đức\",\n          \"prefix\": \"Thành phố\",\n          \"full_name\": \"Thành phố Thủ Đức\"\n        },\n        {\n          \"type\": 0,\n          \"id\": 12,\n          \"name\": \"Hồ Chí Minh\",\n          \"prefix\": \"Thành phố\",\n          \"full_name\": \"Thành phố Hồ Chí Minh\"\n        }\n      ],\n      \"categories\": [],\n      \"entry_points\": [],\n      \"data_old\": null,\n      \"data_new\": null,\n      \"point\": \"10.761621,106.691885\",\n      \"payload\": {\n        \"Id\": \"HM-00131\",\n        \"Name\": \"Quán Cà Phê Tân Tiến Trần Phú\",\n        \"Address\": \"50 Phạm Văn Đồng, Phường Phước Long A, Thành Phố Thủ Đức, Thành phố Hồ Chí Minh\",\n        \"Lat\": \"10.761621\",\n        \"Lng\": \"106.691885\",\n        \"Phone\": \"028 0000 8991\",\n        \"Category\": \"Quán Cà Phê\",\n        \"OpenHours\": \"06:00-22:00\"\n      }\n    },\n    {\n      \"source\": \"dataset\",\n      \"id\": \"HM-00074\",\n      \"ref_id\": null,\n      \"distance\": 7.946,\n      \"address\": \"319 Điện Biên Phủ, Xã Minh Thạnh, Thành phố Hồ Chí Minh\",\n      \"name\": \"Siêu Thị Mini Mỹ Hạnh Trần Phú\",\n      \"display\": \"Siêu Thị Mini Mỹ Hạnh Trần Phú, 319 Điện Biên Phủ, Xã Minh Thạnh, Thành phố Hồ Chí Minh\",\n      \"boundaries\": [\n        {\n          \"type\": 2,\n          \"id\": 13324,\n          \"name\": \"Minh Thạnh\",\n          \"prefix\": \"Xã\",\n          \"full_name\": \"Xã Minh Thạnh\"\n        },\n        {\n          \"type\": 0,\n          \"id\": 12,\n          \"name\": \"Hồ Chí Minh\",\n          \"prefix\": \"Thành phố\",\n          \"full_name\": \"Thành phố Hồ Chí Minh\"\n        }\n      ],\n      \"categories\": [],\n      \"entry_points\": [],\n      \"data_old\": null,\n      \"data_new\": null,\n      \"point\": \"10.718067,106.742185\",\n      \"payload\": {\n        \"Id\": \"HM-00074\",\n        \"Name\": \"Siêu Thị Mini Mỹ Hạnh Trần Phú\",\n        \"Address\": \"319 Điện Biên Phủ, Xã Minh Thạnh, Thành phố Hồ Chí Minh\",\n        \"Lat\": \"10.718067\",\n        \"Lng\": \"106.742185\",\n        \"Phone\": \"028 0000 2767\",\n        \"Category\": \"Siêu Thị Mini\",\n        \"OpenHours\": \"24/7\"\n      }\n    }\n  ],\n  \"total\": {\n    \"dataset\": 27,\n    \"vietmap\": 4\n  },\n  \"dataset_error\": null,\n  \"vietmap_error\": null\n}"
+        },
+        {
+          "name": "200 New units, old ones in data_old",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/autocomplete?text=tran phu&focus=10.7769,106.7009&limit=3",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "autocomplete"
+              ],
+              "query": [
+                {
+                  "key": "text",
+                  "value": "tran phu",
+                  "description": "What the user typed: a name, an address or a part of one. Accents are optional, abbreviations such as `q5` and `tphcm` work. At most 200 characters"
+                },
+                {
+                  "key": "focus",
+                  "value": "10.7769,106.7009",
+                  "description": "Location of the user as `lat,lng`. Nearer places rank higher"
+                },
+                {
+                  "key": "display_type",
+                  "value": "3",
+                  "description": "Address format: `1` units after the 2025 merger, `2` units before it, `3` as typed (VietMap) and as in your data (default), `5` new with old in `data_old`, `6` old with new in `data_new`",
+                  "disabled": true
+                },
+                {
+                  "key": "cityId",
+                  "value": "12",
+                  "description": "Only places of this VietMap province id, a new one unless `admin_new` is false",
+                  "disabled": true
+                },
+                {
+                  "key": "distId",
+                  "value": "1292",
+                  "description": "Only places of this VietMap district id. Districts only exist before the merger",
+                  "disabled": true
+                },
+                {
+                  "key": "wardId",
+                  "value": "984332",
+                  "description": "Only places of this VietMap ward id, old or new",
+                  "disabled": true
+                },
+                {
+                  "key": "circle_center",
+                  "value": "10.7769,106.7009",
+                  "description": "Only places inside a circle around this `lat,lng`",
+                  "disabled": true
+                },
+                {
+                  "key": "circle_radius",
+                  "value": "5000",
+                  "description": "Radius of the circle in meters. Needed with `circle_center`",
+                  "disabled": true
+                },
+                {
+                  "key": "cats",
+                  "value": "1002-1",
+                  "description": "VietMap category codes, comma separated. Only filter VietMap results",
+                  "disabled": true
+                },
+                {
+                  "key": "layers",
+                  "value": "POI,ADDRESS",
+                  "description": "VietMap layers, comma separated: `POI`, `ADDRESS`, `VILLAGE`, `WARD`, `DIST`, `CITY`, `STREET`. Your places are `POI`",
+                  "disabled": true
+                },
+                {
+                  "key": "admin_new",
+                  "value": "true",
+                  "description": "Whether `cityId`, `distId` and `wardId` are ids after the 2025 merger. Guessed from the ids when not sent",
+                  "disabled": true
+                },
+                {
+                  "key": "sources",
+                  "value": "dataset,vietmap",
+                  "description": "Where to search: `dataset` (your places), `vietmap` or both (default), comma separated",
+                  "disabled": true
+                },
+                {
+                  "key": "priority",
+                  "value": "dataset",
+                  "description": "Preferred source, see `priority_mode`",
+                  "disabled": true
+                },
+                {
+                  "key": "priority_mode",
+                  "value": "top",
+                  "description": "`top` (default): all results of the preferred source first. `tie`: only between equal scores",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "3",
+                  "description": "Most results to return"
+                }
+              ]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"query\": \"tran phu\",\n  \"results\": [\n    {\n      \"source\": \"vietmap\",\n      \"id\": null,\n      \"ref_id\": \"vm:0\",\n      \"distance\": 0.8,\n      \"address\": \"Phường Chợ Quán, Thành phố Hồ Chí Minh\",\n      \"name\": \"Trần Phú\",\n      \"display\": \"Trần Phú, Phường Chợ Quán, Thành phố Hồ Chí Minh\",\n      \"boundaries\": [\n        {\n          \"type\": 2,\n          \"id\": 1,\n          \"name\": \"Chợ Quán\",\n          \"prefix\": \"Phường\",\n          \"full_name\": \"Phường Chợ Quán\"\n        },\n        {\n          \"type\": 0,\n          \"id\": 12,\n          \"name\": \"Hồ Chí Minh\",\n          \"prefix\": \"Thành phố\",\n          \"full_name\": \"Thành phố Hồ Chí Minh\"\n        }\n      ],\n      \"categories\": [\n        \"1002-1\"\n      ],\n      \"entry_points\": [],\n      \"data_old\": null,\n      \"data_new\": null,\n      \"point\": null,\n      \"payload\": null\n    },\n    {\n      \"source\": \"dataset\",\n      \"id\": \"HM-00131\",\n      \"ref_id\": null,\n      \"distance\": 1.9637,\n      \"address\": \"50 Phạm Văn Đồng, Phường Phước Long, Thành phố Hồ Chí Minh\",\n      \"name\": \"Quán Cà Phê Tân Tiến Trần Phú\",\n      \"display\": \"Quán Cà Phê Tân Tiến Trần Phú, 50 Phạm Văn Đồng, Phường Phước Long, Thành phố Hồ Chí Minh\",\n      \"boundaries\": [\n        {\n          \"type\": 2,\n          \"id\": 31244,\n          \"name\": \"Phước Long\",\n          \"prefix\": \"Phường\",\n          \"full_name\": \"Phường Phước Long\"\n        },\n        {\n          \"type\": 0,\n          \"id\": 12,\n          \"name\": \"Hồ Chí Minh\",\n          \"prefix\": \"Thành phố\",\n          \"full_name\": \"Thành phố Hồ Chí Minh\"\n        }\n      ],\n      \"categories\": [],\n      \"entry_points\": [],\n      \"data_old\": {\n        \"ref_id\": null,\n        \"distance\": 1.9637,\n        \"address\": \"50 Phạm Văn Đồng, Phường Phước Long A, Thành phố Thủ Đức, Thành phố Hồ Chí Minh\",\n        \"name\": \"Quán Cà Phê Tân Tiến Trần Phú\",\n        \"display\": \"Quán Cà Phê Tân Tiến Trần Phú, 50 Phạm Văn Đồng, Phường Phước Long A, Thành phố Thủ Đức, Thành phố Hồ Chí Minh\",\n        \"boundaries\": [\n          {\n            \"type\": 2,\n            \"id\": 1512204,\n            \"name\": \"Phước Long A\",\n            \"prefix\": \"Phường\",\n            \"full_name\": \"Phường Phước Long A\"\n          },\n          {\n            \"type\": 1,\n            \"id\": 4876,\n            \"name\": \"Thủ Đức\",\n            \"prefix\": \"Thành phố\",\n            \"full_name\": \"Thành phố Thủ Đức\"\n          },\n          {\n            \"type\": 0,\n            \"id\": 12,\n            \"name\": \"Hồ Chí Minh\",\n            \"prefix\": \"Thành phố\",\n            \"full_name\": \"Thành phố Hồ Chí Minh\"\n          }\n        ],\n        \"categories\": [],\n        \"entry_points\": []\n      },\n      \"data_new\": null,\n      \"point\": \"10.761621,106.691885\",\n      \"payload\": {\n        \"Id\": \"HM-00131\",\n        \"Name\": \"Quán Cà Phê Tân Tiến Trần Phú\",\n        \"Address\": \"50 Phạm Văn Đồng, Phường Phước Long A, Thành Phố Thủ Đức, Thành phố Hồ Chí Minh\",\n        \"Lat\": \"10.761621\",\n        \"Lng\": \"106.691885\",\n        \"Phone\": \"028 0000 8991\",\n        \"Category\": \"Quán Cà Phê\",\n        \"OpenHours\": \"06:00-22:00\"\n      }\n    }\n  ],\n  \"total\": {\n    \"dataset\": 27,\n    \"vietmap\": 4\n  },\n  \"dataset_error\": null,\n  \"vietmap_error\": null\n}"
+        },
+        {
+          "name": "400 text is missing",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/autocomplete?text=tran phu&focus=10.7769,106.7009&limit=3",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "autocomplete"
+              ],
+              "query": [
+                {
+                  "key": "text",
+                  "value": "tran phu",
+                  "description": "What the user typed: a name, an address or a part of one. Accents are optional, abbreviations such as `q5` and `tphcm` work. At most 200 characters"
+                },
+                {
+                  "key": "focus",
+                  "value": "10.7769,106.7009",
+                  "description": "Location of the user as `lat,lng`. Nearer places rank higher"
+                },
+                {
+                  "key": "display_type",
+                  "value": "3",
+                  "description": "Address format: `1` units after the 2025 merger, `2` units before it, `3` as typed (VietMap) and as in your data (default), `5` new with old in `data_old`, `6` old with new in `data_new`",
+                  "disabled": true
+                },
+                {
+                  "key": "cityId",
+                  "value": "12",
+                  "description": "Only places of this VietMap province id, a new one unless `admin_new` is false",
+                  "disabled": true
+                },
+                {
+                  "key": "distId",
+                  "value": "1292",
+                  "description": "Only places of this VietMap district id. Districts only exist before the merger",
+                  "disabled": true
+                },
+                {
+                  "key": "wardId",
+                  "value": "984332",
+                  "description": "Only places of this VietMap ward id, old or new",
+                  "disabled": true
+                },
+                {
+                  "key": "circle_center",
+                  "value": "10.7769,106.7009",
+                  "description": "Only places inside a circle around this `lat,lng`",
+                  "disabled": true
+                },
+                {
+                  "key": "circle_radius",
+                  "value": "5000",
+                  "description": "Radius of the circle in meters. Needed with `circle_center`",
+                  "disabled": true
+                },
+                {
+                  "key": "cats",
+                  "value": "1002-1",
+                  "description": "VietMap category codes, comma separated. Only filter VietMap results",
+                  "disabled": true
+                },
+                {
+                  "key": "layers",
+                  "value": "POI,ADDRESS",
+                  "description": "VietMap layers, comma separated: `POI`, `ADDRESS`, `VILLAGE`, `WARD`, `DIST`, `CITY`, `STREET`. Your places are `POI`",
+                  "disabled": true
+                },
+                {
+                  "key": "admin_new",
+                  "value": "true",
+                  "description": "Whether `cityId`, `distId` and `wardId` are ids after the 2025 merger. Guessed from the ids when not sent",
+                  "disabled": true
+                },
+                {
+                  "key": "sources",
+                  "value": "dataset,vietmap",
+                  "description": "Where to search: `dataset` (your places), `vietmap` or both (default), comma separated",
+                  "disabled": true
+                },
+                {
+                  "key": "priority",
+                  "value": "dataset",
+                  "description": "Preferred source, see `priority_mode`",
+                  "disabled": true
+                },
+                {
+                  "key": "priority_mode",
+                  "value": "top",
+                  "description": "`top` (default): all results of the preferred source first. `tie`: only between equal scores",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "3",
+                  "description": "Most results to return"
+                }
+              ]
+            }
+          },
+          "status": "Bad Request",
+          "code": 400,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"detail\": \"Required parameter 'text' is not present.\",\n  \"status\": 400,\n  \"title\": \"Bad Request\",\n  \"code\": \"INVALID_PARAMETER\",\n  \"parameter\": \"text\",\n  \"request_id\": \"fcce86c0-d27e-428c-87cf-4d7e6b11949c\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "Search with scores",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/search?text=tran phu&focus=10.7769,106.7009&limit=3",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "search"
+          ],
+          "query": [
+            {
+              "key": "text",
+              "value": "tran phu",
+              "description": "What the user typed: a name, an address or a part of one. Accents are optional, abbreviations such as `q5` and `tphcm` work. At most 200 characters"
+            },
+            {
+              "key": "focus",
+              "value": "10.7769,106.7009",
+              "description": "Location of the user as `lat,lng`. Nearer places rank higher"
+            },
+            {
+              "key": "display_type",
+              "value": "3",
+              "description": "Address format: `1` units after the 2025 merger, `2` units before it, `3` as typed (VietMap) and as in your data (default), `5` new with old in `data_old`, `6` old with new in `data_new`",
+              "disabled": true
+            },
+            {
+              "key": "cityId",
+              "value": "12",
+              "description": "Only places of this VietMap province id, a new one unless `admin_new` is false",
+              "disabled": true
+            },
+            {
+              "key": "distId",
+              "value": "1292",
+              "description": "Only places of this VietMap district id. Districts only exist before the merger",
+              "disabled": true
+            },
+            {
+              "key": "wardId",
+              "value": "984332",
+              "description": "Only places of this VietMap ward id, old or new",
+              "disabled": true
+            },
+            {
+              "key": "circle_center",
+              "value": "10.7769,106.7009",
+              "description": "Only places inside a circle around this `lat,lng`",
+              "disabled": true
+            },
+            {
+              "key": "circle_radius",
+              "value": "5000",
+              "description": "Radius of the circle in meters. Needed with `circle_center`",
+              "disabled": true
+            },
+            {
+              "key": "cats",
+              "value": "1002-1",
+              "description": "VietMap category codes, comma separated. Only filter VietMap results",
+              "disabled": true
+            },
+            {
+              "key": "layers",
+              "value": "POI,ADDRESS",
+              "description": "VietMap layers, comma separated: `POI`, `ADDRESS`, `VILLAGE`, `WARD`, `DIST`, `CITY`, `STREET`. Your places are `POI`",
+              "disabled": true
+            },
+            {
+              "key": "admin_new",
+              "value": "true",
+              "description": "Whether `cityId`, `distId` and `wardId` are ids after the 2025 merger. Guessed from the ids when not sent",
+              "disabled": true
+            },
+            {
+              "key": "sources",
+              "value": "dataset,vietmap",
+              "description": "Where to search: `dataset` (your places), `vietmap` or both (default), comma separated",
+              "disabled": true
+            },
+            {
+              "key": "priority",
+              "value": "dataset",
+              "description": "Preferred source, see `priority_mode`",
+              "disabled": true
+            },
+            {
+              "key": "priority_mode",
+              "value": "top",
+              "description": "`top` (default): all results of the preferred source first. `tie`: only between equal scores",
+              "disabled": true
+            },
+            {
+              "key": "limit",
+              "value": "3",
+              "description": "Most results to return"
+            },
+            {
+              "key": "text_weight",
+              "value": "0.4",
+              "description": "Weight of the words found, above 0",
+              "disabled": true
+            },
+            {
+              "key": "phrase_weight",
+              "value": "0.3",
+              "description": "Weight of the same word order",
+              "disabled": true
+            },
+            {
+              "key": "distance_weight",
+              "value": "0.5",
+              "description": "Weight of closeness to `focus`",
+              "disabled": true
+            },
+            {
+              "key": "region_weight",
+              "value": "0.2",
+              "description": "Weight of the wanted city, district or ward",
+              "disabled": true
+            },
+            {
+              "key": "exact_weight",
+              "value": "0.2",
+              "description": "Added when the query is the whole name",
+              "disabled": true
+            },
+            {
+              "key": "half_distance_km",
+              "value": "10",
+              "description": "Distance at which closeness is one half, in km, above 0",
+              "disabled": true
+            }
+          ]
+        },
+        "description": "The same search as autocomplete, with the `score`, `match` and `signals` of every result, to understand and tune the ranking. Weights sent here only change this request. Applications should use autocomplete."
+      },
+      "response": [
+        {
+          "name": "200 With scores",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/search?text=tran phu&focus=10.7769,106.7009&limit=3",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "text",
+                  "value": "tran phu",
+                  "description": "What the user typed: a name, an address or a part of one. Accents are optional, abbreviations such as `q5` and `tphcm` work. At most 200 characters"
+                },
+                {
+                  "key": "focus",
+                  "value": "10.7769,106.7009",
+                  "description": "Location of the user as `lat,lng`. Nearer places rank higher"
+                },
+                {
+                  "key": "display_type",
+                  "value": "3",
+                  "description": "Address format: `1` units after the 2025 merger, `2` units before it, `3` as typed (VietMap) and as in your data (default), `5` new with old in `data_old`, `6` old with new in `data_new`",
+                  "disabled": true
+                },
+                {
+                  "key": "cityId",
+                  "value": "12",
+                  "description": "Only places of this VietMap province id, a new one unless `admin_new` is false",
+                  "disabled": true
+                },
+                {
+                  "key": "distId",
+                  "value": "1292",
+                  "description": "Only places of this VietMap district id. Districts only exist before the merger",
+                  "disabled": true
+                },
+                {
+                  "key": "wardId",
+                  "value": "984332",
+                  "description": "Only places of this VietMap ward id, old or new",
+                  "disabled": true
+                },
+                {
+                  "key": "circle_center",
+                  "value": "10.7769,106.7009",
+                  "description": "Only places inside a circle around this `lat,lng`",
+                  "disabled": true
+                },
+                {
+                  "key": "circle_radius",
+                  "value": "5000",
+                  "description": "Radius of the circle in meters. Needed with `circle_center`",
+                  "disabled": true
+                },
+                {
+                  "key": "cats",
+                  "value": "1002-1",
+                  "description": "VietMap category codes, comma separated. Only filter VietMap results",
+                  "disabled": true
+                },
+                {
+                  "key": "layers",
+                  "value": "POI,ADDRESS",
+                  "description": "VietMap layers, comma separated: `POI`, `ADDRESS`, `VILLAGE`, `WARD`, `DIST`, `CITY`, `STREET`. Your places are `POI`",
+                  "disabled": true
+                },
+                {
+                  "key": "admin_new",
+                  "value": "true",
+                  "description": "Whether `cityId`, `distId` and `wardId` are ids after the 2025 merger. Guessed from the ids when not sent",
+                  "disabled": true
+                },
+                {
+                  "key": "sources",
+                  "value": "dataset,vietmap",
+                  "description": "Where to search: `dataset` (your places), `vietmap` or both (default), comma separated",
+                  "disabled": true
+                },
+                {
+                  "key": "priority",
+                  "value": "dataset",
+                  "description": "Preferred source, see `priority_mode`",
+                  "disabled": true
+                },
+                {
+                  "key": "priority_mode",
+                  "value": "top",
+                  "description": "`top` (default): all results of the preferred source first. `tie`: only between equal scores",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "3",
+                  "description": "Most results to return"
+                },
+                {
+                  "key": "text_weight",
+                  "value": "0.4",
+                  "description": "Weight of the words found, above 0",
+                  "disabled": true
+                },
+                {
+                  "key": "phrase_weight",
+                  "value": "0.3",
+                  "description": "Weight of the same word order",
+                  "disabled": true
+                },
+                {
+                  "key": "distance_weight",
+                  "value": "0.5",
+                  "description": "Weight of closeness to `focus`",
+                  "disabled": true
+                },
+                {
+                  "key": "region_weight",
+                  "value": "0.2",
+                  "description": "Weight of the wanted city, district or ward",
+                  "disabled": true
+                },
+                {
+                  "key": "exact_weight",
+                  "value": "0.2",
+                  "description": "Added when the query is the whole name",
+                  "disabled": true
+                },
+                {
+                  "key": "half_distance_km",
+                  "value": "10",
+                  "description": "Distance at which closeness is one half, in km, above 0",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"query\": \"tran phu\",\n  \"results\": [\n    {\n      \"source\": \"vietmap\",\n      \"id\": null,\n      \"ref_id\": \"vm:0\",\n      \"distance\": 0.8,\n      \"address\": \"Phường Chợ Quán, Thành phố Hồ Chí Minh\",\n      \"name\": \"Trần Phú\",\n      \"display\": \"Trần Phú, Phường Chợ Quán, Thành phố Hồ Chí Minh\",\n      \"boundaries\": [\n        {\n          \"type\": 2,\n          \"id\": 1,\n          \"name\": \"Chợ Quán\",\n          \"prefix\": \"Phường\",\n          \"full_name\": \"Phường Chợ Quán\"\n        },\n        {\n          \"type\": 0,\n          \"id\": 12,\n          \"name\": \"Hồ Chí Minh\",\n          \"prefix\": \"Thành phố\",\n          \"full_name\": \"Thành phố Hồ Chí Minh\"\n        }\n      ],\n      \"categories\": [\n        \"1002-1\"\n      ],\n      \"entry_points\": [],\n      \"data_old\": null,\n      \"data_new\": null,\n      \"point\": null,\n      \"payload\": null,\n      \"score\": 0.9735,\n      \"match\": \"exact\",\n      \"signals\": {\n        \"text\": 1.0,\n        \"phrase\": 1.0,\n        \"distance\": 0.9259,\n        \"region\": null,\n        \"exact\": 1.0\n      }\n    },\n    {\n      \"source\": \"dataset\",\n      \"id\": \"HM-00131\",\n      \"ref_id\": null,\n      \"distance\": 1.9637,\n      \"address\": \"50 Phạm Văn Đồng, Phường Phước Long A, Thành Phố Thủ Đức, Thành phố Hồ Chí Minh\",\n      \"name\": \"Quán Cà Phê Tân Tiến Trần Phú\",\n      \"display\": \"Quán Cà Phê Tân Tiến Trần Phú, 50 Phạm Văn Đồng, Phường Phước Long A, Thành Phố Thủ Đức, Thành phố Hồ Chí Minh\",\n      \"boundaries\": [\n        {\n          \"type\": 2,\n          \"id\": 1512204,\n          \"name\": \"Phước Long A\",\n          \"prefix\": \"Phường\",\n          \"full_name\": \"Phường Phước Long A\"\n        },\n        {\n          \"type\": 1,\n          \"id\": 4876,\n          \"name\": \"Thủ Đức\",\n          \"prefix\": \"Thành phố\",\n          \"full_name\": \"Thành phố Thủ Đức\"\n        },\n        {\n          \"type\": 0,\n          \"id\": 12,\n          \"name\": \"Hồ Chí Minh\",\n          \"prefix\": \"Thành phố\",\n          \"full_name\": \"Thành phố Hồ Chí Minh\"\n        }\n      ],\n      \"categories\": [],\n      \"entry_points\": [],\n      \"data_old\": null,\n      \"data_new\": null,\n      \"point\": \"10.761621,106.691885\",\n      \"payload\": {\n        \"Id\": \"HM-00131\",\n        \"Name\": \"Quán Cà Phê Tân Tiến Trần Phú\",\n        \"Address\": \"50 Phạm Văn Đồng, Phường Phước Long A, Thành Phố Thủ Đức, Thành phố Hồ Chí Minh\",\n        \"Lat\": \"10.761621\",\n        \"Lng\": \"106.691885\",\n        \"Phone\": \"028 0000 8991\",\n        \"Category\": \"Quán Cà Phê\",\n        \"OpenHours\": \"06:00-22:00\"\n      },\n      \"score\": 0.8316,\n      \"match\": \"name\",\n      \"signals\": {\n        \"text\": 1.0,\n        \"phrase\": 0.6,\n        \"distance\": 0.8359,\n        \"region\": null,\n        \"exact\": null\n      }\n    }\n  ],\n  \"total\": {\n    \"dataset\": 27,\n    \"vietmap\": 4\n  },\n  \"dataset_error\": null,\n  \"vietmap_error\": null,\n  \"weights\": {\n    \"text\": 0.4,\n    \"phrase\": 0.3,\n    \"distance\": 0.5,\n    \"region\": 0.2,\n    \"exact\": 0.2,\n    \"half_distance_km\": 10.0\n  }\n}"
+        }
+      ]
+    },
+    {
+      "name": "Default weights",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/search/weights",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "search",
+            "weights"
+          ]
+        },
+        "description": "The weights of the server, used by autocomplete and by a search that sends no weights. They are set with `geosearch.weights.*`, for example the environment variable `GEOSEARCH_WEIGHTS_TEXT`."
+      },
+      "response": [
+        {
+          "name": "200 Weights",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/search/weights",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "search",
+                "weights"
+              ]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"text\": 0.4,\n  \"phrase\": 0.3,\n  \"distance\": 0.5,\n  \"region\": 0.2,\n  \"exact\": 0.2,\n  \"half_distance_km\": 10.0\n}"
+        }
+      ]
+    },
+    {
+      "name": "What the server is set up for",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/info",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "info"
+          ]
+        },
+        "description": "The version, and what is set up. It only changes with a restart, so ask once, for example to show a field for the admin key only when one is needed."
+      },
+      "response": [
+        {
+          "name": "200 Server with a VietMap key and an admin key",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/info",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "info"
+              ]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"version\": \"0.2.0\",\n  \"vietmap_enabled\": true,\n  \"admin_key_required\": true,\n  \"api_docs_enabled\": true\n}"
+        }
+      ]
+    },
+    {
+      "name": "State of the data",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/dataset",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "dataset"
+          ]
+        },
+        "description": "How many places are searched, where changes are kept, and whether the import files or database were read."
+      },
+      "response": [
+        {
+          "name": "200 State",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/dataset",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "dataset"
+              ]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"places\": 100,\n  \"updated_at\": \"2026-12-22T11:23:54.084709400Z\",\n  \"storage\": \"server\",\n  \"has_source\": true,\n  \"files\": [\n    \"places-basic.xlsx\"\n  ],\n  \"synced_at\": \"2026-12-22T11:23:54.096703800Z\",\n  \"sync_error\": null,\n  \"skipped_rows\": 0,\n  \"max_file_size\": 52428800\n}"
+        }
+      ]
+    },
+    {
+      "name": "Add or update places (JSON)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{adminKey}}",
+            "description": "Only needed when the server has an admin key"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/dataset/places",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "dataset",
+            "places"
+          ]
+        },
+        "description": "Adds new places and replaces those with the same `Id`. Rows with the same `Id` are one place with several names. With a database, rows are updated or inserted in one transaction, and columns that are not sent keep their value; the extra fields kept in a `payload` column are replaced together.\n\nColumns: `Id`, `Name` and `Point` (`\"lat,lng\"`) or `Lat` and `Lng` are required, `Address` is optional. Every other column is kept and returned in `payload`. Column names ignore case, accents, spaces and `_`, and the Vietnamese `Mã`, `Tên`, `Địa chỉ`, `Tọa độ`, `Vĩ độ`, `Kinh độ` work too. Rows that cannot be used are skipped and listed in the response.",
+        "body": {
+          "mode": "raw",
+          "raw": "[\n  {\n    \"Id\": \"DEMO-1\",\n    \"Name\": \"Nhà Thuốc Hoa Mai Trần Phú\",\n    \"Address\": \"197 Trần Phú, Phường 4, Quận 5, TP.HCM\",\n    \"Point\": \"10.757,106.676\",\n    \"Phone\": \"028 0000 1234\"\n  }\n]",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [
+        {
+          "name": "200 One row was skipped",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{adminKey}}",
+                "description": "Only needed when the server has an admin key"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/dataset/places",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "dataset",
+                "places"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"Id\": \"DEMO-1\",\n    \"Name\": \"Nhà Thuốc Hoa Mai Trần Phú\",\n    \"Address\": \"197 Trần Phú, Phường 4, Quận 5, TP.HCM\",\n    \"Point\": \"10.757,106.676\",\n    \"Phone\": \"028 0000 1234\"\n  }\n]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"places\": 201,\n  \"added\": 1,\n  \"replaced\": 0,\n  \"removed\": 0,\n  \"skipped\": 1,\n  \"skipped_rows\": [\n    {\n      \"row\": 2,\n      \"reason\": \"Point is not \\\"lat,lng\\\" with a latitude from -90 to 90 and a longitude from -180 to 180\"\n    }\n  ],\n  \"updated_at\": \"2026-12-22T11:24:20.016024300Z\"\n}"
+        },
+        {
+          "name": "401 Admin key is missing",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{adminKey}}",
+                "description": "Only needed when the server has an admin key"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/dataset/places",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "dataset",
+                "places"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"Id\": \"DEMO-1\",\n    \"Name\": \"Nhà Thuốc Hoa Mai Trần Phú\",\n    \"Address\": \"197 Trần Phú, Phường 4, Quận 5, TP.HCM\",\n    \"Point\": \"10.757,106.676\",\n    \"Phone\": \"028 0000 1234\"\n  }\n]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "Unauthorized",
+          "code": 401,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"detail\": \"A valid X-API-Key header with the admin key is required\",\n  \"status\": 401,\n  \"title\": \"Unauthorized\",\n  \"code\": \"UNAUTHORIZED\",\n  \"request_id\": \"f027ac4f-b346-4416-9901-eae6c3c8d2f1\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "Add or update places (file)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{adminKey}}",
+            "description": "Only needed when the server has an admin key"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/dataset/places",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "dataset",
+            "places"
+          ]
+        },
+        "description": "Adds new places and replaces those with the same `Id`. Rows with the same `Id` are one place with several names. With a database, rows are updated or inserted in one transaction, and columns that are not sent keep their value; the extra fields kept in a `payload` column are replaced together.\n\nColumns: `Id`, `Name` and `Point` (`\"lat,lng\"`) or `Lat` and `Lng` are required, `Address` is optional. Every other column is kept and returned in `payload`. Column names ignore case, accents, spaces and `_`, and the Vietnamese `Mã`, `Tên`, `Địa chỉ`, `Tọa độ`, `Vĩ độ`, `Kinh độ` work too. Rows that cannot be used are skipped and listed in the response.",
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "file",
+              "type": "file",
+              "src": [],
+              "description": "A .xlsx, .csv or .json file"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Read one place",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/dataset/places/{{placeId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "dataset",
+            "places",
+            "{{placeId}}"
+          ]
+        },
+        "description": "The rows of one place with every column, one row per name."
+      },
+      "response": [
+        {
+          "name": "200 Rows of the place",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/dataset/places/{{placeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "dataset",
+                "places",
+                "{{placeId}}"
+              ]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "[\n  {\n    \"Id\": \"DEMO-1\",\n    \"Name\": \"Nhà Thuốc Hoa Mai Trần Phú\",\n    \"Address\": \"197 Trần Phú, Phường 4, Quận 5, TP.HCM\",\n    \"Point\": \"10.757,106.676\",\n    \"Phone\": \"028 0000 1234\"\n  }\n]"
+        },
+        {
+          "name": "404 No such place",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/dataset/places/{{placeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "dataset",
+                "places",
+                "{{placeId}}"
+              ]
+            }
+          },
+          "status": "Not Found",
+          "code": 404,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"detail\": \"There is no place with this id\",\n  \"status\": 404,\n  \"title\": \"Not Found\",\n  \"code\": \"NOT_FOUND\",\n  \"request_id\": \"fa14e052-bffb-43f2-8413-8171c77113f0\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "Delete one place",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{adminKey}}",
+            "description": "Only needed when the server has an admin key"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/dataset/places/{{placeId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "dataset",
+            "places",
+            "{{placeId}}"
+          ]
+        },
+        "description": "Removes a place with all its names. Places of the import files are removed in their file instead. An id with `/` is removed with `DELETE /dataset/places?id=`."
+      },
+      "response": [
+        {
+          "name": "204 Deleted",
+          "originalRequest": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{adminKey}}",
+                "description": "Only needed when the server has an admin key"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/dataset/places/{{placeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "dataset",
+                "places",
+                "{{placeId}}"
+              ]
+            }
+          },
+          "status": "No Content",
+          "code": 204,
+          "_postman_previewlanguage": "json",
+          "header": [],
+          "cookie": [],
+          "body": ""
+        }
+      ]
+    },
+    {
+      "name": "Delete several places",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{adminKey}}",
+            "description": "Only needed when the server has an admin key"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/dataset/places?id=DEMO-1&id=DEMO-2",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "dataset",
+            "places"
+          ],
+          "query": [
+            {
+              "key": "id",
+              "value": "DEMO-1"
+            },
+            {
+              "key": "id",
+              "value": "DEMO-2"
+            }
+          ]
+        },
+        "description": "Removes several places. Ids that are not there are ignored."
+      },
+      "response": [
+        {
+          "name": "200 Unknown ids are ignored",
+          "originalRequest": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{adminKey}}",
+                "description": "Only needed when the server has an admin key"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/dataset/places?id=DEMO-1&id=DEMO-2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "dataset",
+                "places"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "DEMO-1"
+                },
+                {
+                  "key": "id",
+                  "value": "DEMO-2"
+                }
+              ]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"places\": 100,\n  \"added\": 0,\n  \"replaced\": 0,\n  \"removed\": 0,\n  \"skipped\": 0,\n  \"skipped_rows\": [],\n  \"updated_at\": \"2026-12-22T11:24:28.341623700Z\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "Replace all places (file)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{adminKey}}",
+            "description": "Only needed when the server has an admin key"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/dataset",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "dataset"
+          ],
+          "query": [
+            {
+              "key": "delete_missing",
+              "value": "true",
+              "disabled": true,
+              "description": "Confirms that rows of the database that are not sent are deleted"
+            }
+          ]
+        },
+        "description": "Makes the places managed by the API equal to the sent ones: places that are not sent are removed. With a database this deletes rows, which must be confirmed with `delete_missing=true`, otherwise the request fails with `DELETIONS_NOT_CONFIRMED`, and columns that are not sent keep their value. Places of the import files stay.\n\nColumns: `Id`, `Name` and `Point` (`\"lat,lng\"`) or `Lat` and `Lng` are required, `Address` is optional. Every other column is kept and returned in `payload`. Column names ignore case, accents, spaces and `_`, and the Vietnamese `Mã`, `Tên`, `Địa chỉ`, `Tọa độ`, `Vĩ độ`, `Kinh độ` work too. Rows that cannot be used are skipped and listed in the response.",
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "file",
+              "type": "file",
+              "src": [],
+              "description": "A .xlsx, .csv or .json file"
+            }
+          ]
+        }
+      },
+      "response": [
+        {
+          "name": "422 A column is missing",
+          "originalRequest": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{adminKey}}",
+                "description": "Only needed when the server has an admin key"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/dataset",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "dataset"
+              ],
+              "query": [
+                {
+                  "key": "delete_missing",
+                  "value": "true",
+                  "disabled": true,
+                  "description": "Confirms that rows of the database that are not sent are deleted"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": [],
+                  "description": "A .xlsx, .csv or .json file"
+                }
+              ]
+            }
+          },
+          "status": "Unprocessable Content",
+          "code": 422,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"detail\": \"The columns Id, Name and Point are required (Lat and Lng can be used instead of Point). The columns found are: Id, Name\",\n  \"status\": 422,\n  \"title\": \"Unprocessable Content\",\n  \"code\": \"INVALID_DATA\",\n  \"request_id\": \"3934cff2-36db-4e38-825c-f29dd2d6363c\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "Read the files and the database again",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{adminKey}}",
+            "description": "Only needed when the server has an admin key"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/dataset/sync",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "dataset",
+            "sync"
+          ]
+        },
+        "description": "Reads the files of the import folder and the database again and indexes what changed. Call it after the data was changed outside this API, for example by a nightly job. When the database or every file cannot be read, the places stay as they were; one unreadable file keeps its last content and is listed as row 0.\n\nWith several instances of the server, call it on each one."
+      },
+      "response": [
+        {
+          "name": "200 Nothing changed",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{adminKey}}",
+                "description": "Only needed when the server has an admin key"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/dataset/sync",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "dataset",
+                "sync"
+              ]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"places\": 100,\n  \"added\": 0,\n  \"replaced\": 0,\n  \"removed\": 0,\n  \"skipped\": 0,\n  \"skipped_rows\": [],\n  \"updated_at\": \"2026-12-22T11:24:28.341623700Z\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "Readiness",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/actuator/health/readiness",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "actuator",
+            "health",
+            "readiness"
+          ]
+        },
+        "description": "`UP` when the server can search. Use `/actuator/health/liveness` to see whether the process runs."
+      },
+      "response": [
+        {
+          "name": "200 Ready",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/actuator/health/readiness",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "actuator",
+                "health",
+                "readiness"
+              ]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/vnd.spring-boot.actuator.v3+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"status\": \"UP\"\n}"
+        }
+      ]
+    }
+  ]
+}

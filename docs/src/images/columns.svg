@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 186">
+<defs><marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0 8 4 0 8z"/></marker></defs>
+<rect class="box main" x="1" y="50" width="74" height="26"/>
+<text class="name light" x="8" y="67">Id</text>
+<rect class="box" x="1" y="76" width="74" height="26"/>
+<text class="small" x="8" y="93">HM-00001</text>
+<rect class="box" x="1" y="102" width="74" height="26"/>
+<text class="small" x="8" y="119">HM-00002</text>
+<rect class="box main" x="75" y="50" width="150" height="26"/>
+<text class="name light" x="82" y="67">Name</text>
+<rect class="box" x="75" y="76" width="150" height="26"/>
+<text class="small" x="82" y="93">Nhà Thuốc Hoa Mai</text>
+<rect class="box" x="75" y="102" width="150" height="26"/>
+<text class="small" x="82" y="119">Quán Cà Phê Sao Biển</text>
+<rect class="box" x="225" y="50" width="196" height="26"/>
+<text class="name" x="232" y="67">Address</text>
+<rect class="box" x="225" y="76" width="196" height="26"/>
+<text class="small" x="232" y="93">197 Trần Phú, Phường 4, …</text>
+<rect class="box" x="225" y="102" width="196" height="26"/>
+<text class="small" x="232" y="119">8 Nguyễn Huệ, Quận 1, …</text>
+<rect class="box main" x="421" y="50" width="120" height="26"/>
+<text class="name light" x="428" y="67">Point</text>
+<rect class="box" x="421" y="76" width="120" height="26"/>
+<text class="small" x="428" y="93">10.757,106.676</text>
+<rect class="box" x="421" y="102" width="120" height="26"/>
+<text class="small" x="428" y="119">10.774,106.703</text>
+<rect class="box" x="541" y="50" width="70" height="26"/>
+<text class="name" x="548" y="67">Phone</text>
+<rect class="box" x="541" y="76" width="70" height="26"/>
+<text class="small" x="548" y="93">028 0000…</text>
+<rect class="box" x="541" y="102" width="70" height="26"/>
+<text class="small" x="548" y="119">028 0000…</text>
+<rect class="box" x="611" y="50" width="68" height="26"/>
+<text class="name" x="618" y="67">Opens</text>
+<rect class="box" x="611" y="76" width="68" height="26"/>
+<text class="small" x="618" y="93">07:30</text>
+<rect class="box" x="611" y="102" width="68" height="26"/>
+<text class="small" x="618" y="119">06:00</text>
+<path class="line" d="M4 42V36H222V42"/>
+<text class="small" x="113.0" y="29" text-anchor="middle">Required</text>
+<path class="line" d="M424 42V36H538V42"/>
+<text class="small" x="481.0" y="29" text-anchor="middle">Required, latitude first</text>
+<path class="line" d="M228 136V142H418V136"/>
+<text class="small" x="323.0" y="157" text-anchor="middle">Optional, needed to search by address</text>
+<path class="line" d="M544 136V142H677V136"/>
+<text class="small" x="610.5" y="157" text-anchor="middle">Your own columns</text>
+<text class="small" x="1" y="180">One row is one place. The order of the columns does not matter.</text>
+</svg>

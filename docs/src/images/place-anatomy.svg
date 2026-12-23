@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 290">
+<defs><marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0 8 4 0 8z"/></marker></defs>
+<rect class="area" x="1" y="1" width="396" height="286" rx="6"/>
+<text font-family="JetBrains Mono" font-size="10" x="14" y="20" xml:space="preserve">{</text>
+<text font-family="JetBrains Mono" font-size="10" x="14" y="36" xml:space="preserve">  "source": "dataset",</text>
+<text font-family="JetBrains Mono" font-size="10" x="14" y="52" xml:space="preserve">  "id": "HM-00074",</text>
+<text font-family="JetBrains Mono" font-size="10" x="14" y="68" xml:space="preserve">  "ref_id": null,</text>
+<text font-family="JetBrains Mono" font-size="10" x="14" y="84" xml:space="preserve">  "name": "Siêu Thị Mini Mỹ Hạnh Trần Phú",</text>
+<text font-family="JetBrains Mono" font-size="10" x="14" y="100" xml:space="preserve">  "address": "319 Điện Biên Phủ, Xã Minh Thạnh, …",</text>
+<text font-family="JetBrains Mono" font-size="10" x="14" y="116" xml:space="preserve">  "display": "Siêu Thị Mini Mỹ Hạnh Trần Phú, 319 …",</text>
+<text font-family="JetBrains Mono" font-size="10" x="14" y="132" xml:space="preserve">  "distance": 7.946,</text>
+<text font-family="JetBrains Mono" font-size="10" x="14" y="148" xml:space="preserve">  "point": "10.718067,106.742185",</text>
+<text font-family="JetBrains Mono" font-size="10" x="14" y="164" xml:space="preserve">  "boundaries": [</text>
+<text font-family="JetBrains Mono" font-size="10" x="14" y="180" xml:space="preserve">    { "type": 2, "id": 13324, "full_name": "Xã …" },</text>
+<text font-family="JetBrains Mono" font-size="10" x="14" y="196" xml:space="preserve">    { "type": 0, "id": 12, "full_name": "Thành phố …" }</text>
+<text font-family="JetBrains Mono" font-size="10" x="14" y="212" xml:space="preserve">  ],</text>
+<text font-family="JetBrains Mono" font-size="10" x="14" y="228" xml:space="preserve">  "categories": [], "entry_points": [],</text>
+<text font-family="JetBrains Mono" font-size="10" x="14" y="244" xml:space="preserve">  "data_old": null, "data_new": null,</text>
+<text font-family="JetBrains Mono" font-size="10" x="14" y="260" xml:space="preserve">  "payload": { "Id": "HM-00074", "Phone": "028 …" }</text>
+<text font-family="JetBrains Mono" font-size="10" x="14" y="276" xml:space="preserve">}</text>
+<path class="line" d="M404 24H412V70H404"/>
+<text class="name" x="424" y="46">Which place it is</text>
+<text class="small" x="424" y="60">your id, or the ref_id of VietMap</text>
+<path class="line" d="M404 72H412V118H404"/>
+<text class="name" x="424" y="94">What to show</text>
+<text class="small" x="424" y="108">display is name and address in one line</text>
+<path class="line" d="M404 120H412V150H404"/>
+<text class="name" x="424" y="134">Where it is</text>
+<text class="small" x="424" y="148">kilometres from focus, latitude and longitude</text>
+<path class="line" d="M404 152H412V214H404"/>
+<text class="name" x="424" y="182">Province, district, ward</text>
+<text class="small" x="424" y="196">with ids for searching inside an area</text>
+<path class="line" d="M404 216H412V246H404"/>
+<text class="name" x="424" y="235">Extras of VietMap, other address form</text>
+<path class="line" d="M404 248H412V262H404"/>
+<text class="name" x="424" y="259">All of your columns</text>
+</svg>

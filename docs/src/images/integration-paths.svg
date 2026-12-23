@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 212">
+<defs><marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0 8 4 0 8z"/></marker></defs>
+<rect class="area" x="1" y="1" width="678" height="98" rx="6"/>
+<text class="name" x="15" y="22">Through your backend</text>
+<rect class="box" x="15" y="38" width="130" height="46" rx="5"/>
+<text class="name" x="80" y="58" text-anchor="middle">Page or app</text>
+<text class="small" x="80" y="73" text-anchor="middle">no key</text>
+<path class="line" d="M145 61H229" marker-end="url(#head)"/>
+<text class="small" x="187" y="53" text-anchor="middle">/places</text>
+<rect class="box" x="230" y="38" width="150" height="46" rx="5"/>
+<text class="name" x="305" y="58" text-anchor="middle">Your backend</text>
+<text class="small" x="305" y="73" text-anchor="middle">sign-in, limits, admin key</text>
+<path class="line" d="M380 61H514" marker-end="url(#head)"/>
+<text class="small" x="447" y="53" text-anchor="middle">internal network</text>
+<rect class="box main" x="515" y="38" width="150" height="46" rx="5"/>
+<text class="name light" x="590" y="58" text-anchor="middle">GeoSearch</text>
+<text class="small light" x="590" y="73" text-anchor="middle">not public</text>
+<rect class="area" x="1" y="111" width="678" height="98" rx="6"/>
+<text class="name" x="15" y="132">Directly</text>
+<rect class="box" x="15" y="148" width="130" height="46" rx="5"/>
+<text class="name" x="80" y="168" text-anchor="middle">Page or app</text>
+<text class="small" x="80" y="183" text-anchor="middle">no key</text>
+<path class="line" d="M145 171H514" marker-end="url(#head)"/>
+<text class="small" x="330" y="163" text-anchor="middle">HTTPS, only searches; the origin of a page has to be allowed</text>
+<rect class="box main" x="515" y="148" width="150" height="46" rx="5"/>
+<text class="name light" x="590" y="168" text-anchor="middle">GeoSearch</text>
+<text class="small light" x="590" y="183" text-anchor="middle">reachable by users</text>
+</svg>

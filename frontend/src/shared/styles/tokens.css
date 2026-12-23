@@ -1,0 +1,83 @@
+/* The one place for colours, sizes and distances. All text colours have a contrast of 4.5:1 or more where they are used. */
+:root {
+  /* The blue of VIETMAP, for the masthead, the main action and what is selected. */
+  --brand: #0056ac;
+  --brand-dark: #004388;
+  --brand-soft: #e8f1fb;
+
+  --ink: #12243a;
+  --muted: #4d5f74;
+  --surface: #ffffff;
+  --ground: #f3f6fa;
+  --hover: #f0f4f9;
+  --line: #d9e1ea;
+  --control-line: #7f8fa3;
+
+  /* What a card is made of: green for the user's own places, blue for those of VietMap. */
+  --own: #0a6e4d;
+  --own-soft: #e3f4eb;
+  --own-hover: #d3ecdf;
+  --own-line: #a3d3bd;
+  --vietmap-soft: #e6f0fb;
+  --vietmap-hover: #d5e5f8;
+  --vietmap-line: #a9c8e8;
+
+  --mark: #ffeaa0;
+  --danger: #b3261e;
+  --danger-dark: #8f1d17;
+  --danger-soft: #fdeeec;
+  --warning: #7d4c00;
+  --warning-soft: #fff5de;
+  --success-soft: #e6f4ee;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  /* Every control of a row has this height. */
+  --control: 36px;
+  --search: 52px;
+  --radius: 6px;
+  --panel-radius: 10px;
+
+  --gutter: 32px;
+  --masthead: 56px;
+  /* The bar with the areas at the lower edge of a phone. */
+  --tab-bar: 0px;
+  /* Set while a message is in the lower corner. */
+  --toast-space: 0px;
+
+  --small: 13px;
+  --body: 15px;
+  --heading: 17px;
+  --title: 28px;
+  --shadow: 0 8px 28px rgb(18 36 58 / 16%), 0 1px 3px rgb(18 36 58 / 12%);
+  --code-font: ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace;
+}
+
+@media (max-width: 1099px) {
+  :root {
+    --gutter: 24px;
+  }
+}
+
+/* One column, as PHONE in useMediaQuery.ts. */
+@media (max-width: 819px) {
+  :root {
+    --gutter: 16px;
+    --control: 44px;
+    --masthead: 48px;
+    --tab-bar: calc(56px + env(safe-area-inset-bottom));
+    --title: 24px;
+  }
+}
+
+@media (pointer: coarse) {
+  :root {
+    --control: 44px;
+  }
+}

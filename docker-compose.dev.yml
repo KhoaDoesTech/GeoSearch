@@ -1,0 +1,15 @@
+# Development: the database alone, reachable from this machine only, with sample places. .\start.ps1 -Database starts
+# it: docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --wait db
+# Stop it with: docker compose -p geosearch-dev --profile db down
+# It has its own name, so that its containers and data never mix with those of docker-compose.yml.
+name: geosearch-dev
+
+services:
+  db:
+    environment:
+      POSTGRES_PASSWORD: geosearch
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - ./docker/db/sample-data.sql:/docker-entrypoint-initdb.d/2-sample-data.sql:ro
+      - ./docker/db/sample-places.csv:/sample/places.csv:ro

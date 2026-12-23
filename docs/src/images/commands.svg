@@ -1,0 +1,26 @@
+<svg viewBox="0 0 680 214" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0 8 4 0 8z"/></marker>
+  </defs>
+  <rect class="box" x="10" y="14" width="190" height="80" rx="6"/>
+  <text class="name" x="105" y="50" text-anchor="middle">check, validate</text>
+  <text class="small" x="105" y="70" text-anchor="middle">No running server needed</text>
+
+  <rect class="box" x="10" y="120" width="190" height="80" rx="6"/>
+  <text class="name" x="105" y="146" text-anchor="middle">import, delete, sync</text>
+  <text class="name" x="105" y="166" text-anchor="middle">status, search</text>
+  <text class="small" x="105" y="186" text-anchor="middle">For a running server</text>
+
+  <path class="line" d="M200 54H470" marker-end="url(#head)"/>
+  <text class="small" x="335" y="46" text-anchor="middle">Only read them, change nothing</text>
+  <path class="line" d="M200 160H470" marker-end="url(#head)"/>
+  <text class="small" x="335" y="152" text-anchor="middle">Over HTTP, with the admin key for changes</text>
+
+  <rect class="box" x="472" y="14" width="198" height="80" rx="6"/>
+  <text class="name" x="571" y="50" text-anchor="middle">Settings and data files</text>
+  <text class="small" x="571" y="70" text-anchor="middle">.env, import, data, database</text>
+
+  <rect class="box main" x="472" y="120" width="198" height="80" rx="6"/>
+  <text class="name light" x="571" y="156" text-anchor="middle">GeoSearch server</text>
+  <text class="small light" x="571" y="176" text-anchor="middle">On this machine, or --url</text>
+</svg>

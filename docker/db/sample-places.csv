@@ -1,0 +1,201 @@
+id,name,address,lat,lng
+HM-00001,Nhà Sách Thiên Ân Cách Mạng Tháng Tám,"332 Quang Trung, Xã Văn Phú, H.Thường Tín, Thành phố Hà Nội",20.989327,105.82202
+HM-00002,Cửa Hàng Tiện Lợi Phương Nam 42 Quang Trung,"42 Quang Trung, Phường Bình Tây, Thành phố Hồ Chí Minh",10.780706,106.718438
+HM-00003,Nhà Sách Hải Âu Hai Bà Trưng,"40 Nguyễn Trãi, Xã Đại Lai, Tỉnh Bắc Ninh",21.213837,106.048674
+HM-00004,Tiệm Sửa Xe Vạn Xuân 187 Nguyễn Trãi,"187 Nguyễn Trãi, Xã Sóc Sơn, Thành phố Hà Nội",21.045679,105.814503
+HM-00005,Nhà Sách Ngọc Lan 433 Ngô Quyền,"433 Ngô Quyền, Xã Tân Vĩnh Lộc, Thành phố Hồ Chí Minh",10.780582,106.65407
+HM-00006,Siêu Thị Mini Lộc Phát 73 Điện Biên Phủ,"73 Điện Biên Phủ, Xã Khởi Nghĩa, Huyện Tiên Lãng, Thành phố Hải Phòng",20.833885,106.688547
+HM-00007,Điểm Giao Nhận Đại Lợi Lê Duẩn,"281 Đinh Tiên Hoàng, Phường 1, Quận Gò Vấp, Thành phố Hồ Chí Minh",10.777679,106.697028
+HM-00008,Nhà Sách Lộc Phát Ngô Quyền,"185 Nguyễn Huệ, Xã Cẩm Đường, Huyện Long Thành, Tỉnh Đồng Nai",10.968376,106.813156
+HM-00009,Cửa Hàng Tiện Lợi Ánh Dương 353 Đinh Tiên Hoàng,"353 Đinh Tiên Hoàng, Phường Thủ Dầu Một, Thành phố Hồ Chí Minh",10.791668,106.676128
+HM-00010,Quán Ăn Sao Biển 100 Phạm Văn Đồng,100 Phạm Văn Đồng,12.260922,109.210989
+HM-00011,Quán Cà Phê Phú Quý 62 Âu Cơ,"62 Âu Cơ, Xã Xuân Phú, Thành phố Đà Nẵng",16.044441,108.191101
+HM-00012,Tiệm Bánh Quốc Khánh Nguyễn Văn Cừ,"369 Bạch Đằng, Xã Đất Đỏ, Thành phố Hồ Chí Minh",10.797086,106.679175
+HM-00013,Quán Cà Phê Đông Đô 157 Nguyễn Du,"157 Nguyễn Du, Phường Thạch Thang, Quận Hải Châu, Thành phố Đà Nẵng",16.009068,108.246368
+HM-00014,Quán Ăn Hải Âu Hoàng Diệu,,21.020652,105.854958
+HM-00015,Phòng Khám Phương Nam 413 Cách Mạng Tháng Tám,"413 Cách Mạng Tháng Tám, Xã Đạ Tẻh 3, Tỉnh Lâm Đồng",11.922383,108.462663
+HM-00016,Quán Cà Phê Hải Âu Âu Cơ,"472 Lạc Long Quân, Phường Phú Thuận, Thành phố Hồ Chí Minh",10.757792,106.677748
+HM-00017,Quán Cà Phê Thiên Ân Phạm Văn Đồng,"459 Lý Thường Kiệt, Phường Phước Mỹ, Quận Sơn Trà, Thành phố Đà Nẵng",16.004763,108.191639
+HM-00018,Quán Cà Phê Ngọc Lan Trần Phú,"238 Âu Cơ, Xã Duyên Hà, Huyện Thanh Trì, Thành phố Hà Nội",21.001088,105.830714
+HM-00019,Cửa Hàng Tiện Lợi Thanh Tâm Hoàng Diệu,"119A Võ Thị Sáu, Phường Đại Thành, Thành phố Cần Thơ",10.047417,105.752349
+HM-00020,Phòng Khám Kim Liên 111 Phan Đình Phùng,"111 Phan Đình Phùng, Xã Nghĩa Thành, Thành phố Hồ Chí Minh",10.746886,106.686337
+HM-00021,Nhà Thuốc Sao Biển Lý Thường Kiệt,224 Hoàng Diệu,21.020791,105.824591
+HM-00022,Cửa Hàng Tiện Lợi Đại Lợi Âu Cơ,"478 Nguyễn Huệ, Phường Khánh Hội, Thành phố Hồ Chí Minh",10.773131,106.764791
+HM-00023,Nhà Thuốc Sao Biển Võ Thị Sáu,"49 Cách Mạng Tháng Tám, Xã Ba Vì, H.Ba Vì, Thành phố Hà Nội",20.999511,105.811248
+HM-00024,Quán Cà Phê Phương Nam 237 Hoàng Diệu,"237 Hoàng Diệu, P.Trung Mỹ Tây, Q.12, TP.HCM",10.752304,106.648469
+HM-00025,Quán Ăn An Bình Âu Cơ,"377 Lê Lợi, Xã Đinh Trang Thượng, Tỉnh Lâm Đồng",11.943934,108.445851
+HM-00026,Cửa Hàng Tiện Lợi Kim Liên Quang Trung,"176 Trần Hưng Đạo, Phường 12, Quận 3, Thành phố Hồ Chí Minh",10.785541,106.708767
+HM-00027,Điểm Giao Nhận Đại Lợi Âu Cơ,"15 Hai Bà Trưng, Phường Hội An Tây, Thành phố Đà Nẵng",16.038522,108.210385
+HM-00028,Điểm Giao Nhận Quốc Khánh 479 Bạch Đằng,"479 Bạch Đằng, Phường Dĩ An, Thành phố Hồ Chí Minh",10.776623,106.704531
+HM-00029,Quán Ăn Bình Minh 321 Lý Thường Kiệt,"321 Lý Thường Kiệt, Phường Đông Hòa, Thành phố Hồ Chí Minh",10.796699,106.658598
+HM-00030,Quán Ăn An Bình Điện Biên Phủ,"337 Lạc Long Quân, Xã Cao Minh, H.Vĩnh Bảo, Thành phố Hải Phòng",20.839569,106.636086
+HM-00031,Quán Cà Phê Kim Liên 425 Phan Chu Trinh,"425 Phan Chu Trinh, Xã Thọ Sơn, Tỉnh Đồng Nai",10.929981,106.834446
+HM-00032,Cửa Hàng Điện Máy Trường Sơn 79 Lê Lợi,"79 Lê Lợi, Xã Trường Yên, H.Chương Mỹ, Thành phố Hà Nội",21.038037,105.799747
+HM-00033,Tiệm Sửa Xe Ngọc Lan Phan Đình Phùng,"71 Quang Trung, P.Bình Trị Đông, Q.Bình Tân, TP.HCM",10.747673,106.683869
+HM-00034,Nhà Sách Hải Âu Nguyễn Du,339 Đinh Tiên Hoàng,10.766239,106.716839
+HM-00035,Quán Cà Phê Hưng Thịnh 461 Bạch Đằng,"461 Bạch Đằng, Xã Trà Giáp, Thành phố Đà Nẵng",16.069573,108.240412
+HM-00036,Siêu Thị Mini Vạn Xuân Đinh Tiên Hoàng,"416 Âu Cơ, P.Nại Hiên Đông, Q.Sơn Trà, Thành phố Đà Nẵng",16.07536,108.206007
+HM-00037,Cửa Hàng Tiện Lợi Thiên Ân Lê Duẩn,"342 Lạc Long Quân, Xã Cẩm Lĩnh, Huyện Ba Vì, Thành phố Hà Nội",21.031051,105.848145
+HM-00038,Quán Ăn Lộc Phát Lê Duẩn,55 Tôn Đức Thắng,21.014127,105.815512
+HM-00039,Nhà Thuốc Vạn Xuân 350 Cách Mạng Tháng Tám,"350 Cách Mạng Tháng Tám, Phường Tăng Nhơn Phú, Thành phố Hồ Chí Minh",10.800875,106.715322
+HM-00040,Quán Cà Phê Hưng Thịnh 167 Bạch Đằng,"167 Bạch Đằng, Xã Tân An, Thành phố Hải Phòng",20.839328,106.681927
+HM-00041,Điểm Giao Nhận Vạn Xuân Võ Thị Sáu,"389 Phạm Văn Đồng, Xã Tàm Xá, Huyện Đông Anh, Thành phố Hà Nội",21.026399,105.797471
+HM-00042,Cửa Hàng Tiện Lợi Tân Tiến 137 Võ Thị Sáu,"137 Võ Thị Sáu, Xã Hồng Vân, Thành phố Hà Nội",21.034595,105.900612
+HM-00043,Phòng Khám Ánh Dương 325 Lê Lợi,"325 Lê Lợi, Xã Vật Lại, Thành phố Hà Nội",21.008437,105.866224
+HM-00044,Siêu Thị Mini Vạn Xuân Phan Đình Phùng,"332 Nguyễn Du, Phường 6, Quận 8, Thành phố Hồ Chí Minh",10.775692,106.722539
+HM-00045,Tiệm Bánh Tân Tiến 7B Lạc Long Quân,7B Lạc Long Quân,16.462446,107.594704
+HM-00046,Cửa Hàng Điện Máy Hải Âu Điện Biên Phủ,"190B Bạch Đằng, Phường 11, Quận Tân Bình, Thành phố Hồ Chí Minh",10.791923,106.694051
+HM-00047,Siêu Thị Mini Quốc Khánh Phạm Văn Đồng,268 Bạch Đằng,21.058377,105.842718
+HM-00048,Tiệm Bánh Mỹ Hạnh Trần Phú,"340 Hùng Vương, Xã Lục Sơn, Tỉnh Bắc Ninh",21.189626,106.070203
+HM-00049,Quán Ăn Ngọc Lan 429 Phan Chu Trinh,"429 Phan Chu Trinh, Phường Vĩnh Tuy, Thành phố Hà Nội",21.01381,105.84432
+HM-00050,Tiệm Sửa Xe Sơn Tùng 331 Hoàng Diệu,"331 Hoàng Diệu, Phường An Cựu, Thành phố Huế",16.426563,107.557298
+HM-00051,Quán Ăn Mỹ Hạnh 174 Nguyễn Trãi,"174 Nguyễn Trãi, Xã Lê Minh Xuân, H.Bình Chánh, TP.HCM",10.837932,106.685729
+HM-00052,Cửa Hàng Điện Máy Sao Biển Phạm Văn Đồng,,16.432466,107.588457
+HM-00053,Nhà Thuốc Quốc Khánh Lạc Long Quân,"251 Hoàng Diệu, Thị Trấn Thanh An, Huyện Vĩnh Thạnh, Thành phố Cần Thơ",10.018102,105.768688
+HM-00054,Trạm Xăng Quốc Khánh 79 Hai Bà Trưng,"79 Hai Bà Trưng, Phường Nguyễn Du, Quận Hai Bà Trưng, Thành phố Hà Nội",21.041451,105.818823
+HM-00055,Trạm Xăng Quốc Khánh 183 Lý Thường Kiệt,"183 Lý Thường Kiệt, Phường Xuân Đỉnh, Thành phố Hà Nội",21.016986,105.810622
+HM-00056,Nhà Thuốc Phú Quý 264 Bạch Đằng,264 Bạch Đằng,10.912278,106.872661
+HM-00057,Cửa Hàng Tiện Lợi An Bình Lê Lợi,"49 Phan Đình Phùng, Xã Kim Lũ, Huyện Sóc Sơn, Thành phố Hà Nội",21.036398,105.847961
+HM-00058,Quán Cà Phê Hưng Thịnh Phạm Văn Đồng,"124 Ngô Quyền, Xã Trà My, Thành phố Đà Nẵng",16.048994,108.174728
+HM-00059,Cửa Hàng Điện Máy Sơn Tùng 226 Bạch Đằng,"226 Bạch Đằng, Xã Xuân Bắc, Tỉnh Đồng Nai",10.960994,106.858996
+HM-00060,Cửa Hàng Điện Máy Quốc Khánh 81 Phan Chu Trinh,"81 Phan Chu Trinh, Phường Thạch Khôi, Thành phố Hải Phòng",20.886813,106.675368
+HM-00061,Cửa Hàng Điện Máy Ngọc Lan Nguyễn Huệ,,16.069576,108.177616
+HM-00062,Trạm Xăng Phú Quý 184 Nguyễn Văn Cừ,"184 Nguyễn Văn Cừ, Xã Trường Long, Thành phố Cần Thơ",10.034299,105.727529
+HM-00063,Quán Ăn Kim Liên Nguyễn Trãi,"423 Đinh Tiên Hoàng, P.Thạnh Lộc, Q.12, TP.HCM",10.76795,106.694877
+HM-00064,Cửa Hàng Điện Máy Đông Đô Hai Bà Trưng,,21.052586,105.838145
+HM-00065,Cửa Hàng Tiện Lợi An Bình 384 Âu Cơ,"384 Âu Cơ, Xã Quảng Điền, Thành phố Huế",16.477006,107.572291
+HM-00066,Nhà Thuốc Tân Tiến Trần Phú,"368 Phan Đình Phùng, Xã An Phước, Tỉnh Đồng Nai",10.931716,106.857136
+HM-00067,Nhà Hàng Sao Biển Phan Chu Trinh,"302 Nguyễn Du, Xã Bình Chánh, Thành phố Hồ Chí Minh",10.771072,106.70436
+HM-00068,Nhà Sách Tân Tiến 137 Tôn Đức Thắng,"137 Tôn Đức Thắng, Xã Xuân Mai, Thành phố Hà Nội",20.966627,105.826244
+HM-00069,Quán Cà Phê Đông Đô 39 Võ Thị Sáu,"39 Võ Thị Sáu, Phường Cầu Ông Lãnh, Thành phố Hồ Chí Minh",10.784812,106.675618
+HM-00070,Nhà Thuốc Hưng Thịnh Trần Hưng Đạo,269 Hùng Vương,21.03743,105.881104
+HM-00071,Trạm Xăng Mỹ Hạnh 19 Phan Đình Phùng,"19 Phan Đình Phùng, Xã Vạn Hưng, Tỉnh Khánh Hòa",12.291434,109.158257
+HM-00072,Quán Cà Phê Hải Âu Nguyễn Huệ,"34 Lê Lợi, Phường Dương Nội, Thành phố Hà Nội",21.062999,105.850823
+HM-00073,Nhà Sách Đông Đô Võ Thị Sáu,"277 Trần Hưng Đạo, Phường Tân Uyên, Thành phố Hồ Chí Minh",10.781389,106.703301
+HM-00074,Siêu Thị Mini Mỹ Hạnh Trần Phú,"319 Điện Biên Phủ, Xã Minh Thạnh, Thành phố Hồ Chí Minh",10.718067,106.742185
+HM-00075,Quán Ăn Minh Phát 383 Cách Mạng Tháng Tám,"383 Cách Mạng Tháng Tám, P.Mỹ Đình 2, Q.Nam Từ Liêm, Thành phố Hà Nội",20.990054,105.840166
+HM-00076,Cửa Hàng Tiện Lợi Bình Minh 1 Nguyễn Trãi,"1 Nguyễn Trãi, P.13, Q.Bình Thạnh, TP.HCM",10.765153,106.680022
+HM-00077,Phòng Khám Hoa Mai 333 Quang Trung,"333 Quang Trung, Xã Nguyễn Lương Bằng, Thành phố Hải Phòng",20.833865,106.662644
+HM-00078,Trạm Xăng Hoa Mai 15 Tôn Đức Thắng,"15 Tôn Đức Thắng, Xã Bà Điểm, Thành phố Hồ Chí Minh",10.777303,106.728202
+HM-00079,Điểm Giao Nhận Lộc Phát Nguyễn Huệ,"58A Nguyễn Văn Cừ, Phường Tân Phú, Tỉnh Đồng Nai",10.990961,106.847353
+HM-00080,Cửa Hàng Tiện Lợi Ánh Dương 301 Điện Biên Phủ,"301 Điện Biên Phủ, Phường Hòa An, Quận Cẩm Lệ, Thành phố Đà Nẵng",16.089031,108.150991
+HM-00081,Nhà Thuốc Ngọc Lan Lý Thường Kiệt,"229 Phạm Văn Đồng, Xã Kẻ Sặt, Thành phố Hải Phòng",20.886291,106.699781
+HM-00082,Nhà Thuốc Quốc Khánh Quang Trung,"390 Điện Biên Phủ, Xã Trung Nghĩa, H.Yên Phong, Tỉnh Bắc Ninh",21.187656,106.089004
+HM-00083,Cửa Hàng Điện Máy Kim Liên Võ Thị Sáu,"156 Bạch Đằng, P.5, Q.3, TP.HCM",10.777392,106.729772
+HM-00084,Nhà Thuốc Hưng Thịnh 435 Cách Mạng Tháng Tám,435 Cách Mạng Tháng Tám,10.020255,105.718442
+HM-00085,Nhà Sách Tân Tiến 288 Phạm Văn Đồng,"288 Phạm Văn Đồng, Xã Tân Thạnh, Thành phố Cần Thơ",9.999108,105.73678
+HM-00086,Cửa Hàng Điện Máy Thiên Ân Phạm Văn Đồng,"180 Hùng Vương, Xã Trung Hưng, Huyện Cờ Đỏ, Thành phố Cần Thơ",10.020571,105.743024
+HM-00087,Quán Ăn Vạn Xuân Ngô Quyền,443 Lê Lợi,10.755107,106.680923
+HM-00088,Quán Ăn Hoa Mai Võ Thị Sáu,280 Quang Trung,10.747445,106.678843
+HM-00089,Nhà Thuốc Hoa Mai Phạm Văn Đồng,"50 Âu Cơ, Phường Thanh Liệt, Thành phố Hà Nội",21.037569,105.840911
+HM-00090,Quán Ăn Phương Nam Quang Trung,"93 Hùng Vương, Xã Hưng Lộc, Thành phố Huế",16.490536,107.574443
+HM-00091,Điểm Giao Nhận Ánh Dương Hùng Vương,"217 Nguyễn Trãi, Phường Xuân Phương, Thành phố Hà Nội",21.026456,105.746864
+HM-00092,Cửa Hàng Tiện Lợi Ngọc Lan 365 Điện Biên Phủ,"365 Điện Biên Phủ, Phường Bình Lợi Trung, Thành phố Hồ Chí Minh",10.789785,106.700951
+HM-00093,Siêu Thị Mini Sao Biển 356 Âu Cơ,356 Âu Cơ,21.065102,105.855247
+HM-00094,Cửa Hàng Điện Máy Đông Đô Trần Hưng Đạo,"160 Nguyễn Văn Cừ, Phường Phú Mỹ, Thành phố Hồ Chí Minh",10.758107,106.693492
+HM-00095,Nhà Thuốc Thanh Tâm Đinh Tiên Hoàng,"363 Tôn Đức Thắng, Phường Bình Trưng, Thành phố Hồ Chí Minh",10.76889,106.718306
+HM-00096,Quán Cà Phê Phương Nam 305 Trần Phú,"305 Trần Phú, Phường Thanh Trì, Quận Hoàng Mai, Thành phố Hà Nội",21.006178,105.84863
+HM-00097,Cửa Hàng Tiện Lợi Vạn Xuân 446 Phạm Văn Đồng,"446 Phạm Văn Đồng, Phường 8, Quận Tân Bình, Thành phố Hồ Chí Minh",10.754656,106.690055
+HM-00098,Nhà Thuốc Lộc Phát Phan Đình Phùng,,20.842416,106.74656
+HM-00099,Siêu Thị Mini Ngọc Lan Nguyễn Trãi,"197 Phan Đình Phùng, Xã Nguyên Giáp, Thành phố Hải Phòng",20.862057,106.688915
+HM-00100,Cửa Hàng Tiện Lợi Mỹ Hạnh Phạm Văn Đồng,"314 Lạc Long Quân, Phường Chợ Lớn, Thành phố Hồ Chí Minh",10.780975,106.738191
+HM-00101,Cửa Hàng Tiện Lợi Đông Đô Bạch Đằng,,10.041245,105.705151
+HM-00102,Trạm Xăng Mỹ Hạnh Nguyễn Huệ,"428 Phan Chu Trinh, Xã Phúc Thọ, H.Lâm Hà, Tỉnh Lâm Đồng",11.893628,108.40225
+HM-00103,Cửa Hàng Tiện Lợi Minh Phát 233 Phạm Văn Đồng,"233 Phạm Văn Đồng, Phường 2, Quận 3, Thành phố Hồ Chí Minh",10.776617,106.700816
+HM-00104,Nhà Thuốc Sơn Tùng 237 Hai Bà Trưng,"237 Hai Bà Trưng, Phường Linh Xuân, Thành phố Hồ Chí Minh",10.773679,106.694167
+HM-00105,Cửa Hàng Tiện Lợi Vạn Xuân Điện Biên Phủ,"201 Lê Lợi, Phường Phú Nhuận, Thành phố Hồ Chí Minh",10.78258,106.718071
+HM-00106,Trạm Xăng Minh Phát Phan Chu Trinh,"354 Bạch Đằng, Phường Bình Phú, Thành phố Hồ Chí Minh",10.740126,106.687769
+HM-00107,Tiệm Bánh Vạn Xuân Lạc Long Quân,"98 Lý Thường Kiệt, P.9, Q.Tân Bình, TP.HCM",10.74714,106.680323
+HM-00108,Trạm Xăng Vạn Xuân 434 Tôn Đức Thắng,"434 Tôn Đức Thắng, Phường Phú Lương, Thành phố Hà Nội",21.040448,105.826864
+HM-00109,Tiệm Sửa Xe Sao Biển Trần Phú,"107 Nguyễn Huệ, P.Ninh Hà, Thị Xã Ninh Hòa, Tỉnh Khánh Hòa",12.235196,109.208945
+HM-00110,Siêu Thị Mini Minh Phát Trần Phú,"449 Phan Chu Trinh, P.Tây Mỗ, Q.Nam Từ Liêm, Thành phố Hà Nội",21.038404,105.867488
+HM-00111,Nhà Sách Trường Sơn Hoàng Diệu,"350 Tôn Đức Thắng, Phường Thượng Cát, Thành phố Hà Nội",21.002131,105.820653
+HM-00112,Điểm Giao Nhận Tân Tiến 448 Bạch Đằng,"448 Bạch Đằng, Xã Viên An, H.Ứng Hòa, Thành phố Hà Nội",21.013817,105.855039
+HM-00113,Điểm Giao Nhận An Bình 330 Ngô Quyền,330 Ngô Quyền,10.743514,106.722547
+HM-00114,Nhà Thuốc Trường Sơn 116 Nguyễn Huệ,"116 Nguyễn Huệ, Xã Vân Hà, H.Đông Anh, Thành phố Hà Nội",21.034985,105.834393
+HM-00115,Siêu Thị Mini Hải Âu Phạm Văn Đồng,"68 Phan Đình Phùng, Phường Bình Hòa, Thành phố Hồ Chí Minh",10.765555,106.745193
+HM-00116,Siêu Thị Mini Hồng Hà 435 Phan Chu Trinh,"435 Phan Chu Trinh, Phường Ô Chợ Dừa, Thành phố Hà Nội",21.034993,105.771544
+HM-00117,Nhà Thuốc Sơn Tùng 455 Trần Phú,"455 Trần Phú, Phường Nhơn Trạch, Tỉnh Đồng Nai",10.96776,106.868581
+HM-00118,Cửa Hàng Điện Máy Trường Sơn 239 Trần Hưng Đạo,"239 Trần Hưng Đạo, Xã Ninh Gia, H.Đức Trọng, Tỉnh Lâm Đồng",11.926323,108.443288
+HM-00119,Cửa Hàng Tiện Lợi Hồng Hà Phan Đình Phùng,"456 Phạm Văn Đồng, Phường An Hải Nam, Quận Sơn Trà, Thành phố Đà Nẵng",16.049061,108.190414
+HM-00120,Nhà Thuốc Tân Tiến 415 Trần Phú,"415 Trần Phú, Xã Thủy Tân, Thị Xã Hương Thủy, Thành phố Huế",16.458227,107.627413
+HM-00121,Nhà Hàng Lộc Phát 143 Đinh Tiên Hoàng,"143 Đinh Tiên Hoàng, Phường 9, Thành Phố Đà Lạt, Tỉnh Lâm Đồng",11.971131,108.490678
+HM-00122,Cửa Hàng Tiện Lợi Phương Nam Trần Hưng Đạo,"190 Bạch Đằng, Xã Viên Nội, Huyện Ứng Hòa, Thành phố Hà Nội",21.080184,105.78735
+HM-00123,Cửa Hàng Tiện Lợi Hoa Mai 251A Cách Mạng Tháng Tám,"251A Cách Mạng Tháng Tám, P.Hòa An, Q.Cẩm Lệ, Thành phố Đà Nẵng",16.068274,108.244786
+HM-00124,Quán Cà Phê An Bình Đinh Tiên Hoàng,,20.989919,105.839432
+HM-00125,Siêu Thị Mini Minh Phát Lý Thường Kiệt,"460 Nguyễn Du, Xã Xuân Thành, Tỉnh Đồng Nai",10.986458,106.848321
+HM-00126,Cửa Hàng Tiện Lợi Hải Âu 106A Lê Duẩn,"106A Lê Duẩn, Phường Hương An, Thành phố Huế",16.512768,107.578584
+HM-00127,Quán Ăn Hưng Thịnh 417 Trần Hưng Đạo,417 Trần Hưng Đạo,10.769592,106.703592
+HM-00128,Tiệm Bánh Lộc Phát 11 Ngô Quyền,"11 Ngô Quyền, Phường Trần Liễu, Thành phố Hải Phòng",20.848624,106.669524
+HM-00129,Quán Cà Phê Thanh Tâm Quang Trung,"252B Ngô Quyền, Phường Hợp Đức, Quận Đồ Sơn, Thành phố Hải Phòng",20.826654,106.7186
+HM-00130,Phòng Khám Phương Nam Trần Phú,"55 Ngô Quyền, Xã Phong Xuân, Thị Xã Phong Điền, Thành phố Huế",16.450718,107.618865
+HM-00131,Quán Cà Phê Tân Tiến Trần Phú,"50 Phạm Văn Đồng, Phường Phước Long A, Thành Phố Thủ Đức, Thành phố Hồ Chí Minh",10.761621,106.691885
+HM-00132,Cửa Hàng Tiện Lợi Ánh Dương Điện Biên Phủ,"458 Hoàng Diệu, Xã Hữu Văn, H.Chương Mỹ, Thành phố Hà Nội",21.044364,105.795767
+HM-00133,Nhà Sách Hưng Thịnh 294B Lê Lợi,"294B Lê Lợi, Phường Phú Lợi, Thành phố Cần Thơ",10.038883,105.726345
+HM-00134,Quán Cà Phê Hồng Hà 84 Võ Thị Sáu,"84 Võ Thị Sáu, Xã Tân Trào, Huyện Kiến Thụy, Thành phố Hải Phòng",20.847227,106.650393
+HM-00135,Cửa Hàng Điện Máy Sao Biển Quang Trung,"278 Cách Mạng Tháng Tám, Phường 8, Quận Phú Nhuận, Thành phố Hồ Chí Minh",10.765288,106.725718
+HM-00136,Quán Cà Phê Phú Quý 384 Trần Phú,"384 Trần Phú, P.Trung Kiên, Q.Thốt Nốt, Thành phố Cần Thơ",10.065509,105.729747
+HM-00137,Quán Cà Phê Ánh Dương 203 Lạc Long Quân,"203 Lạc Long Quân, Phường Cầu Kiệu, Thành phố Hồ Chí Minh",10.746069,106.681492
+HM-00138,Quán Ăn Hồng Hà Âu Cơ,"32 Lê Lợi, Xã Đông Anh, Thành phố Hà Nội",21.018763,105.810807
+HM-00139,Quán Cà Phê Lộc Phát Tôn Đức Thắng,"152 Trần Phú, P.Cửa Đông, Q.Hoàn Kiếm, Thành phố Hà Nội",21.022704,105.840248
+HM-00140,Tiệm Sửa Xe Lộc Phát 37 Âu Cơ,"37 Âu Cơ, Xã Phúc Lộc, Thành phố Hà Nội",21.054559,105.881634
+HM-00141,Quán Ăn Minh Phát Lạc Long Quân,,21.001882,105.851412
+HM-00142,Cửa Hàng Tiện Lợi Hồng Hà Hùng Vương,"40A Hai Bà Trưng, Xã Minh Châu, Thành phố Hà Nội",21.028835,105.832724
+HM-00143,Quán Cà Phê Phương Nam Cách Mạng Tháng Tám,"334 Quang Trung, Phường Đức Giang, Quận Long Biên, Thành phố Hà Nội",21.058477,105.837384
+HM-00144,Cửa Hàng Điện Máy Minh Phát Phan Chu Trinh,"423 Hai Bà Trưng, Phường 10, Quận Gò Vấp, Thành phố Hồ Chí Minh",10.762586,106.657015
+HM-00145,Trạm Xăng Ánh Dương Lý Thường Kiệt,"249 Lê Duẩn, Xã Phú Mỹ Hưng, Huyện Củ Chi, Thành phố Hồ Chí Minh",10.77042,106.724115
+HM-00146,Nhà Thuốc Bình Minh 388 Nguyễn Huệ,"388 Nguyễn Huệ, Phường Thọ Quang, Quận Sơn Trà, Thành phố Đà Nẵng",16.079172,108.239862
+HM-00147,Cửa Hàng Điện Máy Ánh Dương Nguyễn Văn Cừ,"207 Nguyễn Huệ, Xã Thanh Mai, Huyện Thanh Oai, Thành phố Hà Nội",21.03364,105.873734
+HM-00148,Phòng Khám Hồng Hà Nguyễn Huệ,"187 Lê Lợi, Phường Xuân Đỉnh, Thành phố Hà Nội",21.022004,105.817031
+HM-00149,Điểm Giao Nhận Phương Nam 86 Ngô Quyền,"86 Ngô Quyền, Xã Quảng Sơn, Tỉnh Lâm Đồng",11.962346,108.44609
+HM-00150,Phòng Khám Đại Lợi Bạch Đằng,"414 Điện Biên Phủ, Xã Tân Vĩnh Lộc, Thành phố Hồ Chí Minh",10.777801,106.749072
+HM-00151,Điểm Giao Nhận Hoa Mai Phạm Văn Đồng,"245 Đinh Tiên Hoàng, Phường An Hội Tây, Thành phố Hồ Chí Minh",10.771422,106.668907
+HM-00152,Cửa Hàng Tiện Lợi Mỹ Hạnh Lạc Long Quân,"456 Phạm Văn Đồng, Phường Thủ Dầu Một, Thành phố Hồ Chí Minh",10.749584,106.694489
+HM-00153,Tiệm Sửa Xe Phương Nam Nguyễn Văn Cừ,,21.033708,105.809062
+HM-00154,Nhà Sách Bình Minh Phạm Văn Đồng,,21.041525,105.830454
+HM-00155,Nhà Sách Thiên Ân Nguyễn Huệ,"74/15 Tôn Đức Thắng, P.9, Q.6, TP.HCM",10.785893,106.747472
+HM-00156,Quán Ăn Ngọc Lan 108 Phan Chu Trinh,108 Phan Chu Trinh,10.798324,106.684389
+HM-00157,Tiệm Sửa Xe Vạn Xuân Nguyễn Văn Cừ,"428 Âu Cơ, Xã Tản Hồng, H.Ba Vì, Thành phố Hà Nội",21.052792,105.830579
+HM-00158,Cửa Hàng Tiện Lợi Kim Liên Hai Bà Trưng,"472 Trần Hưng Đạo, Phường Phong Phú, Thị Xã Phong Điền, Thành phố Huế",16.457934,107.551239
+HM-00159,Quán Cà Phê Hưng Thịnh 239 Điện Biên Phủ,"239 Điện Biên Phủ, Xã Hàm Thuận Nam, Tỉnh Lâm Đồng",11.955212,108.486465
+HM-00160,Cửa Hàng Tiện Lợi Mỹ Hạnh 66 Âu Cơ,"66 Âu Cơ, Phường Thủ Đức, Thành phố Hồ Chí Minh",10.795586,106.707194
+HM-00161,Nhà Sách Đông Đô Trần Phú,"257 Quang Trung, Xã Thuận Lợi, Tỉnh Đồng Nai",10.986023,106.883184
+HM-00162,Nhà Thuốc Tân Tiến Âu Cơ,2 Nguyễn Trãi,12.236516,109.202273
+HM-00163,Cửa Hàng Điện Máy Kim Liên Nguyễn Huệ,"146 Âu Cơ, Xã Gia Tân 2, H.Thống Nhất, Tỉnh Đồng Nai",10.95181,106.821517
+HM-00164,Cửa Hàng Tiện Lợi Sao Biển Nguyễn Huệ,"107 Nguyễn Trãi, Phường Quang Trung, Quận Đống Đa, Thành phố Hà Nội",21.02859,105.827953
+HM-00165,Cửa Hàng Tiện Lợi Phương Nam Lê Lợi,"170 Âu Cơ, Phường 1, Quận 6, Thành phố Hồ Chí Minh",10.787154,106.705281
+HM-00166,Nhà Thuốc Hồng Hà 34 Hùng Vương,"34 Hùng Vương, Xã Phú Hội, H.Đức Trọng, Tỉnh Lâm Đồng",11.940592,108.49335
+HM-00167,Quán Cà Phê Vạn Xuân Lý Thường Kiệt,,21.07342,105.818439
+HM-00168,Tiệm Sửa Xe An Bình 146 Trần Phú,"146 Trần Phú, Xã Tây Hồ, Thành phố Đà Nẵng",16.066451,108.228002
+HM-00169,Cửa Hàng Điện Máy Đông Đô Trần Phú,"388 Trần Phú, Xã Hòa Tiến, H.Hòa Vang, Thành phố Đà Nẵng",16.070211,108.189243
+HM-00170,Tiệm Sửa Xe Thiên Ân Nguyễn Du,"6 Nguyễn Huệ, Xã Thái Mỹ, H.Củ Chi, TP.HCM",10.755307,106.722233
+HM-00171,Nhà Hàng Bình Minh Đinh Tiên Hoàng,"387 Bạch Đằng, Xã An Thành, Thành phố Hải Phòng",20.869674,106.656323
+HM-00172,Quán Ăn Hồng Hà Phan Đình Phùng,"42 Ngô Quyền, Xã Vân Hà, Huyện Phúc Thọ, Thành phố Hà Nội",21.0221,105.859181
+HM-00173,Cửa Hàng Tiện Lợi Hải Âu 158 Điện Biên Phủ,158 Điện Biên Phủ,10.823968,106.669993
+HM-00174,Tiệm Bánh Ánh Dương 228 Hoàng Diệu,"228 Hoàng Diệu, P.Phước Long A, Thành Phố Thủ Đức, TP.HCM",10.770456,106.692057
+HM-00175,Tiệm Sửa Xe Ngọc Lan 39 Nguyễn Trãi,"39 Nguyễn Trãi, P.Hải Sơn, Q.Đồ Sơn, Thành phố Hải Phòng",20.856546,106.674765
+HM-00176,Siêu Thị Mini Phú Quý 54 Phan Chu Trinh,"54 Phan Chu Trinh, Xã Hòa Châu, Huyện Hòa Vang, Thành phố Đà Nẵng",16.041079,108.217377
+HM-00177,Tiệm Sửa Xe Ánh Dương 474 Nguyễn Du,"474 Nguyễn Du, Phường Cầu Ông Lãnh, Thành phố Hồ Chí Minh",10.799371,106.730288
+HM-00178,Quán Cà Phê Bình Minh Hai Bà Trưng,"459 Lý Thường Kiệt, Xã Quang Minh, Thành phố Hà Nội",21.017066,105.814377
+HM-00179,Điểm Giao Nhận Vạn Xuân Nguyễn Trãi,"457 Âu Cơ, Xã Cù Lao Dung, Thành phố Cần Thơ",10.056855,105.725679
+HM-00180,Phòng Khám Đông Đô 301 Âu Cơ,"301 Âu Cơ, Xã Tân Thạnh Tây, Huyện Củ Chi, Thành phố Hồ Chí Minh",10.723956,106.686285
+HM-00181,Siêu Thị Mini Trường Sơn 6 Hùng Vương,"6 Hùng Vương, Xã Phạm Văn Cội, H.Củ Chi, TP.HCM",10.793495,106.744978
+HM-00182,Trạm Xăng Sơn Tùng 253 Phan Chu Trinh,253 Phan Chu Trinh,21.026486,105.855233
+HM-00183,Tiệm Bánh Ngọc Lan Phan Chu Trinh,"267 Phan Chu Trinh, Xã Hương Sơn, Thành phố Hà Nội",21.03419,105.841378
+HM-00184,Quán Cà Phê Phương Nam Trần Hưng Đạo,"28 Trần Phú, Phường Tây Tựu, Thành phố Hà Nội",20.99927,105.838506
+HM-00185,Quán Ăn Lộc Phát 301 Quang Trung,"301 Quang Trung, P.Thuận Phước, Q.Hải Châu, Thành phố Đà Nẵng",16.004149,108.176219
+HM-00186,Tiệm Bánh Minh Phát 247 Nguyễn Huệ,"247 Nguyễn Huệ, Xã Cổ Đô, Thành phố Hà Nội",21.024578,105.855668
+HM-00187,Quán Cà Phê Lộc Phát 326 Phan Chu Trinh,"326 Phan Chu Trinh, Phường Long Trường, Thành phố Hồ Chí Minh",10.792736,106.628
+HM-00188,Tiệm Bánh Thanh Tâm Âu Cơ,"71 Lý Thường Kiệt, P.Tân Quy, Q.7, TP.HCM",10.817871,106.668318
+HM-00189,Quán Cà Phê Sơn Tùng Âu Cơ,"230 Lê Lợi, Xã Hòa Xá, Thành phố Hà Nội",21.014697,105.841773
+HM-00190,Quán Cà Phê Sao Biển 154 Phan Chu Trinh,"154 Phan Chu Trinh, Xã Xuân Bắc, Tỉnh Đồng Nai",10.914672,106.839851
+HM-00191,Tiệm Sửa Xe Phương Nam Trần Phú,"171 Lê Duẩn, Xã Hòa Phước, H.Hòa Vang, Thành phố Đà Nẵng",16.076957,108.193334
+HM-00192,Quán Cà Phê Vạn Xuân 355 Lê Lợi,"355 Lê Lợi, Xã Sơn Đông, Thị Xã Sơn Tây, Thành phố Hà Nội",20.986449,105.866044
+HM-00193,Cửa Hàng Điện Máy Tân Tiến Nguyễn Trãi,"278 Tôn Đức Thắng, Phường Xuân Phương, Thành phố Hà Nội",21.065626,105.845831
+HM-00194,Siêu Thị Mini Vạn Xuân Lạc Long Quân,,16.45493,107.589443
+HM-00195,Quán Ăn Tân Tiến 445 Trần Phú,"445 Trần Phú, Xã Ô Diên, Thành phố Hà Nội",21.033439,105.852957
+HM-00196,Cửa Hàng Tiện Lợi Hưng Thịnh Cách Mạng Tháng Tám,"77 Trần Phú, Xã Tánh Linh, Tỉnh Lâm Đồng",11.922553,108.455557
+HM-00197,Quán Ăn Đông Đô 368 Phan Đình Phùng,"368 Phan Đình Phùng, Xã Hưng Đạo, Thành phố Hà Nội",21.044816,105.855086
+HM-00198,Nhà Thuốc Kim Liên Hùng Vương,"428 Nguyễn Huệ, Phường Vỹ Dạ, Thành phố Huế",16.518622,107.620469
+HM-00199,Tiệm Sửa Xe Vạn Xuân 318 Tôn Đức Thắng,"318 Tôn Đức Thắng, Phường Tây Nha Trang, Tỉnh Khánh Hòa",12.267388,109.185643
+HM-00200,Quán Cà Phê Quốc Khánh Lạc Long Quân,"209 Phan Chu Trinh, Phường Lê Thiện, Quận An Dương, Thành phố Hải Phòng",20.861552,106.704791

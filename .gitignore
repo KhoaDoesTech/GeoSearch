@@ -1,0 +1,23 @@
+backend/target/
+node_modules/
+frontend/dist/
+# Downloads made by packaging/bundle.sh.
+/dist/
+.idea/
+.vscode/
+*.log
+
+# Settings with secrets. Only the examples are shared.
+.env
+.env.*
+!.env.example
+
+# Logs, saved places and files to import stay out of git, their folders and the samples stay in it.
+backend/logs/
+backend/data/
+backend/import/*
+!backend/import/.gitkeep
+!backend/import/samples/
+
+# Lock files that Excel keeps while a file is open.
+~$*

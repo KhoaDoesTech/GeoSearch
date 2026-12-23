@@ -1,0 +1,10 @@
+{
+  "name": "GeoSearch",
+  "description": "Tìm địa điểm và địa chỉ trong dữ liệu của bạn và VietMap.",
+  "lang": "vi",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f3f6fa",
+  "theme_color": "#0056ac",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

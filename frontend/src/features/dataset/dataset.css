@@ -1,0 +1,327 @@
+/* The room between it and its neighbours only counts while there is something in it. */
+.notice-area:empty {
+  display: none;
+}
+
+.change-notice {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-2) var(--space-3) var(--space-4);
+  border-radius: var(--panel-radius);
+  background: var(--brand-soft);
+}
+
+.change-notice.done {
+  background: var(--success-soft);
+}
+
+.change-notice.failed {
+  background: var(--danger-soft);
+}
+
+/* The first line, the mark and the button to close share one middle. */
+.change-state {
+  display: flex;
+  align-items: center;
+  height: var(--control);
+  color: var(--brand);
+}
+
+.done .change-state {
+  color: var(--own);
+}
+
+.failed .change-state {
+  color: var(--danger);
+}
+
+.change-notice .message-body > p:first-child {
+  padding-block: calc((var(--control) - 1.5em) / 2);
+}
+
+.change-notice .field {
+  max-width: 420px;
+}
+
+.skipped-rows {
+  max-height: 260px;
+  margin-block: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow-y: auto;
+}
+
+.skipped-rows th,
+.skipped-rows td {
+  padding: 6px var(--space-3);
+  text-align: start;
+  vertical-align: top;
+}
+
+.skipped-rows th {
+  position: sticky;
+  top: 0;
+  background: var(--ground);
+}
+
+.skipped-rows :is(th, td):first-child {
+  width: 72px;
+  font-variant-numeric: tabular-nums;
+}
+
+.toast {
+  position: fixed;
+  right: var(--space-4);
+  bottom: calc(var(--tab-bar) + var(--space-4));
+  z-index: 15;
+  width: min(440px, calc(100vw - 2 * var(--space-4)));
+  max-height: calc(100dvh - var(--tab-bar) - 2 * var(--space-4));
+  border-radius: var(--panel-radius);
+  box-shadow: var(--shadow);
+  overflow-y: auto;
+}
+
+.dataset-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.dataset-columns > .panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+}
+
+.dataset-columns > .column-guide {
+  grid-column: 1 / -1;
+}
+
+.modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.modes legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+  color: var(--muted);
+}
+
+.modes label {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--control-line);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.modes label:hover {
+  background: var(--hover);
+}
+
+.modes label:has(:checked) {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  box-shadow: inset 0 0 0 1px var(--brand);
+}
+
+.modes label:has(:focus-visible) {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.modes input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  outline: 0;
+  accent-color: var(--brand);
+}
+
+.modes label > span {
+  display: grid;
+  gap: 2px;
+}
+
+.modes label > span > span {
+  font-size: var(--small);
+  color: var(--muted);
+}
+
+.drop-zone,
+.chosen-file {
+  border-radius: var(--radius);
+  background: var(--ground);
+}
+
+/* As high as the panel beside it leaves room for. */
+.drop-zone {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px dashed var(--control-line);
+}
+
+.drop-zone.dragging {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+}
+
+.drop-zone > .icon {
+  width: 28px;
+  height: 28px;
+  stroke-width: 1.5;
+  color: var(--brand);
+}
+
+.drop-zone p {
+  flex: 1;
+  display: grid;
+}
+
+.drop-zone p span,
+.chosen-file p span {
+  font-size: var(--small);
+  color: var(--muted);
+}
+
+.chosen-file {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--line);
+}
+
+.chosen-file p:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-3);
+  overflow-wrap: anywhere;
+}
+
+.status dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--space-4);
+  padding-block: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.status dl > div:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+.status dt {
+  color: var(--muted);
+}
+
+.status dd {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.column-guide header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.column-guide th,
+.column-guide td {
+  padding: 10px var(--space-4) 10px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: start;
+  vertical-align: baseline;
+}
+
+.column-guide thead th {
+  padding-top: 0;
+  font-size: var(--small);
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.column-guide .required {
+  font-weight: 500;
+}
+
+.column-guide .example {
+  color: var(--muted);
+}
+
+.added-field {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto;
+  gap: var(--space-2);
+}
+
+@media (max-width: 1099px) {
+  .modes {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 819px) {
+  .dataset-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dataset-columns > .panel {
+    padding: var(--space-4);
+  }
+
+  .drop-zone {
+    flex-wrap: wrap;
+    padding: var(--space-4);
+  }
+
+  .drop-zone .button,
+  .page-head > .button {
+    width: 100%;
+  }
+
+  /* Two lines for each column of the file: its name with the meaning, then whether it is needed with an example. */
+  .column-guide thead {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .column-guide tr {
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr);
+    column-gap: var(--space-3);
+    padding-block: 10px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .column-guide tbody tr:first-child {
+    border-top: 1px solid var(--line);
+  }
+
+  .column-guide tbody :is(th, td) {
+    padding: 0;
+    border: 0;
+  }
+
+  /* Third in the table, second in the grid. */
+  .column-guide td:nth-child(2) {
+    order: 1;
+  }
+
+  .column-guide td:nth-child(4) {
+    order: 2;
+  }
+}

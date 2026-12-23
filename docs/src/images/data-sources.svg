@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 198">
+<defs><marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0 8 4 0 8z"/></marker></defs>
+<rect class="area" x="1" y="1" width="440" height="196" rx="6"/>
+<text class="name" x="15" y="24">What you can load</text>
+<rect class="box" x="15" y="40" width="190" height="46" rx="5"/>
+<text class="name" x="110" y="61" text-anchor="middle">Import folder</text>
+<text class="small" x="110" y="76" text-anchor="middle">read only</text>
+<rect class="box" x="15" y="96" width="190" height="46" rx="5"/>
+<text class="name" x="110" y="117" text-anchor="middle">PostgreSQL</text>
+<text class="small" x="110" y="132" text-anchor="middle">read, and changes are written</text>
+<rect class="box" x="236" y="40" width="190" height="46" rx="5"/>
+<text class="name" x="331" y="61" text-anchor="middle">Web page</text>
+<text class="small" x="331" y="76" text-anchor="middle">menu Dữ liệu</text>
+<rect class="box" x="236" y="96" width="190" height="46" rx="5"/>
+<text class="name" x="331" y="117" text-anchor="middle">API</text>
+<text class="small" x="331" y="132" text-anchor="middle">your own systems</text>
+<text class="small" x="15" y="170">Changes of the page and the API go to PostgreSQL when it is set,</text>
+<text class="small" x="15" y="184">otherwise to a file in the data folder of the server.</text>
+<path class="line" d="M441 92H509" marker-end="url(#head)"/>
+<rect class="box main" x="510" y="64" width="168" height="56" rx="5"/>
+<text class="name light" x="594" y="90" text-anchor="middle">Search index</text>
+<text class="small light" x="594" y="105" text-anchor="middle">in the memory of the server</text>
+</svg>

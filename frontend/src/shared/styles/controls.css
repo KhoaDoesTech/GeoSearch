@@ -1,0 +1,383 @@
+.icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--control);
+  padding: 0 14px;
+  border: 1px solid var(--control-line);
+  border-radius: var(--radius);
+  font-weight: 500;
+  color: var(--ink);
+  background: var(--surface);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.button:hover {
+  background: var(--hover);
+}
+
+.button.active {
+  color: var(--brand-dark);
+  border-color: var(--brand);
+  background: var(--brand-soft);
+}
+
+.button.primary {
+  color: #fff;
+  border-color: var(--brand);
+  background: var(--brand);
+}
+
+.button.primary:hover {
+  background: var(--brand-dark);
+}
+
+.button.danger {
+  color: #fff;
+  border-color: var(--danger);
+  background: var(--danger);
+}
+
+.button.danger:hover {
+  background: var(--danger-dark);
+}
+
+.button.plain {
+  border-color: transparent;
+  background: transparent;
+}
+
+.button.plain:hover {
+  background: var(--hover);
+}
+
+.button.square {
+  flex: none;
+  width: var(--control);
+  padding: 0;
+}
+
+.button.wide {
+  width: 100%;
+}
+
+.button:disabled,
+.button[aria-disabled='true'] {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* A button inside of a text. */
+.link {
+  padding: 0;
+  border: 0;
+  font-weight: 500;
+  text-align: start;
+  color: var(--brand);
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* Text to press is 44px high for fingers, without moving what is around it apart. */
+@media (max-width: 819px), (pointer: coarse) {
+  .link,
+  summary {
+    padding-block: 13px;
+    margin-block: -10px;
+  }
+
+  .link {
+    display: inline-block;
+  }
+}
+
+.button .spinner {
+  border-color: rgb(255 255 255 / 40%);
+  border-top-color: #fff;
+}
+
+.button:not(.primary, .danger) .spinner {
+  border-color: var(--line);
+  border-top-color: var(--brand);
+}
+
+/* The text that is not shown right now still takes its room. */
+.swap {
+  display: inline-grid;
+}
+
+.swap::after {
+  content: attr(data-other);
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+.input {
+  width: 100%;
+  min-width: 0;
+  height: var(--control);
+  padding: 0 12px;
+  border: 1px solid var(--control-line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.input::placeholder {
+  color: #66778c;
+  opacity: 1;
+}
+
+select.input {
+  padding-inline-end: 36px;
+  appearance: none;
+  background: var(--surface)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2312243a' stroke-width='1.9'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")
+    right 10px center / 18px no-repeat;
+}
+
+input.input:read-only {
+  color: var(--muted);
+  background: var(--ground);
+}
+
+.input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+/* The browser zooms into fields with smaller text on phones. */
+@media (pointer: coarse) {
+  .input {
+    font-size: 16px;
+  }
+}
+
+/* A field with the button that belongs to it. */
+.joined {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.fields {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.field label,
+.field > span {
+  font-weight: 500;
+}
+
+.segmented {
+  display: flex;
+  height: var(--control);
+  border: 1px solid var(--control-line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.segmented label {
+  position: relative;
+  flex: 1;
+  display: flex;
+}
+
+.segmented input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.segmented span {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 2px;
+  padding-inline: 12px;
+  border-radius: 4px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+@media (max-width: 374px) {
+  .segmented span {
+    padding-inline: 4px;
+    font-size: var(--small);
+  }
+}
+
+.segmented input:hover + span {
+  background: var(--hover);
+}
+
+.segmented input:checked + span {
+  color: #fff;
+  background: var(--brand);
+}
+
+.segmented input:focus-visible + span {
+  outline: 2px solid var(--brand);
+  outline-offset: 3px;
+}
+
+.spinner {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--line);
+  border-top-color: var(--brand);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* The list of a dropdown, with a field above it when the list is long. */
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+}
+
+.options > .input {
+  flex: none;
+}
+
+.options > .hint {
+  padding: var(--space-2) var(--space-3);
+}
+
+.options ul {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.options ul:focus {
+  outline: none;
+}
+
+.options li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: var(--control);
+  padding: 6px var(--space-3);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.options li.current {
+  background: var(--hover);
+}
+
+.options li[aria-selected='true'] {
+  font-weight: 500;
+  color: var(--brand-dark);
+  background: var(--brand-soft);
+}
+
+.options li.current[aria-selected='true'] {
+  background: var(--vietmap-hover);
+}
+
+.options small {
+  display: block;
+  font-size: var(--small);
+  font-weight: 400;
+  color: var(--muted);
+}
+
+/* What says at one look where a place comes from: the whole card has the colour of its source. */
+.card {
+  --card: var(--vietmap-soft);
+  --card-hover: var(--vietmap-hover);
+  --card-line: var(--vietmap-line);
+  --card-strong: var(--brand);
+  border: 1px solid var(--card-line);
+  border-inline-start: 5px solid var(--card-strong);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+
+.card.dataset {
+  --card: var(--own-soft);
+  --card-hover: var(--own-hover);
+  --card-line: var(--own-line);
+  --card-strong: var(--own);
+}
+
+/* Not a flex box, whose baseline would be that of the pin. */
+.source {
+  font-size: var(--small);
+  font-weight: 500;
+  color: var(--brand-dark);
+  white-space: nowrap;
+}
+
+.source.dataset {
+  color: var(--own);
+}
+
+.source .pin {
+  margin-inline-end: 6px;
+  vertical-align: -4px;
+}
+
+.pin {
+  flex: none;
+  width: 14px;
+  height: 17px;
+  stroke-width: 2.2;
+}
+
+.pin.dataset {
+  fill: var(--own);
+  stroke: var(--own);
+}
+
+.pin.dataset circle {
+  fill: #fff;
+  stroke: none;
+}
+
+.pin.vietmap {
+  fill: none;
+  stroke: var(--brand);
+}
+
+.pin.vietmap circle {
+  fill: var(--brand);
+  stroke: none;
+}

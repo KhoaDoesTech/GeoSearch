@@ -1,0 +1,10 @@
+﻿Id,Name,Address,Point,Phone
+ok-1,Nhà Sách Hoa Mai,"1 Lê Lợi, Phường Sài Gòn, Thành phố Hồ Chí Minh","10.776,106.700",
+ok-2,Tiệm Bánh An Bình,2 Trần Phú,"16.054, 108.202",028 0000 0001
+ok-2,Bánh An Bình,2 Trần Phú,"16.054, 108.202",028 0000 0001
+,Thiếu Id,3 Lê Lợi,"10.776,106.700",
+x-1,,4 Lê Lợi,"10.776,106.700",
+x-2,Sai Tọa Độ,5 Lê Lợi,abc,
+x-3,Đảo Lat Lng,6 Lê Lợi,"106.700,10.776",
+x-4,Thiếu Tọa Độ,7 Lê Lợi,,
+ok-3,"Quán Cà Phê ""Sao Biển"", cơ sở 2","8 Nguyễn Huệ, Q.1, TP.HCM","10.774,106.703",

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 118">
+<defs><marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0 8 4 0 8z"/></marker></defs>
+<rect class="box" x="1" y="36" width="130" height="46" rx="5"/>
+<text class="name" x="66" y="56" text-anchor="middle">Source code</text>
+<text class="small" x="66" y="71" text-anchor="middle">one repository</text>
+<path class="line" d="M131 50H168V24H205" marker-end="url(#head)"/>
+<path class="line" d="M131 68H168V94H205" marker-end="url(#head)"/>
+<rect class="box main" x="206" y="1" width="200" height="46" rx="5"/>
+<text class="name light" x="306" y="21" text-anchor="middle">Server alone</text>
+<text class="small light" x="306" y="36" text-anchor="middle">API and commands</text>
+<rect class="box main" x="206" y="71" width="200" height="46" rx="5"/>
+<text class="name light" x="306" y="91" text-anchor="middle">Server and demo page</text>
+<text class="small light" x="306" y="106" text-anchor="middle">the same, and static files</text>
+<text x="424" y="21">geosearch-server-&lt;version&gt;.jar</text>
+<text class="small" x="424" y="36">image tag &lt;version&gt;-server</text>
+<text x="424" y="91">geosearch-&lt;version&gt;.jar</text>
+<text class="small" x="424" y="106">image tag &lt;version&gt;, and the downloads</text>
+</svg>

@@ -1,0 +1,72 @@
+# Production: docker compose up -d --build
+# The page and the API are on http://localhost:8080. No settings are needed. To change one, copy .env.example to .env.
+name: geosearch
+
+services:
+  app:
+    build: .
+    image: geosearch:latest
+    restart: unless-stopped
+    ports:
+      - "${SERVER_ADDRESS:+$SERVER_ADDRESS:}${GEOSEARCH_PORT:-8080}:8080"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # Always the same inside the container. The port and address of this machine are in "ports", the folders in
+      # "volumes".
+      GEOSEARCH_PORT: 8080
+      SERVER_ADDRESS: 0.0.0.0
+      GEOSEARCH_IMPORT_PATH: /app/import
+      GEOSEARCH_DATA_DIR: /app/data
+      LOGGING_FILE_NAME: ""
+    volumes:
+      - app-data:/app/data
+      # Every .xlsx, .csv and .json file in it is read.
+      - ./backend/import:/app/import:ro
+    # So that host.docker.internal also reaches this machine on Linux.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      db:
+        condition: service_healthy
+        required: false
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # Longer than the graceful shutdown, so that running requests finish and the data is saved.
+    stop_grace_period: 40s
+    logging: &logging
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+  # An optional PostgreSQL, started with COMPOSE_PROFILES=db and POSTGRES_PASSWORD in .env. Its table is in
+  # docker/db/schema.sql.
+  db:
+    profiles: [db]
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: geosearch
+      POSTGRES_USER: geosearch
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./docker/db/schema.sql:/docker-entrypoint-initdb.d/1-schema.sql:ro
+    healthcheck:
+      # Over TCP: while the scripts run, PostgreSQL only listens on its socket.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "geosearch", "-d", "geosearch"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    logging: *logging
+
+volumes:
+  app-data:
+  db-data:

@@ -1,0 +1,151 @@
+server:
+  port: ${GEOSEARCH_PORT:8080}
+  # "native" behind a reverse proxy: the address of the client is then read from X-Forwarded-For.
+  forward-headers-strategy: ${SERVER_FORWARD_HEADERS_STRATEGY:none}
+  compression:
+    enabled: true
+    mime-types: application/json,application/problem+json,text/html,text/css,text/javascript,image/svg+xml
+  tomcat:
+    # A client that stops sending is dropped, so that it cannot hold a connection for a minute.
+    connection-timeout: 20s
+    # A refused upload is read to its end up to this size, so that the client gets the 413 answer instead of a
+    # closed connection.
+    max-swallow-size: 100MB
+
+spring:
+  application:
+    name: geosearch
+  config:
+    # .env in the folder where the server is started, see EnvFileLoader, and Docker or Kubernetes secrets named like the
+    # variables, as /run/secrets/GEOSEARCH_DATABASE_URL.
+    import: "optional:file:.env[.env],optional:configtree:/run/secrets/"
+  web:
+    resources:
+      # false: only the API, without the web page.
+      add-mappings: ${GEOSEARCH_WEB_ENABLED:true}
+  # The names of VietMap, for every response.
+  jackson:
+    property-naming-strategy: SNAKE_CASE
+  servlet:
+    multipart:
+      # Also the largest JSON body of /api/v1/dataset. 50 MB is about 300,000 rows of a usual file.
+      max-file-size: ${GEOSEARCH_MAX_UPLOAD_SIZE:50MB}
+      max-request-size: ${GEOSEARCH_MAX_UPLOAD_SIZE:50MB}
+      file-size-threshold: 2MB
+      # Reads the upload inside the controller, which can then explain what is wrong with it.
+      resolve-lazily: true
+  # Requests spend most of their time waiting for VietMap, which must not use up all threads.
+  threads:
+    virtual:
+      enabled: true
+
+# Health for load balancers and orchestrators: /actuator/health/liveness says the process runs, /readiness that it can
+# search, which is after the import files or database were read once. The other endpoints, for monitoring tools, need
+# the admin key.
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: when-authorized
+      roles: ADMIN
+      group:
+        readiness:
+          include: readinessState,dataset
+
+# The description of the API (OpenAPI 3) and its reference page.
+springdoc:
+  api-docs:
+    enabled: ${GEOSEARCH_API_DOCS:true}
+    path: /openapi
+  default-produces-media-type: application/json
+scalar:
+  enabled: ${GEOSEARCH_API_DOCS:true}
+  path: /scalar
+  # Nothing is sent to, or loaded from, the servers of Scalar, also not the requests tried out on the page.
+  telemetry: false
+  with-default-fonts: false
+  show-developer-tools: never
+  hide-client-button: true
+  agent:
+    disabled: true
+  mcp:
+    disabled: true
+
+# The request id is in every log line written while a request is handled. It is also in every error response, which finds
+# the lines of one request again, on the console or in the files.
+logging:
+  file:
+    name: ${LOGGING_FILE_NAME:logs/geosearch.log}
+  logback:
+    rollingpolicy:
+      max-file-size: 10MB
+      max-history: 14
+      total-size-cap: 200MB
+  pattern:
+    level: "%5p [%X{requestId:-}]"
+  level:
+    # Only about Java's optional vector module, which searches here do not need.
+    org.apache.lucene.internal.vectorization: error
+
+geosearch:
+  # Where the server writes the places added without a database.
+  data-dir: ${GEOSEARCH_DATA_DIR:data}
+  api:
+    # Per client address, 0 turns a limit off. Behind a reverse proxy also set server.forward-headers-strategy, otherwise
+    # all clients share the address of the proxy.
+    requests-per-minute: ${GEOSEARCH_API_REQUESTS_PER_MINUTE:1200}
+    changes-per-minute: ${GEOSEARCH_API_CHANGES_PER_MINUTE:60}
+    # When set, changing data needs it in the header X-API-Key. Set it when other machines can reach the server.
+    admin-key: ${GEOSEARCH_ADMIN_KEY:}
+    # Origins of web pages that may call the API from a browser, separated by commas, for example
+    # https://app.example.com
+    allowed-origins: ${GEOSEARCH_ALLOWED_ORIGINS:}
+  # The places, kept in RAM. See docs/GeoSearch-Documentation.pdf, chapter 3.
+  dataset:
+    # Of one file, JSON body or database. A larger one is refused as a whole.
+    max-rows: 1000000
+    max-columns: 500
+    # Without a database, places added through the API are saved here.
+    storage-dir: ${geosearch.data-dir}
+    # A folder whose .xlsx, .csv and .json files are read at the start and on request, or one such file. Never written.
+    import-path: ${GEOSEARCH_IMPORT_PATH:import}
+    # With a database, its table is read at the start and on request, and changes through the API are written to it.
+    database:
+      # postgresql://user:password@host:5432/database, or a JDBC URL with its driver on the class path.
+      url: ${GEOSEARCH_DATABASE_URL:}
+      table: places
+      timeout: 1m
+
+  results:
+    default-limit: 20
+    max-limit: 100
+    # Each source keeps this part of the list when it has enough full matches, so that one source cannot push out the
+    # other. 0 cuts the list by order alone.
+    min-source-share: 0.25
+
+  # See docs/GeoSearch-Documentation.pdf, chapter 9.
+  weights:
+    # Ranking signals. Relative to each other, they do not have to add up to 1.
+    text: ${GEOSEARCH_WEIGHTS_TEXT:0.40}
+    phrase: ${GEOSEARCH_WEIGHTS_PHRASE:0.30}
+    # Only counts when the request has a focus.
+    distance: ${GEOSEARCH_WEIGHTS_DISTANCE:0.50}
+    # Only counts when the request has a cityId, distId or wardId.
+    region: ${GEOSEARCH_WEIGHTS_REGION:0.20}
+    # Added when the query is the whole name of a place.
+    exact: ${GEOSEARCH_WEIGHTS_EXACT:0.20}
+    # Distance at which the distance signal drops to one half.
+    half-distance-km: ${GEOSEARCH_WEIGHTS_HALF_DISTANCE_KM:10}
+
+  vietmap:
+    api-key: ${VIETMAP_API_KEY:}
+    base-url: ${GEOSEARCH_VIETMAP_BASE_URL:https://maps.vietmap.vn}
+    timeout: ${GEOSEARCH_VIETMAP_TIMEOUT:3s}
+    cache-time: 10m
+    # Without the pause every keystroke would wait for the timeout again while VietMap is down.
+    pause-after-error: 10s

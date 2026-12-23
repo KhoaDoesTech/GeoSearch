@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 296">
+<defs><marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0 8 4 0 8z"/></marker></defs>
+<rect class="box" x="1" y="1" width="150" height="46" rx="5"/>
+<text class="name" x="76" y="21" text-anchor="middle">Request</text>
+<text class="small" x="76" y="36" text-anchor="middle">file or JSON</text>
+<rect class="box" x="1" y="83" width="150" height="46" rx="5"/>
+<text class="name" x="76" y="103" text-anchor="middle">Import folder</text>
+<text class="small" x="76" y="118" text-anchor="middle">all files, by name</text>
+<rect class="box" x="1" y="165" width="150" height="46" rx="5"/>
+<text class="name" x="76" y="185" text-anchor="middle">Database</text>
+<text class="small" x="76" y="200" text-anchor="middle">table places</text>
+<rect class="box" x="215" y="72" width="150" height="68" rx="5"/>
+<text class="name" x="290" y="96" text-anchor="middle">TableReader</text>
+<text class="small" x="290" y="111" text-anchor="middle">format by content,</text>
+<text class="small" x="290" y="124" text-anchor="middle">limits on size</text>
+<path class="line" d="M151 24H183V92H214" marker-end="url(#head)"/>
+<path class="line" d="M151 106H214" marker-end="url(#head)"/>
+<rect class="box main" x="429" y="72" width="150" height="68" rx="5"/>
+<text class="name light" x="504" y="96" text-anchor="middle">PlaceImporter</text>
+<text class="small light" x="504" y="111" text-anchor="middle">columns, position,</text>
+<text class="small light" x="504" y="124" text-anchor="middle">address to units</text>
+<path class="line" d="M365 106H428" marker-end="url(#head)"/>
+<path class="line" d="M151 188H400V126H428" marker-end="url(#head)"/>
+<text class="small" x="275" y="181" text-anchor="middle">rows</text>
+<path class="line" d="M504 140V227" marker-end="url(#head)"/>
+<text class="small" x="512" y="178">places, and rows that</text>
+<text class="small" x="512" y="191">were skipped</text>
+<rect class="box" x="429" y="228" width="150" height="60" rx="5"/>
+<text class="name" x="504" y="248" text-anchor="middle">PlaceStore</text>
+<text class="small" x="504" y="263" text-anchor="middle">written first: database</text>
+<text class="small" x="504" y="276" text-anchor="middle">or places.json</text>
+<rect class="box main" x="215" y="228" width="150" height="60" rx="5"/>
+<text class="name light" x="290" y="248" text-anchor="middle">PlaceSearchEngine</text>
+<text class="small light" x="290" y="263" text-anchor="middle">builds segments, then</text>
+<text class="small light" x="290" y="276" text-anchor="middle">swaps the snapshot</text>
+<rect class="box" x="1" y="228" width="150" height="60" rx="5"/>
+<text class="name" x="76" y="248" text-anchor="middle">Searches</text>
+<text class="small" x="76" y="263" text-anchor="middle">old snapshot until</text>
+<text class="small" x="76" y="276" text-anchor="middle">the new one is ready</text>
+<path class="line" d="M429 258H366" marker-end="url(#head)"/>
+<path class="line" d="M151 258H214" marker-end="url(#head)"/>
+</svg>
