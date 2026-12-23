@@ -4,31 +4,51 @@
 [![Latest release](https://img.shields.io/github/v/release/KhoaDoesTech/GeoSearch)](https://github.com/KhoaDoesTech/GeoSearch/releases/latest)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-GeoSearch is a self-hosted search server for places and addresses in Vietnam. It searches **your own places** and
-**VietMap** while a user types and returns one ranked list. It comes with a REST API for your applications and a web page
-to try the search and manage your data.
+**Hybrid autocomplete for places and addresses in Vietnam.** While a user types, GeoSearch searches **your own places** and
+**VietMap Autocomplete** at the same time and merges both into **one ranked list**.
+
+VietMap knows the streets, addresses and public places of the whole country, but not your shops, customers or warehouses.
+Your own data knows those, but not the addresses around them. With GeoSearch, your application asks one API and gets both.
 
 ![Your own places in green and places of VietMap in blue, in one ranked list](docs/src/images/page-results.png)
 
+## How it works
+
+![A search goes to your places and to VietMap at the same time, and comes back as one list](docs/src/images/hybrid.svg)
+
+1. **Search both at once.** Your places are searched in memory while VietMap is still answering.
+2. **Score both alike.** VietMap sends no scores. GeoSearch rates the results of both sources by the same rules: the words
+   that match, their order, and the distance to the user.
+3. **Join duplicates.** A place that both know appears once. It stays yours, with all your columns, and gets the `ref_id`
+   of VietMap.
+4. **Return one list.** The best match comes first, whichever source it is from. Your application can also ask for one
+   source, or put one of them first.
+
+If one source is slow or fails, the other one still answers. So GeoSearch also works with only VietMap, or with only your
+own places.
+
+**Also included**
+
 - **Made for Vietnamese.** It finds text without accents, unfinished and joined words (`nhathuoc`), small typing errors,
   short forms (`q5`, `tphcm`), and addresses from before and after the merger of July 2025.
-- **Your data, all columns.** It reads Excel, CSV, JSON and PostgreSQL. Every result returns your complete row.
-- **Simple to run.** One program on your own computer or server. It starts without a database, a key or any setting.
+- **Your data, all columns.** It reads Excel, CSV, JSON and PostgreSQL. Every place of yours returns its complete row.
+- **Runs on your side.** One program on your own computer or server, with a REST API and a web page. A database is optional.
 - **Ready for production.** Admin key, request limits, health checks, metrics and JSON logs.
 
 ## Contents
 
-1. [Quick start](#quick-start): from nothing to the first search
-2. [Other ways to install](#other-ways-to-install): download or Docker
-3. [Load your own data](#load-your-own-data)
-4. [Where your data is kept](#where-your-data-is-kept): file, PostgreSQL or memory, and how to delete it
-5. [Add the results of VietMap](#add-the-results-of-vietmap)
-6. [Settings](#settings)
-7. [Commands](#commands)
-8. [API](#api)
-9. [Open it on a phone](#open-it-on-a-phone)
-10. [Troubleshooting](#troubleshooting)
-11. [Documentation](#documentation) and [development](#development)
+1. [How it works](#how-it-works)
+2. [Quick start](#quick-start): from nothing to the first hybrid search
+3. [Other ways to install](#other-ways-to-install): download or Docker
+4. [Connect VietMap](#connect-vietmap)
+5. [Load your own data](#load-your-own-data)
+6. [Where your data is kept](#where-your-data-is-kept): file, PostgreSQL or memory, and how to delete it
+7. [Settings](#settings)
+8. [Commands](#commands)
+9. [API](#api)
+10. [Open it on a phone](#open-it-on-a-phone)
+11. [Troubleshooting](#troubleshooting)
+12. [Documentation](#documentation) and [development](#development)
 
 ## Quick start
 
@@ -69,7 +89,25 @@ cd GeoSearch
 
 All commands below are run in this folder `GeoSearch`.
 
-### 3. Start the server and the web page
+### 3. Set your VietMap key
+
+[Get a key from VietMap](#connect-vietmap) and copy the template of the settings:
+
+```powershell
+# Windows, in PowerShell
+Copy-Item .env.example .env
+```
+
+```bash
+# Linux, macOS
+cp .env.example .env
+```
+
+Open `.env` in a text editor and write the key behind `VIETMAP_API_KEY=`.
+
+**No key yet?** Skip this step. GeoSearch then searches only your own places, until you add the key and start it again.
+
+### 4. Start the server and the web page
 
 ```powershell
 # Windows, in PowerShell
@@ -89,49 +127,73 @@ Ready. Web page: http://localhost:5173, API docs: http://localhost:8080/scalar. 
 
 Leave this terminal open. Closing it or pressing `Ctrl+C` stops GeoSearch.
 
-### 4. Load the sample
+### 5. Load the sample
 
 Open <http://localhost:5173>. A new server has no places, so load the sample with 100 made-up ones: press **Nạp file** and
 choose `backend/import/samples/places-basic.xlsx`. The page answers **Đã thêm 100. Hiện có 100 địa điểm.**
 
 ![The start page of a new server, with the button to load a file](docs/src/images/page-start.png)
 
-### 5. Search
+### 6. Search both sources
 
-Type `tran phu` into the field and press Enter. Your own places are green. Click one to see its details.
+Type `tran phu` into the field and press Enter. Your own places are green, those of VietMap are blue. Click one to see its
+details.
 
-Your application gets the same results from the API. In PowerShell, write `curl.exe` instead of `curl`:
+Your application gets the same list from the API. `focus` is the position of the user. In PowerShell, write `curl.exe`
+instead of `curl`:
 
 ```bash
-curl "http://localhost:8080/api/v1/autocomplete?text=tran+phu&limit=5"
+curl "http://localhost:8080/api/v1/autocomplete?text=tran+phu&focus=10.7769,106.7009&limit=3"
 ```
 
-<details>
-<summary>The answer, shortened to its first result</summary>
+The answer, shortened to its main fields. The two results of VietMap in it are made up:
 
 ```json
 {
   "query": "tran phu",
   "results": [
     {
+      "source": "vietmap",
+      "id": null,
+      "ref_id": "vm:STREET:1A2B",
+      "display": "Trần Phú, Phường Chợ Quán, Thành phố Hồ Chí Minh",
+      "distance": 0.8,
+      "point": null,
+      "payload": null
+    },
+    {
       "source": "dataset",
-      "id": "HM-00018",
-      "display": "Quán Cà Phê Ngọc Lan Trần Phú, 238 Âu Cơ, Xã Duyên Hà, Huyện Thanh Trì, Thành phố Hà Nội",
-      "point": "21.001088,105.830714",
+      "id": "HM-00074",
+      "ref_id": "vm:POI:3C4D",
+      "display": "Siêu Thị Mini Mỹ Hạnh Trần Phú, 319 Điện Biên Phủ, Xã Minh Thạnh, Thành phố Hồ Chí Minh",
+      "distance": 7.946,
+      "point": "10.718067,106.742185",
       "payload": {
-        "Id": "HM-00018",
-        "Name": "Quán Cà Phê Ngọc Lan Trần Phú",
-        "Address": "238 Âu Cơ, Xã Duyên Hà, Huyện Thanh Trì, Thành phố Hà Nội",
-        "Point": "21.001088,105.830714"
+        "Id": "HM-00074",
+        "Name": "Siêu Thị Mini Mỹ Hạnh Trần Phú",
+        "Address": "319 Điện Biên Phủ, Xã Minh Thạnh, Thành phố Hồ Chí Minh",
+        "Point": "10.718067,106.742185"
       }
+    },
+    {
+      "source": "dataset",
+      "id": "HM-00066",
+      "ref_id": null,
+      "display": "Nhà Thuốc Tân Tiến Trần Phú, 368 Phan Đình Phùng, Xã An Phước, Tỉnh Đồng Nai",
+      "distance": 24.2375,
+      "point": "10.931716,106.857136",
+      "payload": { "Id": "HM-00066", "…": "…" }
     }
   ],
-  "total": { "dataset": 8, "vietmap": 0 },
-  "vietmap_error": "VietMap is not configured on the server."
+  "total": { "dataset": 8, "vietmap": 1 },
+  "dataset_error": null,
+  "vietmap_error": null
 }
 ```
 
-</details>
+- The first result is only known to VietMap. It wins because the whole name matches and it is near.
+- The second one was found in both sources and is listed once: your row in `payload`, and the `ref_id` of VietMap.
+- The third one is only in your data.
 
 ## Other ways to install
 
@@ -178,11 +240,11 @@ What is in the folder:
 geosearch.cmd or geosearch.sh   starts GeoSearch
 import/                         your data files, and samples to try in import/samples
 data/                           places that were added on the web page, appears by itself
-.env.example                    all settings, explained
+.env.example                    all settings with their defaults
 docs/                           the documentation as PDF
 ```
 
-Now [load the sample](#4-load-the-sample) from `import/samples` and search.
+Now [connect VietMap](#connect-vietmap), [load the sample](#5-load-the-sample) from `import/samples` and search.
 
 <details>
 <summary>What are the other files of a release?</summary>
@@ -210,7 +272,8 @@ cd GeoSearch
 docker compose up -d --build
 ```
 
-**Step 3.** Open the web page: <http://localhost:8080>. Now [load the sample](#4-load-the-sample) and search.
+**Step 3.** Open the web page: <http://localhost:8080>. Now [connect VietMap](#connect-vietmap),
+[load the sample](#5-load-the-sample) and search.
 
 | To | Run |
 | --- | --- |
@@ -221,6 +284,25 @@ docker compose up -d --build
 On a server you do not need the source code. Put the `docker-compose.yml` of the
 [latest release](https://github.com/KhoaDoesTech/GeoSearch/releases/latest) into an empty folder and run
 `docker compose up -d` there. It uses the image `ghcr.io/khoadoestech/geosearch`.
+
+## Connect VietMap
+
+VietMap Autocomplete is the second source of the hybrid search. It needs a key of your own, and there is a
+[free quota](https://maps.vietmap.vn/web#pricingSection).
+
+1. Register at <https://maps.vietmap.vn/console-v2/register> and confirm the e-mail. The
+   [instructions of VietMap](https://maps.vietmap.vn/docs/map-api/console/register-api-key/) show it in pictures.
+2. A second e-mail brings two keys. Copy the one named **Services**, not **Tilemap**.
+3. Write it into the file [`.env`](#settings):
+
+   ```ini
+   VIETMAP_API_KEY=your-services-key
+   ```
+
+4. Start GeoSearch again. The results of VietMap now appear in blue, between your own places in green.
+
+To test the key, run `.\geosearch.cmd check --vietmap` on Windows or `./geosearch.sh check --vietmap` on Linux and macOS.
+GeoSearch keeps the answers of VietMap for 10 minutes, so the same search again does not use up quota.
 
 ## Load your own data
 
@@ -303,7 +385,7 @@ No PostgreSQL yet? With Docker, `start.ps1 -Database` or `./start.sh --database`
 ### Delete all places, or use VietMap only
 
 GeoSearch also works without places of your own. It then searches VietMap only and needs just a
-[VietMap key](#add-the-results-of-vietmap).
+[VietMap key](#connect-vietmap).
 
 | You want | What to do |
 | --- | --- |
@@ -315,39 +397,24 @@ GeoSearch also works without places of your own. It then searches VietMap only a
 > [!WARNING]
 > Deleting all places cannot be undone. With a database, it empties your table `places`.
 
-## Add the results of VietMap
-
-This is optional and needs a key of your own. There is a [free quota](https://maps.vietmap.vn/web#pricingSection).
-
-1. Register at <https://maps.vietmap.vn/console-v2/register> and confirm the e-mail.
-2. A second e-mail brings two keys. Copy the one named **Services**, not **Tilemap**.
-3. Write it into the file [`.env`](#settings):
-
-   ```ini
-   VIETMAP_API_KEY=your-services-key
-   ```
-
-4. Start GeoSearch again. Results of VietMap now appear in blue.
-
-The [instructions of VietMap](https://maps.vietmap.vn/docs/map-api/console/register-api-key/) show the registration in pictures.
-
 ## Settings
 
 Every setting is optional and is read from a file named `.env` in the main folder, the one with `geosearch.cmd`:
 
 1. Copy the template: `Copy-Item .env.example .env` in PowerShell, `cp .env.example .env` on Linux and macOS.
-2. Open `.env` in a text editor, remove the `#` in front of a setting and change its value.
+2. Open `.env` in a text editor and change the values you need. The others are the defaults and can stay.
 3. Start GeoSearch again. With Docker, run `docker compose up -d`.
 
 | Setting | Use it to |
 | --- | --- |
-| `VIETMAP_API_KEY` | Add the results of VietMap |
+| `VIETMAP_API_KEY` | [Connect VietMap](#connect-vietmap), the second source |
 | `GEOSEARCH_ADMIN_KEY` | Let only those who know the key change the data |
 | `GEOSEARCH_DATABASE_URL` | Keep the places in [your PostgreSQL](#use-postgresql) |
 | `GEOSEARCH_PORT` | Use another port than 8080 |
 | `GEOSEARCH_ALLOWED_ORIGINS` | Let web pages on another address call the API |
 
-[`.env.example`](.env.example) explains all of them.
+[`.env.example`](.env.example) lists all settings. Chapter 5 of the
+[documentation](docs/GeoSearch-Documentation.pdf) explains each one.
 
 > [!IMPORTANT]
 > Set `GEOSEARCH_ADMIN_KEY` before other devices can reach the server. Without it, everyone who can reach the server can
@@ -383,7 +450,7 @@ To try it with the sample in the source code: `.\geosearch.cmd import backend\im
 
 | Method and path | Purpose |
 | --- | --- |
-| `GET /api/v1/autocomplete?text=` | Search, for applications |
+| `GET /api/v1/autocomplete?text=` | Hybrid search in both sources, for applications |
 | `GET /api/v1/search?text=` | The same list with scores, to tune the ranking |
 | `GET /api/v1/info` | Version and setup of the server |
 | `GET /api/v1/dataset` | State of your data |
@@ -425,7 +492,7 @@ is wrong and how to fix it.
 | `places.xlsx does not exist` | The name is an example. Write the path of your own file, or try `backend\import\samples\places-basic.xlsx` |
 | `Port 8080 is in use` or `Port 8080 was already in use` | Another program uses it, perhaps a second GeoSearch. Stop it, or set `GEOSEARCH_PORT=8081` in `.env` |
 | `start.ps1 cannot be loaded because running scripts is disabled` | Use the complete command: `powershell -ExecutionPolicy Bypass -File start.ps1` |
-| The page opens, but finds nothing | No places are loaded yet, see [Load the sample](#4-load-the-sample) |
+| The page opens, but finds nothing | No places are loaded yet, see [Load the sample](#5-load-the-sample) |
 | No results of VietMap | Check that `.env` has the **Services** key, and that you started GeoSearch again |
 | Rows of your file are missing | The page lists them with the reason under **dòng bị bỏ qua** |
 | Docker: `cannot connect to the Docker daemon` | Start Docker Desktop and wait until it is running |

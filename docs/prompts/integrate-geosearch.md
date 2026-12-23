@@ -1,6 +1,6 @@
 # Task: add GeoSearch place search to this application
 
-Add an address and place search field to this existing code base. It uses GeoSearch, an HTTP service that searches the company's own places and VietMap together and returns one ranked list.
+Add an address and place search field to this existing code base. It uses GeoSearch, a hybrid autocomplete over HTTP: it searches the company's own places and VietMap at the same time and returns both merged into one ranked list, without duplicates.
 
 ## Fill in before you start
 

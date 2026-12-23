@@ -1,12 +1,15 @@
 # The title page of the documentation, and its chapters in order. Each chapter is the file of that name.
 title: Documentation
-subtitle: Install, use and integrate GeoSearch, the search for addresses and places
+subtitle: Hybrid autocomplete over your own places and VietMap, in one ranked list
 file: GeoSearch-Documentation.pdf
-version: 2.0
+version: 2.1
 date: 2026-12-23
 status: Released
 audience: Users, administrators, developers and project owners
 revisions:
+  - version: 2.1
+    date: 2026-12-23
+    change: The first chapter explains the hybrid search over both sources. Shorter template of the settings
   - version: 2.0
     date: 2026-12-23
     change: One document with ten chapters. Replaces the nine separate PDF files

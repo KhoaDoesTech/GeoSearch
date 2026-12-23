@@ -1,4 +1,4 @@
-GeoSearch: address and place search over your own data and VietMap
+GeoSearch: hybrid autocomplete over your own places and VietMap, in one ranked list
 
 START
   1. Windows:       start geosearch.cmd

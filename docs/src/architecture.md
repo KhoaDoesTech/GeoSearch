@@ -1,6 +1,6 @@
 # Architecture
 
-GeoSearch is one Java process that keeps all places of a company in memory, asks VietMap at the same time and returns one ranked list. The server with its API is the product, the web page is a demo client.
+GeoSearch is a hybrid autocomplete: one Java process that keeps all places of a company in memory, asks VietMap at the same time and merges both into one ranked list. The server with its API is the product, the web page is a demo client.
 
 The goals, in this order: answer while the user types, rank both sources by the same rules, never wait for a slow VietMap or database, run without any required setting, and depend on no company's names or columns.
 

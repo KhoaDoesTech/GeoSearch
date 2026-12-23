@@ -2,6 +2,11 @@
 
 The versions follow [Semantic Versioning](https://semver.org).
 
+## 0.2.1 - 2026-12-23
+
+- `.env.example` is a short list of the settings with their defaults. The documentation explains them, in chapter 5
+- The README and the documentation start with the hybrid search: how your places and VietMap become one list
+
 ## 0.2.0 - 2026-12-23
 
 - **Changed:** the server starts without places, also as a download and from the source code. The demo file

@@ -45,8 +45,8 @@ public class OpenApiConfig {
     public static final String ADMIN_KEY = "adminKey";
     private static final String PROBLEM = "Problem";
     private static final String DESCRIPTION = """
-            Searches your places (the dataset, held in memory) and VietMap at the same time, and returns one ranked list \
-            in the format of VietMap Autocomplete v4.
+            Hybrid autocomplete: searches your places (the dataset, held in memory) and VietMap at the same time, and \
+            merges both into one ranked list in the format of VietMap Autocomplete v4.
 
             - **Search:** `GET /api/v1/autocomplete` for applications, `GET /api/v1/search` to see scores and tune.
             - **Data:** `/api/v1/dataset` to add, update and delete places, from JSON, Excel or CSV. A server with an \

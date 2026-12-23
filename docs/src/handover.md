@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| Product | GeoSearch, version {{version}} |
+| Product | GeoSearch, version {{version}}: hybrid autocomplete over your own places and VietMap |
 | Delivered by | VIETMAP Application Joint Stock Company |
 
 | Item | Content |

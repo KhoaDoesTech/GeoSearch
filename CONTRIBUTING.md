@@ -14,7 +14,7 @@ git config core.hooksPath .githooks      # once per clone: stops commits and pus
 ```
 
 The page is then on <http://localhost:5173> and the API on <http://localhost:8080>. No settings are needed, and
-[`.env.example`](.env.example) explains the ones there are. The server starts without places: load
+[`.env.example`](.env.example) lists the ones there are. The server starts without places: load
 `backend/import/samples/places-basic.xlsx` on the page.
 
 `./start.sh --database`, on Windows `start.ps1 -Database`, also starts a PostgreSQL with sample places. This needs Docker.
@@ -53,7 +53,7 @@ Nobody commits or pushes to `main` and `dev` directly. The hooks in `.githooks/`
 - Code, comments and documents are in English, the visible text of the page in Vietnamese.
 - Comments say why, not what. Prefer a clear name.
 - New behaviour comes with a test. Tests never call VietMap: use `VietmapStub`.
-- A new setting needs a default that works without it, and its explanation in `.env.example` and
+- A new setting needs a default that works without it, a line in `.env.example` and its explanation in
   `docs/src/configuration-reference.md`.
 - For changes of the search, run the [load tests](load-tests/README.md) before and after.
 - Never commit keys, `.env` files or real customer data. All places in tests, samples and documents are made up.

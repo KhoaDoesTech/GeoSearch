@@ -1,8 +1,43 @@
 # About GeoSearch
 
-GeoSearch is a server with a REST API. It finds addresses and places while a user types in your application, and returns your own places and those of VietMap in **one ranked list**.
+GeoSearch is a **hybrid autocomplete** for places and addresses in Vietnam. While a user types in your application, it searches **your own places** and **VietMap Autocomplete** at the same time and merges both into **one ranked list**.
 
-It runs on your own computers, and your places stay there. VietMap receives the searched text, the position of the user and the filters, and only when a VietMap key is set.
+## Why two sources
+
+<!-- cols: 24 38 38 -->
+
+| | Your own places | VietMap |
+|---|---|---|
+| Knows | Your shops, customers, warehouses | Streets, addresses and public places of the whole country |
+| Does not know | The addresses around them | What only your company knows |
+| Returns | Coordinates and all columns of your row | The id for the Place API of VietMap |
+| Comes from | Excel, CSV, JSON or PostgreSQL, kept in memory | VietMap Autocomplete v4, with your key |
+
+Your application asks one API and gets both. It does not have to call two services, compare their results or remove duplicates.
+
+## How the hybrid search works
+
+![A search goes to both sources at the same time and comes back as one list](images/hybrid.svg)
+
+1. **Search both at once.** Your places are searched while VietMap is still answering.
+2. **Score both alike.** VietMap sends no scores, so GeoSearch rates the results of both sources by the same rules: the words that match, their order, and the distance to the user.
+3. **Join duplicates.** A place that both know appears once. It stays yours, with all your columns, and gets the `ref_id` of VietMap. When it is not certain that two results are the same place, both stay.
+4. **Return one list.** The best match comes first, whichever source it is from. When both have enough good matches, each keeps at least a quarter of the list.
+
+<!-- cols: 46 54 -->
+
+| When | The list has |
+|---|---|
+| VietMap is slow, fails, or has no key | Your places alone, and the reason in `vietmap_error` |
+| You have no places of your own | The results of VietMap alone |
+| The application sends `sources=dataset` or `sources=vietmap` | Only this source |
+| The application sends `priority=dataset` | Your places first, then those of VietMap |
+
+The exact rules, with an example of the scores, are in [Architecture](architecture.md#scoring).
+
+## Where it runs
+
+GeoSearch runs on your own computers, and your places stay there. VietMap receives the searched text, the position of the user and the filters, and only when a VietMap key is set.
 
 ![GeoSearch and the systems around it](images/architecture-context.svg)
 

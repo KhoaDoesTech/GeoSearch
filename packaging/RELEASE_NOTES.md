@@ -1,4 +1,5 @@
-GeoSearch finds your own places and those of VietMap in one ranked list. Choose one file, all others are optional:
+Hybrid autocomplete for Vietnam: GeoSearch searches your own places and VietMap at the same time and merges both into one
+ranked list. Choose one file, all others are optional:
 
 | Your system | Download | Start |
 | --- | --- | --- |
@@ -12,6 +13,8 @@ Then open <http://localhost:8080>. The server starts without places. The downloa
 Java, the documentation as PDF and samples in `import/samples`. On Windows, unpack into a path with English letters only. macOS can
 block the first start, because Apple has not checked this program:
 [allow it in the settings](https://support.apple.com/en-us/102445).
+
+What is new: [CHANGELOG.md](https://github.com/KhoaDoesTech/GeoSearch/blob/main/CHANGELOG.md)
 
 <details>
 <summary>For developers and administrators</summary>

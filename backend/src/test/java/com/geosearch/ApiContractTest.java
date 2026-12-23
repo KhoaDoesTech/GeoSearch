@@ -95,7 +95,7 @@ class ApiContractTest {
                 .andExpect(jsonPath("$.paths['/api/v1/dataset/places'].delete.security[0].adminKey").exists())
                 .andExpect(jsonPath("$.components.schemas.Problem.properties.code.enum")
                         .value(hasItem("UNSUPPORTED_API_VERSION")))
-                .andExpect(jsonPath("$.info.description").value(startsWith("Searches your places")))
+                .andExpect(jsonPath("$.info.description").value(startsWith("Hybrid autocomplete")))
                 // The same behind every proxy, and in the openapi.json of a release.
                 .andExpect(jsonPath("$.servers[*].url").value(contains("/")))
                 // The names of the responses, as the API sends them.
