@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { isValidPoint } from '../../shared/lib/numbers'
+import { parsePoint } from '../../shared/lib/numbers'
 import { sampleFile } from './sample'
 
 it('is a file that Excel and the server read', async () => {
@@ -8,5 +8,5 @@ it('is a file that Excel and the server read', async () => {
   const [head, ...rows] = new TextDecoder().decode(bytes).trimEnd().split('\r\n')
   expect(head).toBe('Id,Name,Address,Point')
   expect(rows).toHaveLength(3)
-  for (const row of rows) expect(isValidPoint(row.match(/"([\d.]+,[\d.]+)"/)![1])).toBe(true)
+  for (const row of rows) expect(parsePoint(row.match(/"([\d.]+,[\d.]+)"/)![1])).not.toBeNull()
 })

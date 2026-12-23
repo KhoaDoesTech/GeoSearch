@@ -2,6 +2,7 @@ package com.geosearch.cli.command;
 
 import com.geosearch.cli.client.Answer;
 import com.geosearch.cli.client.GeoSearchClient;
+import com.geosearch.cli.support.Program;
 import com.geosearch.dataset.dto.DatasetChangeResponse;
 import com.geosearch.dataset.dto.DatasetStatusResponse;
 import java.util.ArrayList;
@@ -21,12 +22,13 @@ import picocli.CommandLine.Spec;
             "",
             "--all deletes every place, so that only VietMap is searched. It needs --yes.",
             "",
-            "Places of the import folder are deleted in their file, followed by: geosearch sync"},
+            "Places of the import folder are deleted in their file. Then run:",
+            "  ${ROOT-COMMAND-NAME} sync"},
         footer = {"%nExamples:",
-            "  geosearch delete HM-00001 HM-00002",
-            "  geosearch delete \"Store 7/A\"",
-            "  geosearch delete -- -15              an id that starts with -",
-            "  geosearch delete --all --yes"})
+            "  ${COMMAND-FULL-NAME} HM-00001 HM-00002",
+            "  ${COMMAND-FULL-NAME} \"Store 7/A\"",
+            "  ${COMMAND-FULL-NAME} -- -15              an id that starts with -",
+            "  ${COMMAND-FULL-NAME} --all --yes"})
 class DeleteCommand extends ServerCommand {
 
     /** Of the ids in one address. Servers and proxies usually take 8,000 characters. */
@@ -71,7 +73,7 @@ class DeleteCommand extends ServerCommand {
         showTotal(left);
         if (left > 0) {
             terminal().err().println("The others come from the import folder. Take the files away, then run: "
-                    + "geosearch sync");
+                    + Program.call("sync"));
         }
         return 0;
     }

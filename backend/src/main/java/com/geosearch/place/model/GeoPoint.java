@@ -12,14 +12,27 @@ public record GeoPoint(double lat, double lng) {
     private static final Pattern LAT_LNG = Pattern.compile(
             "[\\s\\h]*([+-]?[0-9]{1,3}(?:\\.[0-9]+)?)[\\s\\h]*,[\\s\\h]*([+-]?[0-9]{1,3}(?:\\.[0-9]+)?)[\\s\\h]*");
 
-    /** Reads "lat,lng". Empty when the text is not a valid position. */
+    private static final int MAX_LAT = 90;
+
+    /**
+     * Reads "lat,lng". A latitude beyond 90 does not exist, so such a text is "lng,lat" and is read like that. In
+     * Vietnam this tells the order of every position. Empty when the text is not a valid position.
+     */
     public static Optional<GeoPoint> parse(String text) {
         Matcher matcher = LAT_LNG.matcher(text);
         if (!matcher.matches()) {
             return Optional.empty();
         }
-        GeoPoint point = new GeoPoint(Double.parseDouble(matcher.group(1)), Double.parseDouble(matcher.group(2)));
-        return Optional.of(point).filter(GeoPoint::isOnEarth);
+        double first = Double.parseDouble(matcher.group(1));
+        double second = Double.parseDouble(matcher.group(2));
+        return Optional.of(Math.abs(first) > MAX_LAT ? new GeoPoint(second, first) : new GeoPoint(first, second))
+                .filter(GeoPoint::isOnEarth);
+    }
+
+    /** Whether {@link #parse} reads this text as "lng,lat". */
+    public static boolean isSwapped(String text) {
+        Matcher matcher = LAT_LNG.matcher(text);
+        return matcher.matches() && Math.abs(Double.parseDouble(matcher.group(1))) > MAX_LAT;
     }
 
     /** The "lat,lng" form that {@link #parse} reads, without an exponent. */
@@ -37,6 +50,6 @@ public record GeoPoint(double lat, double lng) {
     }
 
     private boolean isOnEarth() {
-        return Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
+        return Math.abs(lat) <= MAX_LAT && Math.abs(lng) <= 180;
     }
 }

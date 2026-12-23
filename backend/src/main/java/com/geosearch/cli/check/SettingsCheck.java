@@ -1,8 +1,8 @@
 package com.geosearch.cli.check;
 
 import com.geosearch.cli.config.Settings;
+import com.geosearch.common.util.Encodings;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -41,7 +41,8 @@ public final class SettingsCheck {
         }
         if (Files.isRegularFile(ENV_FILE)) {
             // Not readAllLines, which fails when a comment is not in UTF-8. The server reads such a file.
-            checkLines(new String(Files.readAllBytes(ENV_FILE), StandardCharsets.UTF_8).lines().toList());
+            byte[] content = Files.readAllBytes(ENV_FILE);
+            checkLines(new String(content, Encodings.of(content)).lines().toList());
         }
         for (String name : settings.unknownNames()) {
             report.warning(TOPIC, name + " is no setting of GeoSearch and has no effect", similar(name)

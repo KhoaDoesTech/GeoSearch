@@ -2,6 +2,7 @@ package com.geosearch.cli.command;
 
 import com.geosearch.cli.client.ServerException;
 import com.geosearch.cli.support.CommandFailedException;
+import com.geosearch.cli.support.Program;
 import com.geosearch.cli.support.Terminal;
 import picocli.CommandLine;
 import picocli.CommandLine.Command;
@@ -15,8 +16,8 @@ import picocli.CommandLine.UnmatchedArgumentException;
 @Command(name = "geosearch", scope = ScopeType.INHERIT, mixinStandardHelpOptions = true,
         versionProvider = VersionCommand.Version.class, sortOptions = false,
         header = "Checks, loads and manages GeoSearch.",
-        description = {"Without a command it starts the server. More about one: geosearch help <command>", "",
-            "Write .\\geosearch.cmd for geosearch on Windows, ./geosearch.sh on Linux and macOS."},
+        description = {"Without a command it starts the server. More about one of them:",
+            "  ${COMMAND-NAME} help <command>"},
         synopsisHeading = "%nUsage: ", descriptionHeading = "%n", parameterListHeading = "%nArguments:%n",
         optionListHeading = "%nOptions:%n", commandListHeading = "%nCommands:%n",
         exitCodeListHeading = "%nExit codes:%n",
@@ -29,6 +30,7 @@ public class GeoSearchCommand implements Runnable {
     public static CommandLine commandLine(Tool tool) {
         Terminal terminal = tool.terminal();
         return new CommandLine(new GeoSearchCommand())
+                .setCommandName(Program.name())
                 .addSubcommand(new CheckCommand(tool))
                 .addSubcommand(new ValidateCommand(tool))
                 .addSubcommand(new ImportCommand(tool))

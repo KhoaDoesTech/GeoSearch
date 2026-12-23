@@ -96,16 +96,24 @@ main {
   letter-spacing: 0.06em;
 }
 
-.offline {
-  padding-block: var(--space-2);
-  color: var(--warning);
-  background: var(--warning-soft);
+/* What the page says about its connection. It lies over the lower edge, so that nothing moves when it comes and goes. */
+.page-note {
+  position: fixed;
+  inset: auto var(--gutter) calc(var(--tab-bar) + var(--toast-space) + var(--space-4));
+  z-index: 15;
+  display: flex;
+  pointer-events: none;
 }
 
-.offline .wrap {
+.page-note p {
   display: flex;
   align-items: center;
   gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--panel-radius);
+  color: var(--warning);
+  background: var(--warning-soft);
+  box-shadow: var(--shadow);
 }
 
 .site-footer {

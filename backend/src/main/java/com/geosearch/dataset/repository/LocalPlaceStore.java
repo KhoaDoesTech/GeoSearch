@@ -1,5 +1,6 @@
 package com.geosearch.dataset.repository;
 
+import com.geosearch.common.config.InvalidSettingException;
 import com.geosearch.common.exception.ApiException;
 import com.geosearch.common.exception.ErrorCode;
 import com.geosearch.common.util.FreeMemory;
@@ -15,6 +16,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -35,6 +37,7 @@ public class LocalPlaceStore implements PlaceStore {
 
     /** The name of the file in the directory. */
     public static final String FILE = "places.json";
+    private static final String DIRECTORY = "GEOSEARCH_DATA_DIR";
     private static final Logger log = LoggerFactory.getLogger(LocalPlaceStore.class);
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
@@ -43,9 +46,11 @@ public class LocalPlaceStore implements PlaceStore {
     private final PlaceImporter importer;
     /** The rows by id, in the order they were added. Null until read from the disk. Changed as a whole. */
     private Map<String, List<Place>> rows;
+    /** What the file had that cannot be used, null when nothing or after the next change. */
+    private volatile String damage;
 
     public LocalPlaceStore(String directory, PlaceImporter importer) {
-        this.file = directory.isBlank() ? null : Path.of(directory, FILE).toAbsolutePath();
+        this.file = directory.isBlank() ? null : InvalidSettingException.path(DIRECTORY, directory).resolve(FILE);
         this.importer = importer;
     }
 
@@ -53,7 +58,7 @@ public class LocalPlaceStore implements PlaceStore {
     public static Optional<Path> savedIn(String directory) {
         return directory.isBlank()
                 ? Optional.empty()
-                : Optional.of(Path.of(directory, FILE).toAbsolutePath()).filter(Files::exists);
+                : Optional.of(InvalidSettingException.path(DIRECTORY, directory).resolve(FILE)).filter(Files::exists);
     }
 
     @Override
@@ -64,6 +69,20 @@ public class LocalPlaceStore implements PlaceStore {
     @Override
     public String description() {
         return file == null ? "memory only" : "file " + file;
+    }
+
+    @Override
+    public String damage() {
+        return damage;
+    }
+
+    @Override
+    public Instant changedAt() {
+        try {
+            return file == null ? null : Files.getLastModifiedTime(file).toInstant();
+        } catch (IOException e) {
+            return null;
+        }
     }
 
     @Override
@@ -128,7 +147,8 @@ public class LocalPlaceStore implements PlaceStore {
                 PlaceImporter.Skipped first = saved.skipped().getFirst();
                 log.error("{} of the saved places cannot be used, such as number {}: {}", saved.skipped().size(),
                         first.row(), first.reason());
-                keepCopy();
+                damage = saved.skipped().size() + " of the saved places are damaged and are not searched. "
+                        + keepCopy();
             }
             log.info("Restored {} places from {}", saved.places().size(), file);
             return Place.byId(saved.places());
@@ -138,18 +158,23 @@ public class LocalPlaceStore implements PlaceStore {
                 throw e;
             }
             log.error("The saved places cannot be used: {}", e.getMessage());
-            keepCopy();
+            damage = "The saved places are damaged and are not searched. " + keepCopy();
             return new LinkedHashMap<>();
         }
     }
 
-    /** Of a file that cannot be used completely, because the next change overwrites it. One copy, however often read. */
-    private void keepCopy() {
+    /**
+     * Of a file that cannot be used completely, because the next change overwrites it. One copy, however often read.
+     *
+     * @return what to do now
+     */
+    private String keepCopy() {
         try {
             Path copy = file.resolveSibling(
                     FILE + ".broken-" + Files.getLastModifiedTime(file).toInstant().getEpochSecond());
             Files.copy(file, copy, StandardCopyOption.REPLACE_EXISTING);
             log.warn("Copied the saved places to {}", copy);
+            return "Restore a backup or load the places again. The damaged file is kept as " + copy.getFileName();
         } catch (IOException e) {
             throw unusable("copied", e);
         }
@@ -173,6 +198,7 @@ public class LocalPlaceStore implements PlaceStore {
             }
         }
         rows = next;
+        damage = null;
     }
 
     private void write(Map<String, List<Place>> places) throws IOException {

@@ -1,2 +1,3 @@
 org.springframework.boot.EnvironmentPostProcessor=com.geosearch.common.config.EmptyVariables
 org.springframework.boot.env.PropertySourceLoader=com.geosearch.common.config.EnvFileLoader
+org.springframework.boot.diagnostics.FailureAnalyzer=com.geosearch.common.config.InvalidSettingAnalyzer

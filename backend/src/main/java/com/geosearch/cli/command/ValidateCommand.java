@@ -31,8 +31,8 @@ import picocli.CommandLine.Parameters;
             "",
             "Needs no running server."},
         footer = {"%nExamples:",
-            "  geosearch validate places.xlsx",
-            "  geosearch validate exports/*.csv --all"})
+            "  ${COMMAND-FULL-NAME} places.xlsx",
+            "  ${COMMAND-FULL-NAME} exports/*.csv --all"})
 class ValidateCommand implements Callable<Integer> {
 
     private static final int SHOWN_ROWS = 20;

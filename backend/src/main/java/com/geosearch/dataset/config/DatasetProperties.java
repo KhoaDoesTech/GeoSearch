@@ -3,6 +3,7 @@ package com.geosearch.dataset.config;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import java.time.Duration;
+import org.hibernate.validator.constraints.time.DurationMin;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.validation.annotation.Validated;
@@ -31,7 +32,9 @@ public record DatasetProperties(
      */
     public record Database(
             @DefaultValue("") String url, @DefaultValue("places") String table,
-            @DefaultValue("1m") Duration timeout) {
+            @DefaultValue("1m")
+            @DurationMin(seconds = 1, message = "must be at least 1s, written with its unit as in 60s")
+            Duration timeout) {
 
         /** The URL holds the password, so it is never shown. */
         @Override

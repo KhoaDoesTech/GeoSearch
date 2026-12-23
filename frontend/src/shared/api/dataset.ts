@@ -1,3 +1,4 @@
+import { ApiError, hasCode } from './errors'
 import { areNumbers, fetchJson, isObject, KEY_HEADER, STATUS_TIMEOUT_MS } from './http'
 import type { DatasetChange, DatasetStatus, Row } from './types'
 
@@ -38,13 +39,25 @@ function change(path: string, method: string, key: string, body?: BodyInit) {
  *
  * @param deleteMissing whether replacing may delete places of the database that the file does not have
  */
-export function sendFile(file: File, mode: DatasetMode, deleteMissing: boolean, key: string) {
+export async function sendFile(file: File, mode: DatasetMode, deleteMissing: boolean, key: string) {
   const body = new FormData()
   body.append('file', file)
-  return mode === 'replace'
-    ? change(`/dataset?delete_missing=${deleteMissing}`, 'PUT', key, body)
-    : change('/dataset/places', 'POST', key, body)
+  try {
+    return mode === 'replace'
+      ? await change(`/dataset?delete_missing=${deleteMissing}`, 'PUT', key, body)
+      : await change('/dataset/places', 'POST', key, body)
+  } catch (cause) {
+    // A browser does not send a file that was changed after it was chosen, and says the same as without a network.
+    if (hasCode(cause, 'NETWORK_ERROR') && !(await isReadable(file))) throw new ApiError('FILE_CHANGED', { status: 0 })
+    throw cause
+  }
 }
+
+const isReadable = (file: File) =>
+  file.slice(0, 1).arrayBuffer().then(
+    () => true,
+    () => false,
+  )
 
 /** All rows of one place, one for each of its names. The id is a parameter, because a path cannot hold every one. */
 export function getRows(id: string) {
@@ -62,3 +75,6 @@ export const removeAllPlaces = (key: string) => change('/dataset?confirm=true', 
 
 /** Makes the server read its import folder and database again. */
 export const syncDataset = (key: string) => change('/dataset/sync', 'POST', key)
+
+/** Whether the places that were saved on the server cannot be read, from the reason in its status. */
+export const isDamaged = (reason: string | null) => /saved places are damaged/.test(reason ?? '')

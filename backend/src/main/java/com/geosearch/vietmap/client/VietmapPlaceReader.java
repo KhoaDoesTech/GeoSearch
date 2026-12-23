@@ -26,12 +26,15 @@ final class VietmapPlaceReader {
 
     private static PlaceInfo place(JsonNode json, boolean focused) {
         JsonNode distance = json.path("distance");
+        String address = text(json, "address");
+        String name = text(json, "name");
+        String display = text(json, "display");
         return new PlaceInfo(
                 refId(json),
                 focused && distance.isNumber() ? distance.asDouble() : null,
-                text(json, "address"),
-                text(json, "name"),
-                text(json, "display"),
+                address,
+                name,
+                display.isBlank() ? PlaceInfo.display(name, address) : display,
                 list(json, "boundaries", VietmapPlaceReader::boundary),
                 list(json, "categories", category -> category.asString("")),
                 list(json, "entry_points", entry -> new PlaceInfo.EntryPoint(refId(entry), text(entry, "name"))),

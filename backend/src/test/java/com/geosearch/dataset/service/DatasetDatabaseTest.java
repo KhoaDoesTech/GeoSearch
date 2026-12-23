@@ -123,6 +123,17 @@ class DatasetDatabaseTest {
     }
 
     @Test
+    void removesAPlaceThatWasDeletedInTheTableBefore() throws Exception {
+        DatasetService dataset = service("");
+        dataset.sync();
+        execute("DELETE FROM places WHERE id = 's1'");
+
+        assertThat(dataset.remove(List.of("s1")).removed()).isEqualTo(1);
+
+        assertThat(engine.all()).extracting(Place::id).containsExactly("s2");
+    }
+
+    @Test
     void removesAPlaceByAnotherSpellingOfItsNumber() throws Exception {
         execute("DROP TABLE places");
         execute("CREATE TABLE places (id INTEGER, name VARCHAR(100), point VARCHAR(50))");

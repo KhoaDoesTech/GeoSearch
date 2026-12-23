@@ -90,6 +90,10 @@
   scroll-margin-bottom: calc(var(--tab-bar) + var(--space-3));
 }
 
+.popover:focus {
+  outline: none;
+}
+
 .popover.dialog {
   width: 336px;
 }
@@ -133,7 +137,7 @@
 
 .sheet-content {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr);
   width: min(480px, 100%);
   height: 100%;
   margin-inline-start: auto;
@@ -160,12 +164,24 @@
   overscroll-behavior: contain;
 }
 
+/* What went wrong stands at the buttons, where it is seen however far the content is scrolled. */
+.sheet-notice {
+  max-height: 50dvh;
+  padding: var(--space-3) var(--space-5) 0;
+  border-top: 1px solid var(--line);
+  overflow-y: auto;
+}
+
 .sheet-content > footer {
   display: flex;
   justify-content: flex-end;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-5) calc(var(--space-3) + env(safe-area-inset-bottom));
   border-top: 1px solid var(--line);
+}
+
+.sheet-content > .sheet-notice + footer {
+  border-top: 0;
 }
 
 @keyframes sheet-in {
@@ -187,6 +203,7 @@
     padding: var(--space-4) var(--gutter);
   }
 
+  .sheet-notice,
   .sheet-content > footer {
     padding-inline: var(--gutter);
   }

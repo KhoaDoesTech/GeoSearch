@@ -28,6 +28,18 @@ The versions follow [Semantic Versioning](https://semver.org).
 - **Fixed:** a file that cannot be read in the import folder kept the places of a database from being loaded
 - **Fixed:** a place whose id the database writes in another way, such as a UUID in capitals, was deleted but still found
 - **Fixed:** searches became slower with every update of a large data set
+- Positions with the longitude first, such as `106.7,10.77`, are recognised and corrected in every file, in the API and
+  on the page. Before, these rows were skipped
+- **Fixed:** a CSV file with text after a closing quote lost the rows below without a word. It is now refused, with the
+  number of the row
+- **Fixed:** the best result could be one with other accents than typed, and names with an apostrophe were not found
+- **Fixed:** the result list jumped while VietMap was slow, and panels closed or lost the keyboard focus
+- **Fixed:** a place that was deleted in the database directly could not be removed from the search
+- **Fixed:** a sheet that is hidden in Excel was read, and `#N/A` became a value
+- **Fixed:** a wrong setting stopped the server with a long technical error. It now names the setting. An upload limit
+  without its unit, such as `100`, is refused
+- **Fixed:** damaged saved places were only mentioned in the log. The page says so now
+- **Fixed:** `.env` saved by Windows as UTF-16 was ignored
 - **Fixed:** invisible spaces in `Id`, `Point` and column names, and empty rows, caused errors
 
 ## 0.1.0 - 2026-12-22

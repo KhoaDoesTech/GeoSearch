@@ -5,6 +5,7 @@ setlocal DisableDelayedExpansion
 rem Java for Windows loses letters such as those of Vietnamese in arguments, but not in variables.
 set GEOSEARCH_CLI_ARGS=%*
 set "GEOSEARCH_CLI_DIR=%CD%"
+set GEOSEARCH_CLI_NAME=.\geosearch.cmd
 set "started=%cmdcmdline:"=%"
 rem Settings, import and data are next to this file.
 cd /d "%~dp0"

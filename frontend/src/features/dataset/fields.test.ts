@@ -26,17 +26,19 @@ describe('rowOf', () => {
   })
 
   it.each([
-    ['a value without a column', [...fields, { column: '', value: '5', added: true }], /chưa có tên cột/],
-    ['a column twice', [...fields, { column: 'Id', value: 'B', added: true }], /có hai lần/],
-    ['an empty name', withValue('Name', ' '), /Tên không được để trống/],
-    ['an empty point', withValue('Point', ''), /Toạ độ cần/],
-    ['swapped coordinates', withValue('Point', '106.7031,10.7731'), /Toạ độ cần/],
-  ])('rejects %s', (_, changed, problem) =>
-    expect(rowOf(changed)).toEqual({ problem: expect.stringMatching(problem) }),
+    ['a value without a column', [...fields, { column: '', value: '5', added: true }], /chưa có tên cột/, 3],
+    ['a column twice', [...fields, { column: 'Id', value: 'B', added: true }], /có hai lần/, 3],
+    ['an empty name', withValue('Name', ' '), /Tên không được để trống/, 1],
+    ['an empty point', withValue('Point', ''), /Toạ độ cần/, 2],
+    ['coordinates outside of the earth', withValue('Point', '95,105'), /Toạ độ cần/, 2],
+    ['a place without a point', fields.slice(0, 2), /Toạ độ cần/, -1],
+  ])('rejects %s and says where', (_, changed, problem, field) =>
+    expect(rowOf(changed)).toEqual({ problem: expect.stringMatching(problem), field }),
   )
 
   it.each([
     [{ Mã: 'A', Tên: 'Kho', 'Toạ độ': '10,7731;106,7031' }],
+    [{ Id: 'A', Name: 'Kho', Point: '106.7031,10.7731' }],
     [{ id: 'A', name: 'Kho', lat: '10,7731', lng: '106.7031' }],
     [{ id: 'A', name: 'Kho', point: '', lat: '10.7731', lng: '106.7031' }],
   ])('takes the columns of a file as the server does: %o', (row) => expect(rowOf(fieldsOf(row))).toEqual({ row }))

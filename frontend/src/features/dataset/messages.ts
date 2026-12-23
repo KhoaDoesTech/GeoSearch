@@ -1,4 +1,4 @@
-import { CHANGE_TIMEOUT_MS, type DatasetMode } from '../../shared/api/dataset'
+import { CHANGE_TIMEOUT_MS, isDamaged, type DatasetMode } from '../../shared/api/dataset'
 import { hasCode, problemOf, type Problem } from '../../shared/api/errors'
 import type { DatasetChange, DatasetStatus } from '../../shared/api/types'
 import { formatFileSize, formatNumber } from '../../shared/lib/format'
@@ -37,7 +37,9 @@ function explainData(reason: string): string | null {
   if (rows) return `Không có dòng nào dùng được. Dòng ${rows[1]}: ${explainSkipped(rows[2])}`
   if (reason === 'There are no rows') return 'File chỉ có tên cột, chưa có dòng dữ liệu nào.'
   const twice = reason.match(/^There is more than one column named (.+)$/)
-  return twice && `Có hai cột cùng tên ${twice[1]}. Hãy đổi tên hoặc bỏ một cột.`
+  if (twice) return `Có hai cột cùng tên ${twice[1]}. Hãy đổi tên hoặc bỏ một cột.`
+  const quote = reason.match(/^Row (\d+) has (?:text after a closing quote|a value whose quote is never closed)/)
+  return quote && `Dòng ${quote[1]} có dấu ngoặc kép chưa đúng. Ô chứa dấu " cần đặt trong ngoặc kép và viết "" thay cho ".`
 }
 
 /** Why a file could not be loaded. A size names the limit, in the words of the check before sending. */
@@ -50,7 +52,10 @@ export function describeUploadFailure(cause: unknown, file: File, maxBytes: numb
       message: `Máy chủ chưa trả lời sau ${minutes} phút. Dữ liệu có thể đã được nạp, hãy xem lại số địa điểm trước khi thử lại.`,
     }
   }
-  const reason = hasCode(cause, 'INVALID_DATA') && detail ? explainData(detail) : null
+  if (hasCode(cause, 'INVALID_REQUEST')) {
+    return { message: `Chưa nạp được ${file.name}. Nội dung file không đúng cú pháp.`, detail }
+  }
+  const reason = hasCode(cause, 'INVALID_DATA', 'INVALID_FILE') && detail ? explainData(detail) : null
   return { message: `Chưa nạp được ${file.name}. ${reason ?? message}`, detail }
 }
 
@@ -75,25 +80,27 @@ export function describeCleared({ places, removed }: DatasetChange): string {
 }
 
 /** The reasons of the server for a skipped row, which can follow the name of the file. */
-const SKIP_REASONS: [reason: RegExp, explain: (match: RegExpMatchArray) => string][] = [
-  [/Id is empty$/, () => 'Thiếu mã (Id).'],
-  [/Name is empty$/, () => 'Thiếu tên (Name).'],
-  [
-    /Latitude and longitude are swapped: (.+) has to be (.+)$/,
-    ([, , right]) => `Vĩ độ và kinh độ bị đảo chỗ. Đúng phải là ${right}.`,
-  ],
-  [/Lat must be a number/, () => 'Vĩ độ (Lat) hoặc kinh độ (Lng) không phải là số hợp lệ.'],
-  [/Point is not "lat,lng"/, () => 'Toạ độ (Point) chưa đúng dạng vĩ độ,kinh độ. Ví dụ 10.7731,106.7031.'],
-  [/more values than there are columns/, () => 'Dòng có nhiều ô hơn số cột. Chữ có dấu phẩy cần đặt trong ngoặc kép.'],
+const SKIP_REASONS: [reason: RegExp, text: string][] = [
+  [/Id is empty$/, 'Thiếu mã (Id).'],
+  [/Name is empty$/, 'Thiếu tên (Name).'],
+  [/Lat must be a number/, 'Vĩ độ (Lat) hoặc kinh độ (Lng) không phải là số hợp lệ.'],
+  [/Point is not "lat,lng"/, 'Toạ độ (Point) chưa đúng dạng vĩ độ,kinh độ. Ví dụ 10.7731,106.7031.'],
+  [/more values than there are columns/, 'Dòng có nhiều ô hơn số cột. Chữ có dấu phẩy cần đặt trong ngoặc kép.'],
 ]
 
 /** A reason in plain words, or as the server said it when it is a new one. */
 export function explainSkipped(reason: string): string {
-  for (const [pattern, explain] of SKIP_REASONS) {
+  for (const [pattern, text] of SKIP_REASONS) {
     const match = reason.match(pattern)
-    if (match) return `${reason.slice(0, match.index)}${explain(match)}`
+    if (match) return `${reason.slice(0, match.index)}${text}`
   }
   return reason
+}
+
+/** What it means that the server could not read places, from its reason. */
+export function describeReadProblem({ places, sync_error: reason }: DatasetStatus): string {
+  if (isDamaged(reason)) return 'Dữ liệu lưu trên máy chủ bị hỏng, một phần hoặc tất cả không tìm được. Hãy nạp lại file.'
+  return `Lần đọc gần nhất không thành công.${places > 0 ? ' Dữ liệu cũ vẫn dùng được.' : ''}`
 }
 
 /** Where the server reads places from, besides the changes that are made here. */

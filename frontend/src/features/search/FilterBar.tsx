@@ -68,7 +68,13 @@ export function FilterBar({ search: { options, choose }, vietmap }: Props) {
           onChoose={(next) => choose({ limit: next })}
         />
         {/* Always there, so that the other buttons keep their place when a filter is chosen. */}
-        <button type="button" className="button plain" disabled={!isFiltered(options)} onClick={() => choose(NO_FILTERS)}>
+        <button
+          type="button"
+          className="button plain"
+          // Not disabled, which would lose the focus.
+          aria-disabled={!isFiltered(options)}
+          onClick={() => isFiltered(options) && choose(NO_FILTERS)}
+        >
           <Icon name="close" />
           Bỏ lọc
         </button>

@@ -18,7 +18,7 @@ describe('rejection', () => {
 })
 
 describe('describeUploadFailure', () => {
-  const failure = (code: 'INVALID_DATA' | 'TIMEOUT' | 'PAYLOAD_TOO_LARGE', detail?: string) =>
+  const failure = (code: 'INVALID_DATA' | 'INVALID_FILE' | 'INVALID_REQUEST' | 'TIMEOUT' | 'PAYLOAD_TOO_LARGE', detail?: string) =>
     describeUploadFailure(new ApiError(code, { status: 422 }, detail), file, MAX).message
 
   it.each([
@@ -29,8 +29,17 @@ describe('describeUploadFailure', () => {
     ['Something new', /^Chưa nạp được kho\.csv\. File thiếu cột bắt buộc/],
   ])('explains "%s"', (detail, message) => expect(failure('INVALID_DATA', detail)).toMatch(message))
 
+  it('names the row with a wrong quote', () => {
+    expect(failure('INVALID_FILE', 'Row 7 has text after a closing quote. Write a quote')).toMatch(/Dòng 7 có dấu ngoặc kép/)
+    expect(failure('INVALID_FILE', 'The CSV file is not UTF-8')).toMatch(/File không đọc được/)
+  })
+
   it('does not claim that nothing happened after a timeout', () => {
     expect(failure('TIMEOUT')).toMatch(/có thể đã được nạp/)
+  })
+
+  it('says that the content is broken', () => {
+    expect(failure('INVALID_REQUEST', 'Unexpected end')).toMatch(/không đúng cú pháp/)
   })
 
   it('names the limit', () => expect(failure('PAYLOAD_TOO_LARGE')).toMatch(/lớn hơn 1 KB/))
@@ -62,7 +71,6 @@ describe('explainSkipped', () => {
   it.each([
     ['Id is empty', 'Thiếu mã (Id).'],
     ['kho.xlsx: Name is empty', 'kho.xlsx: Thiếu tên (Name).'],
-    ['Latitude and longitude are swapped: 106.7,10.7 has to be 10.7,106.7', 'Vĩ độ và kinh độ bị đảo chỗ. Đúng phải là 10.7,106.7.'],
     ['A new reason', 'A new reason'],
   ])('"%s"', (reason, text) => expect(explainSkipped(reason)).toBe(text))
 })

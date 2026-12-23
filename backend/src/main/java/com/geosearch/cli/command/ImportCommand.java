@@ -23,13 +23,14 @@ import picocli.CommandLine.Spec;
                     + "the exit code is 1. Rows that cannot be used are skipped and listed.",
             "",
             "--replace takes one file only: with several, each would delete the places of the one before. Put all "
-                    + "places into one file, or put the files into the import folder and run: geosearch sync",
+                    + "places into one file, or put the files into the import folder and run:",
+            "  ${ROOT-COMMAND-NAME} sync",
             "",
             "The admin key is read from GEOSEARCH_ADMIN_KEY, in .env or as a variable."},
         footer = {"%nExamples:",
-            "  geosearch import places.xlsx",
-            "  geosearch import exports/*.csv",
-            "  geosearch import --replace all-places.csv"})
+            "  ${COMMAND-FULL-NAME} places.xlsx",
+            "  ${COMMAND-FULL-NAME} exports/*.csv",
+            "  ${COMMAND-FULL-NAME} --replace all-places.csv"})
 class ImportCommand extends ServerCommand {
 
     @Spec

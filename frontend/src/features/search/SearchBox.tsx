@@ -96,7 +96,7 @@ export const SearchBox = memo(function SearchBox({ searched, options, onSubmit, 
           aria-controls={expanded ? listId : undefined}
           aria-autocomplete="list"
           aria-activedescendant={expanded && active >= 0 ? optionId(active) : undefined}
-          placeholder="Tên địa điểm hoặc địa chỉ"
+          placeholder="Tên hoặc địa chỉ"
           autoComplete="off"
           enterKeyHint="search"
           // On a touch screen the focus would open the keyboard over the page.

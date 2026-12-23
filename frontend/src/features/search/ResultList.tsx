@@ -1,5 +1,6 @@
-import { memo, useMemo, type KeyboardEvent } from 'react'
+import { memo, useEffect, useMemo, useRef, type KeyboardEvent } from 'react'
 import type { Place } from '../../shared/api/types'
+import { focusMain } from '../../shared/lib/focus'
 import { formatDistance, formatNumber } from '../../shared/lib/format'
 import { highlighterFor, type Highlighter } from '../../shared/lib/text'
 import { SourceMark } from '../../shared/ui/SourceMark'
@@ -24,6 +25,16 @@ export const ResultList = memo(function ResultList({ shown, selected, vietmap, o
   const found = total.dataset + total.vietmap
   const nextLimit = LIMITS.find((limit) => limit > options.limit)
 
+  const list = useRef<HTMLOListElement>(null)
+  /** How many results there were before more were asked for. */
+  const before = useRef<number | null>(null)
+  // The button for more goes away or down, so the first new result takes the focus.
+  useEffect(() => {
+    if (before.current === null) return
+    list.current?.children[before.current]?.querySelector('button')?.focus({ preventScroll: true })
+    before.current = null
+  }, [results])
+
   return (
     <>
       <div className="list-head" role="status">
@@ -45,14 +56,21 @@ export const ResultList = memo(function ResultList({ shown, selected, vietmap, o
             <li>Kiểm tra lại số nhà và tên tỉnh, thành.</li>
           </ul>
           {isFiltered(options) && (
-            <button type="button" className="button" onClick={() => onChoose(NO_FILTERS)}>
+            <button
+              type="button"
+              className="button"
+              onClick={() => {
+                focusMain()
+                onChoose(NO_FILTERS)
+              }}
+            >
               Bỏ lọc và tìm lại
             </button>
           )}
         </div>
       )}
       {results.length > 0 && (
-        <ol className="results" onKeyDown={moveFocus}>
+        <ol ref={list} className="results" onKeyDown={moveFocus}>
           {results.map((place, index) => (
             <li key={index}>
               <ResultRow place={place} highlighter={highlighter} selected={place === selected} onSelect={onSelect} />
@@ -66,7 +84,14 @@ export const ResultList = memo(function ResultList({ shown, selected, vietmap, o
         )}
         {found > results.length &&
           (nextLimit ? (
-            <button type="button" className="button wide" onClick={() => onChoose({ limit: nextLimit })}>
+            <button
+              type="button"
+              className="button wide"
+              onClick={() => {
+                before.current = results.length
+                onChoose({ limit: nextLimit })
+              }}
+            >
               Xem thêm, còn {formatNumber(found - results.length)} kết quả
             </button>
           ) : (

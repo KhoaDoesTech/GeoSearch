@@ -2,6 +2,7 @@ package com.geosearch.cli.command;
 
 import com.geosearch.cli.client.Answer;
 import com.geosearch.cli.client.GeoSearchClient;
+import com.geosearch.cli.support.Program;
 import com.geosearch.dataset.dto.DatasetStatusResponse;
 import com.geosearch.info.dto.InfoResponse;
 import java.time.Instant;
@@ -52,7 +53,7 @@ class StatusCommand extends ServerCommand {
             rows.add(List.of("Last read", time(status.syncedAt())));
             rows.add(List.of("Skipped rows", status.skippedRows() == 0
                     ? "0"
-                    : String.format(Locale.ROOT, "%,d, listed by: geosearch check", status.skippedRows())));
+                    : String.format(Locale.ROOT, "%,d, listed by: %s", status.skippedRows(), Program.call("check"))));
         }
         if (status.syncError() != null) {
             rows.add(List.of("Problem", status.syncError()));

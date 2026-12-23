@@ -2,6 +2,7 @@ package com.geosearch.dataset.repository;
 
 import com.geosearch.dataset.importer.PlaceImporter;
 import com.geosearch.place.model.Place;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 
@@ -17,7 +18,7 @@ public interface PlaceStore {
 
     /**
      * @param rows how many were removed
-     * @param ids of these places as the store writes them, such as 7 for "007" where ids are numbers
+     * @param ids that it does not have any more, as the store writes them, such as 7 for "007" where ids are numbers
      */
     record Removed(int rows, Collection<String> ids) {
     }
@@ -26,6 +27,16 @@ public interface PlaceStore {
 
     /** For logs, never with a password. */
     String description();
+
+    /** What is wrong with what it holds, null when nothing is. */
+    default String damage() {
+        return null;
+    }
+
+    /** When it was last changed, null when it does not know. */
+    default Instant changedAt() {
+        return null;
+    }
 
     /** Everything it holds. */
     PlaceImporter.Result read();

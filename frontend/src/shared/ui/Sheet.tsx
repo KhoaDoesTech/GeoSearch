@@ -3,6 +3,8 @@ import { Icon } from './Icon'
 
 interface Props {
   title: string
+  /** What to know before pressing one of the buttons, above them. */
+  notice?: ReactNode
   /** Buttons that stay at the lower edge. */
   footer?: ReactNode
   onClose: () => void
@@ -12,7 +14,7 @@ interface Props {
 /**
  * A panel over the page. It is a modal dialog, so nothing can cover it, the focus stays inside and Escape closes it.
  */
-export function Sheet({ title, footer, onClose, children }: Props) {
+export function Sheet({ title, notice, footer, onClose, children }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
 
   // Before the dialog leaves the page, because closing it gives the focus back to what opened it.
@@ -42,6 +44,7 @@ export function Sheet({ title, footer, onClose, children }: Props) {
           </button>
         </header>
         <div className="sheet-body">{children}</div>
+        {notice && <div className="sheet-notice">{notice}</div>}
         {footer && <footer>{footer}</footer>}
       </div>
     </dialog>

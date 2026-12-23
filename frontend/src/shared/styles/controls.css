@@ -107,6 +107,16 @@
   }
 }
 
+/* The spinner lies over the text, which keeps its room. */
+.button[aria-busy='true'] {
+  position: relative;
+  color: transparent;
+}
+
+.button[aria-busy='true'] .spinner {
+  position: absolute;
+}
+
 .button .spinner {
   border-color: rgb(255 255 255 / 40%);
   border-top-color: #fff;
@@ -182,6 +192,7 @@ input.input:read-only {
 
 .field {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   min-width: 0;
 }
@@ -189,6 +200,7 @@ input.input:read-only {
 .field label,
 .field > span {
   font-weight: 500;
+  overflow-wrap: anywhere;
 }
 
 .segmented {

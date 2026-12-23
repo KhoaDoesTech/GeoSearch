@@ -26,6 +26,7 @@ import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 import org.dhatim.fastexcel.Workbook;
+import org.dhatim.fastexcel.VisibilityState;
 import org.dhatim.fastexcel.Worksheet;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -217,7 +218,9 @@ class PlaceImporterTest {
 
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
-            "'Id,Name,Address,Point\na,\"A,,x'   | every quote is closed",
+            "'Id,Name,Address,Point\na,\"A,,x'   | Row 2 has a value whose quote is never closed",
+            "'Id,Name,Lat,Lng\n1,\"A\" B,10,106\n2,\"C\",10,106' | Row 2 has text after a closing quote",
+            "'Id,Name,Lat,Lng\r1,A,10,106\r2,\"B\"C,10,106' | Row 3 has text after a closing quote",
             "'Id,Name,Address,Point'             | There are no rows",
             "'just some text'                    | are required",
             "'Id,Name,Address,Point,Tel,tel'     | more than one column named tel",
@@ -225,6 +228,42 @@ class PlaceImporterTest {
     void explainsWhatIsWrongWithACsvFile(String text, String message) {
         assertThatExceptionOfType(ApiException.class).isThrownBy(() -> csv(text.replace("\\n", "\n")))
                 .withMessageContaining(message);
+    }
+
+    @Test
+    void quotesInsideOfAValueStayInIt() throws IOException {
+        PlaceImporter.Result result = csv("""
+                Id,Name,Lat,Lng
+                1,Ống 5" nhựa,10,106
+                2,"Quán ""Ngon"" Phở",10,106
+                3,"",10,106
+                """);
+
+        assertThat(result.places()).extracting(Place::name).containsExactly("Ống 5\" nhựa", "Quán \"Ngon\" Phở");
+        assertThat(result.skipped()).containsExactly(new PlaceImporter.Skipped(4, "Name is empty"));
+    }
+
+    @Test
+    void readsLineEndsOfOldMacFiles() throws IOException {
+        PlaceImporter small = new PlaceImporter(SampleData.DIRECTORY, new TableReader.Limits(10, 4));
+
+        assertThat(small.read("Id,Name,Lat,Lng\ra,A,10,105\rb,B,10,105\r".getBytes(StandardCharsets.UTF_8)).places())
+                .extracting(Place::id).containsExactly("a", "b");
+    }
+
+    @Test
+    void emptyColumnsAtTheEndDoNotCount() throws IOException {
+        PlaceImporter small = new PlaceImporter(SampleData.DIRECTORY, new TableReader.Limits(10, 6));
+
+        PlaceImporter.Result result = small.read("Id,Name,Point,Address,,\na,A,\"10,105\",197 Trần Phú, Phường 4,\n"
+                .concat("b,B,\"10,105\",,,\n").getBytes(StandardCharsets.UTF_8));
+
+        assertThat(result.places()).extracting(Place::id).containsExactly("b");
+        assertThat(result.skipped()).singleElement().satisfies(
+                row -> assertThat(row.reason()).contains("comma without quotes"));
+        String[] wide = Stream.concat(Stream.of("Id", "Name", "Point"), Stream.generate(() -> "").limit(600))
+                .toArray(String[]::new);
+        assertThat(load(wide, new String[] {"a", "A", "10,105"}).places()).hasSize(1);
     }
 
     @Test
@@ -272,10 +311,24 @@ class PlaceImporterTest {
     }
 
     @Test
-    void saysWhenLatitudeAndLongitudeAreSwapped() {
-        assertThatExceptionOfType(ApiException.class).isThrownBy(() -> csv("Id,Name,Point\na,A,\"105.8,21.0\"\n"))
-                .withMessage("No row can be used. Row 2: Latitude and longitude are swapped: 105.8,21.0 has to be "
-                        + "21.0,105.8");
+    void readsPositionsWithTheLongitudeFirstAndCorrectsThem() throws IOException {
+        for (String point : List.of("\"105.8,21.5\"", "\" 105.8 , 21.5 \"", "\"105,8;21,5\"")) {
+            assertThat(csv("Id,Name,Point\na,A," + point + "\n").places()).as(point).singleElement()
+                    .satisfies(place -> {
+                        assertThat(place.point()).isEqualTo(new GeoPoint(21.5, 105.8));
+                        assertThat(place.payload()).containsEntry("Point", "21.5,105.8");
+                    });
+        }
+        for (String file : List.of("Id,Name,Lat,Lng\na,A,105.80,21.5\n", "Id;Name;Lng;Lat\na;A;21,5;105,80\n",
+                "[{\"Id\":\"a\",\"Name\":\"A\",\"Lat\":105.80,\"Lng\":21.5}]")) {
+            assertThat(csv(file).places()).as(file).singleElement().satisfies(place -> {
+                assertThat(place.point()).isEqualTo(new GeoPoint(21.5, 105.8));
+                assertThat(place.payload().get("Lat")).startsWith("21");
+                assertThat(place.payload().get("Lng")).startsWith("105");
+            });
+        }
+        assertThat(csv("Id,Name,Point\na,A,\"105.8,21.5\"\nb,B,\"95,105\"\n").skipped())
+                .as("no order makes it a position").extracting(PlaceImporter.Skipped::row).containsExactly(3);
     }
 
     @Test
@@ -480,7 +533,37 @@ class PlaceImporterTest {
                 .containsEntry("Opened", "2024-05-01")
                 .containsEntry("Negative", "-1")
                 .containsEntry("Huge", "1000000000000000000000000000000")
-                .containsEntry("Error", "#N/A");
+                .containsEntry("Error", "");
+    }
+
+    @Test
+    void readsErrorsOfFormulasAsEmptyAndDurationsBeyondADay() throws IOException {
+        byte[] file = workbook("<c r=\"D2\" s=\"3\"><v>1.5</v></c>"
+                + "<c r=\"E2\" t=\"str\"><f>VLOOKUP(1,A1,1)</f><v>#N/A</v></c>"
+                + "<c r=\"F2\" t=\"str\"><f>\"#1\"</f><v>#1</v></c>");
+
+        assertThat(SampleData.IMPORTER.read(new ByteArrayInputStream(file)).places().getFirst().payload())
+                .containsEntry("Opens", "36:00")
+                .containsEntry("Opened", "")
+                .containsEntry("Negative", "#1");
+    }
+
+    @Test
+    void readsTheFirstSheetThatIsNotHidden() throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        try (Workbook workbook = new Workbook(out, "test", "1.0")) {
+            Worksheet lists = workbook.newWorksheet("Lists");
+            lists.setVisibilityState(VisibilityState.HIDDEN);
+            lists.value(0, 0, "Loại");
+            Worksheet places = workbook.newWorksheet("Places");
+            String[] cells = {"Id", "Name", "Point", "a", "A", "10,105"};
+            for (int i = 0; i < cells.length; i++) {
+                places.value(i / 3, i % 3, cells[i]);
+            }
+        }
+
+        assertThat(SampleData.IMPORTER.read(new ByteArrayInputStream(out.toByteArray())).places())
+                .extracting(Place::id).containsExactly("a");
     }
 
     @Test
@@ -500,7 +583,7 @@ class PlaceImporterTest {
                 .withMessage("The .xlsx file cannot be read. Open it in Excel and save it again");
     }
 
-    /** A workbook written by hand, for cells that the writer library cannot make. Style 1 is a date, 2 a time. */
+    /** A workbook written by hand, for cells that the writer library cannot make. Style 1 is a date, 2 a time, 3 hours. */
     private static byte[] workbook(String cells) throws IOException {
         return workbook(cells, true);
     }
@@ -530,8 +613,9 @@ class PlaceImporterTest {
                         + "<Relationship Id=\"rId1\" Type=\"" + relations + "/worksheet\" Target=\"worksheets/sheet1.xml\"/>"
                         + "<Relationship Id=\"rId2\" Type=\"" + relations + "/styles\" Target=\"styles.xml\"/>"
                         + "</Relationships>",
-                "xl/styles.xml", "<styleSheet xmlns=\"" + main + "\"><cellXfs count=\"3\"><xf numFmtId=\"0\"/>"
+                "xl/styles.xml", "<styleSheet xmlns=\"" + main + "\"><cellXfs count=\"4\"><xf numFmtId=\"0\"/>"
                         + "<xf numFmtId=\"14\" applyNumberFormat=\"1\"/><xf numFmtId=\"20\" applyNumberFormat=\"1\"/>"
+                        + "<xf numFmtId=\"46\" applyNumberFormat=\"1\"/>"
                         + "</cellXfs></styleSheet>",
                 "xl/worksheets/sheet1.xml", "<worksheet xmlns=\"" + main + "\"><sheetData><row r=\"1\">" + header
                         + "</row><row r=\"2\">" + row + cells + "</row></sheetData></worksheet>");

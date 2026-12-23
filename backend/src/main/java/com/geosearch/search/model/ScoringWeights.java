@@ -21,8 +21,8 @@ public record ScoringWeights(
 
     private static final double PRECISION = 10_000;
     /** Keeps the sum of the weights far from overflowing, which would turn every score into NaN. */
-    private static final double MAX_WEIGHT = 1_000;
-    private static final double MAX_HALF_DISTANCE_KM = 100_000;
+    public static final double MAX_WEIGHT = 1_000;
+    public static final double MAX_HALF_DISTANCE_KM = 100_000;
 
     /** Rejects values that would make a score negative, infinite or NaN. */
     public ScoringWeights {

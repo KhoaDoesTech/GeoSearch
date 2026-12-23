@@ -40,7 +40,8 @@ class ServerOptions {
             boolean web = "http".equalsIgnoreCase(address.getScheme()) || "https".equalsIgnoreCase(address.getScheme());
             if (web && address.getHost() != null && address.getUserInfo() == null && address.getQuery() == null
                     && address.getFragment() == null) {
-                return url.replaceFirst("/+$", "");
+                // The address of the API is as good as that of the server.
+                return url.replaceFirst("(/api/v1)?/*$", "");
             }
         } catch (URISyntaxException e) {
             // Refused below.

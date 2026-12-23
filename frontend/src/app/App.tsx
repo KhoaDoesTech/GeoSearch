@@ -5,7 +5,6 @@ import { Toast } from '../features/dataset/Toast'
 import { useDataset } from '../features/dataset/useDataset'
 import { useFileDrop } from '../features/dataset/useFileDrop'
 import { IntegratePage } from '../features/integrate/IntegratePage'
-import { usesVietmap } from '../features/search/notes'
 import { SearchPage } from '../features/search/SearchPage'
 import { useSearch } from '../features/search/useSearch'
 import { useServerInfo } from '../shared/api/info'
@@ -16,7 +15,8 @@ import { Shell } from './Shell'
 /** The three areas and what they share: the search, the data and the form to change a place. */
 export default function App() {
   const { area, view } = useRoute()
-  const info = useServerInfo()
+  const knownInfo = useServerInfo()
+  const info = knownInfo ?? {}
   const search = useSearch()
   const dataset = useDataset(search.repeat)
   /** The place that is being changed, null for a new one. */
@@ -44,12 +44,13 @@ export default function App() {
   })
 
   return (
-    <Shell area={area} offline={dataset.offline} version={info.version}>
+    <Shell area={area} offline={dataset.offline} version={info.version} onHome={search.reset}>
       {area === 'tim-kiem' && (
         <SearchPage
           search={search}
           dataset={dataset}
-          vietmap={usesVietmap(info.vietmap_enabled, search.shown?.response)}
+          vietmap={info.vietmap_enabled ?? true}
+          ready={dataset.offline || (knownInfo !== null && dataset.status !== null)}
           onEdit={edit}
           detailOpen={view === DETAIL_VIEW}
           onOpenDetail={detail.open}
@@ -74,6 +75,8 @@ function useDetailRoute() {
   const opened = useRef(false)
 
   useEffect(() => {
+    // After a reload nothing is chosen, so there are no details to show.
+    if (location.hash.endsWith(DETAIL_VIEW)) location.replace('#tim-kiem')
     const onChange = () => {
       if (!location.hash.endsWith(DETAIL_VIEW)) opened.current = false
     }

@@ -17,6 +17,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.EnumSet;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -82,6 +83,21 @@ public final class PlaceImporter {
 
         Payload payload(Table.Row row) {
             return new Payload(names, IntStream.of(named).mapToObj(i -> cell(row, i)).toArray(String[]::new));
+        }
+
+        /**
+         * The row with latitude and longitude in the right order, because programs also read them from the payload.
+         *
+         * @param pair whether they are in the columns Lat and Lng instead of Point
+         */
+        Table.Row withPosition(Table.Row row, GeoPoint position, boolean pair) {
+            List<String> cells = new ArrayList<>(row.cells());
+            if (pair) {
+                Collections.swap(cells, positions.get(PlaceColumn.LAT), positions.get(PlaceColumn.LNG));
+            } else {
+                cells.set(positions.get(PlaceColumn.POINT), position.toString());
+            }
+            return new Table.Row(row.number(), row.columns(), cells);
         }
 
         private static String cell(Table.Row row, int column) {
@@ -213,12 +229,15 @@ public final class PlaceImporter {
                 : location(point);
         GeoPoint position = GeoPoint.parse(location).orElse(null);
         if (position == null) {
-            return new Read(null, wrongPosition(location, pair));
+            return new Read(null, pair
+                    ? "Lat must be a number from -90 to 90 and Lng from -180 to 180"
+                    : "Point is not \"lat,lng\" with a latitude from -90 to 90 and a longitude from -180 to 180");
         }
         Address address = directory.read(layout.value(row, PlaceColumn.ADDRESS),
                 adminId(layout.value(row, PlaceColumn.CITY_ID)), adminId(layout.value(row, PlaceColumn.DIST_ID)),
                 adminId(layout.value(row, PlaceColumn.WARD_ID)));
-        return new Read(new Place(id, name, address, position, layout.payload(row)), null);
+        Table.Row corrected = GeoPoint.isSwapped(location) ? layout.withPosition(row, position, pair) : row;
+        return new Read(new Place(id, name, address, position, layout.payload(corrected)), null);
     }
 
     /** "lat,lng" of a point, which spreadsheets with a decimal comma can write as "10,5;106,7". */
@@ -231,17 +250,6 @@ public final class PlaceImporter {
 
     private static String withDot(String number) {
         return DECIMAL_COMMA.matcher(number).matches() ? number.replace(',', '.') : number;
-    }
-
-    private static String wrongPosition(String location, boolean pair) {
-        String[] parts = location.split(",");
-        if (parts.length == 2 && GeoPoint.parse(parts[1] + "," + parts[0]).isPresent()) {
-            return "Latitude and longitude are swapped: " + location + " has to be " + parts[1].strip() + ","
-                    + parts[0].strip();
-        }
-        return pair
-                ? "Lat must be a number from -90 to 90 and Lng from -180 to 180"
-                : "Point is not \"lat,lng\" with a latitude from -90 to 90 and a longitude from -180 to 180";
     }
 
     /** Null, so unknown, when it is not a positive whole number. */

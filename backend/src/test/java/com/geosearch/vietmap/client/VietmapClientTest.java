@@ -44,6 +44,15 @@ class VietmapClientTest {
     }
 
     @Test
+    void showsNameAndAddressWithoutADisplayText() throws Exception {
+        try (VietmapStub stub = VietmapStub.ok("[{\"name\":\"Trần Phú\",\"address\":\"Quận 5\",\"display\":null,"
+                + "\"data_new\":{\"name\":\"Trần Phú\"}},{\"name\":\"A\",\"display\":\"A, B\"}]")) {
+            assertThat(stub.client("key").search("tran phu", null, Map.of()).join().places())
+                    .extracting(place -> place.display()).containsExactly("Trần Phú, Quận 5", "A, B");
+        }
+    }
+
+    @Test
     void omitsFocusWithoutLocation() throws Exception {
         try (VietmapStub stub = VietmapStub.ok("[]")) {
             assertThat(stub.client("test-key").search("cho", null, Map.of()).join()).isEqualTo(NOTHING);

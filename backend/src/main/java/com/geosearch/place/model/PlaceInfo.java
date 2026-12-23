@@ -36,7 +36,7 @@ public record PlaceInfo(
     }
 
     /** Only the name without an address. A text that the other one already has is not repeated. */
-    static String display(String name, String address) {
+    public static String display(String name, String address) {
         List<String> nameWords = TextNormalizer.words(name);
         List<String> addressWords = TextNormalizer.words(address);
         if (Collections.indexOfSubList(nameWords, addressWords) >= 0) {
