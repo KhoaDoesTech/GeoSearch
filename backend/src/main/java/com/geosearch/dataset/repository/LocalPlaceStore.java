@@ -8,7 +8,6 @@ import com.geosearch.place.model.Place;
 import java.io.BufferedOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
-import java.io.UncheckedIOException;
 import java.nio.channels.Channels;
 import java.nio.channels.FileChannel;
 import java.nio.file.AtomicMoveNotSupportedException;
@@ -21,7 +20,7 @@ import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
+import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tools.jackson.core.StreamWriteFeature;
@@ -50,9 +49,16 @@ public class LocalPlaceStore implements PlaceStore {
         this.importer = importer;
     }
 
+    /** The file with the places that a server without a database saved in this directory, if there is one. */
+    public static Optional<Path> savedIn(String directory) {
+        return directory.isBlank()
+                ? Optional.empty()
+                : Optional.of(Path.of(directory, FILE).toAbsolutePath()).filter(Files::exists);
+    }
+
     @Override
     public Kind kind() {
-        return Kind.SERVER;
+        return file == null ? Kind.MEMORY : Kind.SERVER;
     }
 
     @Override
@@ -70,7 +76,7 @@ public class LocalPlaceStore implements PlaceStore {
 
     @Override
     public synchronized PlaceImporter.Result upsert(List<Place> places) {
-        Map<String, List<Place>> added = byId(places);
+        Map<String, List<Place>> added = Place.byId(places);
         Map<String, List<Place>> next = new LinkedHashMap<>(current());
         // Replaced places keep their position, new ones come last.
         next.putAll(added);
@@ -95,7 +101,7 @@ public class LocalPlaceStore implements PlaceStore {
     /** There is nothing to lose that was not uploaded here, so {@code deleteMissing} does not matter. */
     @Override
     public synchronized PlaceImporter.Result replace(List<Place> places, boolean deleteMissing) {
-        Map<String, List<Place>> next = byId(places);
+        Map<String, List<Place>> next = Place.byId(places);
         save(next);
         return result(next);
     }
@@ -114,7 +120,7 @@ public class LocalPlaceStore implements PlaceStore {
             FreeMemory.require(Files.size(file));
             content = Files.readAllBytes(file);
         } catch (IOException e) {
-            throw new UncheckedIOException("Cannot read " + file, e);
+            throw unusable("read", e);
         }
         try {
             PlaceImporter.Result saved = importer.readSaved(content);
@@ -125,7 +131,7 @@ public class LocalPlaceStore implements PlaceStore {
                 keepCopy();
             }
             log.info("Restored {} places from {}", saved.places().size(), file);
-            return byId(saved.places());
+            return Place.byId(saved.places());
         } catch (ApiException e) {
             if (e.code() == ErrorCode.DATA_TOO_LARGE) {
                 // Nothing is wrong with the file, so it must not be replaced by the next change.
@@ -145,8 +151,15 @@ public class LocalPlaceStore implements PlaceStore {
             Files.copy(file, copy, StandardCopyOption.REPLACE_EXISTING);
             log.warn("Copied the saved places to {}", copy);
         } catch (IOException e) {
-            throw new UncheckedIOException("Cannot copy " + file, e);
+            throw unusable("copied", e);
         }
+    }
+
+    /** The server runs without them, and refuses changes, which would overwrite the file. */
+    private ApiException unusable(String what, IOException error) {
+        log.error("{} cannot be {}", file, what, error);
+        return new ApiException(ErrorCode.SOURCE_UNAVAILABLE,
+                "The places saved on the server cannot be " + what + ", see the server log", error);
     }
 
     private void save(Map<String, List<Place>> next) {
@@ -193,10 +206,6 @@ public class LocalPlaceStore implements PlaceStore {
             // On disk before it takes the place of the previous file, so that a power cut cannot leave half of it.
             channel.force(true);
         }
-    }
-
-    private static Map<String, List<Place>> byId(List<Place> places) {
-        return places.stream().collect(Collectors.groupingBy(Place::id, LinkedHashMap::new, Collectors.toList()));
     }
 
     private static PlaceImporter.Result result(Map<String, List<Place>> places) {

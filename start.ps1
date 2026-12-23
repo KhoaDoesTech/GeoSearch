@@ -27,8 +27,10 @@ function Find-Java {
     if (-not $javaHome) { $javaHome = [Environment]::GetEnvironmentVariable('JAVA_HOME', 'Machine') }
     $java = if ($javaHome) { Join-Path $javaHome 'bin\java.exe' } else { 'java' }
     if (-not (Get-Command $java -ErrorAction SilentlyContinue)) { throw 'Java 21 is needed. Install it or set JAVA_HOME.' }
-    $version = [int](((& $java --version)[0] -split '[^0-9]+' | Where-Object { $_ })[0])
-    if ($version -lt 21) { throw "Java 21 or newer is needed, found $version. Set JAVA_HOME." }
+    # Java 8 does not know --version and answers nothing.
+    $first = & $java --version | Select-Object -First 1
+    $version = if ($first -match '\d+') { [int]$Matches[0] } else { 8 }
+    if ($version -lt 21) { throw "Java 21 or newer is needed, $java is Java $version. Install it or set JAVA_HOME." }
     if ($javaHome) { $env:JAVA_HOME = $javaHome }
     return $java
 }
@@ -71,6 +73,7 @@ function Start-Database {
     docker compose -f (Join-Path $PSScriptRoot 'docker-compose.yml') `
         -f (Join-Path $PSScriptRoot 'docker-compose.dev.yml') up -d --wait db
     if ($LASTEXITCODE -ne 0) { throw 'PostgreSQL did not start. Is Docker Desktop running?' }
+    Write-Host 'PostgreSQL keeps running after Ctrl+C. Stop it with: docker compose -p geosearch-dev --profile db down'
     if (-not $env:GEOSEARCH_DATABASE_URL) {
         $env:GEOSEARCH_DATABASE_URL = "postgresql://geosearch:geosearch@localhost:$env:POSTGRES_PORT/geosearch"
     }
@@ -81,6 +84,7 @@ $saved = @{}
 'JAVA_HOME', 'GEOSEARCH_BACKEND_URL', 'GEOSEARCH_DATABASE_URL', 'POSTGRES_PORT' |
     ForEach-Object { $saved[$_] = [Environment]::GetEnvironmentVariable($_) }
 $processes = @()
+$stopped = $false
 try {
     Import-Settings | ForEach-Object { if (-not $saved.ContainsKey($_)) { $saved[$_] = $null } }
     if (-not $BackendPort) { $BackendPort = @($env:BACKEND_PORT, $env:GEOSEARCH_PORT, 8080 -ne $null)[0] }
@@ -131,6 +135,7 @@ try {
         Start-Sleep -Milliseconds 500
     }
     $name = if ($processes[0].HasExited) { 'backend' } else { 'web page' }
+    $stopped = $true
     Write-Host "The $name stopped. See the messages above, the backend also writes backend/logs." -ForegroundColor Red
 } finally {
     $ErrorActionPreference = 'Continue'
@@ -142,3 +147,4 @@ try {
     }
     $saved.GetEnumerator() | ForEach-Object { [Environment]::SetEnvironmentVariable($_.Key, $_.Value) }
 }
+if ($stopped) { exit 1 }

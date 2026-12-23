@@ -28,6 +28,7 @@ import java.sql.Statement;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
@@ -203,7 +204,7 @@ class DatabasePlaceStoreTest {
                 ErrorCode.INVALID_DATA, "Id x is not a number");
         assertThat(store.remove(List.of("x", "1e2000000000", "7.0"))).satisfies(removed -> {
             assertThat(removed.rows()).isEqualTo(1);
-            assertThat(removed.ids()).containsExactly("1E+2000000000", "7");
+            assertThat(removed.ids()).containsExactly("7");
         });
     }
 
@@ -252,6 +253,28 @@ class DatabasePlaceStoreTest {
         assertFails(() -> store(URL, "lenient", 100).upsert(
                         places("{\"Id\":\"AB\",\"Name\":\"Chợ\",\"Point\":\"10,105\"}")),
                 ErrorCode.INVALID_DATA, "Send it as ab");
+        assertThat(store(URL, "lenient", 100).remove(List.of("AB")).ids()).as("as it was read").containsExactly("ab");
+    }
+
+    @Test
+    void idsThatTheColumnCannotHoldAreNotThereToRemove() throws SQLException {
+        String id = "6f0c1a52-9f1e-4c39-8a55-0d6c5a1c2b3d";
+        execute("CREATE TABLE unique_ids (id UUID, name VARCHAR(50), point VARCHAR(50))");
+        execute("INSERT INTO unique_ids VALUES ('" + id + "', 'Chợ', '10,105')");
+        DatabasePlaceStore store = store(URL, "unique_ids", 100);
+
+        assertThat(store.remove(List.of("x")).rows()).isZero();
+        assertThat(store.remove(List.of("x", id.toUpperCase(Locale.ROOT), "y")).ids()).containsExactly(id);
+        assertThat(query("SELECT id FROM unique_ids")).isEmpty();
+    }
+
+    @Test
+    void aPayloadWithTheJsonNullIsEmpty() throws SQLException {
+        execute("CREATE TABLE sparse (id VARCHAR(10), name VARCHAR(50), point VARCHAR(50), payload VARCHAR(50))");
+        execute("INSERT INTO sparse VALUES ('a', 'Chợ', '10,105', 'null')");
+
+        assertThat(store(URL, "sparse", 100).read().places()).singleElement()
+                .satisfies(place -> assertThat(place.payload()).doesNotContainKey("PAYLOAD"));
     }
 
     @Test

@@ -17,7 +17,7 @@ interface Props {
 
 /** What happened to a change of the data, with what the user can do about it: answer a question or give the key. */
 export function ChangeNotice({ notice, onDismiss, brief }: Props) {
-  const { state, message, detail, change, actions, retry } = notice
+  const { state, message, detail, change, advice, actions, retry } = notice
 
   useEffect(() => {
     if (!brief || state !== 'done' || change?.skipped) return
@@ -33,7 +33,7 @@ export function ChangeNotice({ notice, onDismiss, brief }: Props) {
       <div className="message-body">
         <p>{message}</p>
         {detail && <MoreDetail detail={detail} />}
-        {change && change.skipped > 0 && <SkippedRows change={change} />}
+        {change && change.skipped > 0 && <SkippedRows change={change} advice={advice} />}
         {actions && (
           <div className="message-actions">
             {actions.map(({ label, danger, run }) => (
@@ -98,7 +98,8 @@ function KeyForm({ onSend }: { onSend: (key: string) => void }) {
 }
 
 /** Why rows of a file are missing. The server only sends the first of them. */
-function SkippedRows({ change: { skipped, skipped_rows: rows } }: { change: DatasetChange }) {
+function SkippedRows({ change, advice }: { change: DatasetChange; advice?: string }) {
+  const { skipped, skipped_rows: rows } = change
   const unlisted = skipped - rows.length
   return (
     <details className="skipped" open>
@@ -123,7 +124,7 @@ function SkippedRows({ change: { skipped, skipped_rows: rows } }: { change: Data
       </div>
       <p className="hint">
         {unlisted > 0 && `Còn ${formatNumber(unlisted)} dòng nữa. `}
-        Sửa các dòng này trong file rồi nạp lại bằng “Thêm và cập nhật”.
+        {advice}
       </p>
     </details>
   )

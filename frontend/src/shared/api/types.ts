@@ -89,7 +89,7 @@ export interface DatasetStatus {
   /** ISO time of the last change, null while nothing was loaded. */
   updated_at: string | null
   /** Where changes made on this page are kept. */
-  storage: 'server' | 'database'
+  storage: 'server' | 'database' | 'memory'
   /** Whether there is an import folder or a database, which can be read again. */
   has_source: boolean
   /** The files of the import folder that are read in addition. */

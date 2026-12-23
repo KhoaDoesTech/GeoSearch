@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { autocomplete } from '../../shared/api/search'
 import { EXAMPLE_OPTIONS, examplesFrom, SAMPLE_OPTIONS, SAMPLE_TEXTS, type Example } from './examples'
 
-export type CountedExample = Example & { count: number }
+type CountedExample = Example & { count: number }
 
 /** The examples of the data that was asked last, so that coming back to the start page asks nothing. */
 let known: { version: string; examples: CountedExample[] } | null = null

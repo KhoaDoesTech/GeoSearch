@@ -1,16 +1,13 @@
 import { memo, useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
-import type { SearchOptions } from '../../shared/api/search'
+import { MAX_QUERY_LENGTH, type SearchOptions } from '../../shared/api/search'
 import type { Place } from '../../shared/api/types'
 import { formatDistance } from '../../shared/lib/format'
 import { titleOf } from '../../shared/lib/place'
 import { highlighterFor } from '../../shared/lib/text'
-import { Highlight } from '../../shared/ui/Highlight'
 import { Icon } from '../../shared/ui/Icon'
 import { SourceMark } from '../../shared/ui/SourceMark'
+import { PlaceText } from './PlaceText'
 import { useSuggestions } from './useSuggestions'
-
-/** The server rejects longer queries. */
-const MAX_QUERY_LENGTH = 200
 
 interface Props {
   /** The text of the search that is shown. */
@@ -114,22 +111,21 @@ export const SearchBox = memo(function SearchBox({ searched, options, onSubmit, 
           }}
           onKeyDown={onKeyDown}
         />
-        {text && (
-          <button
-            type="button"
-            className="button plain square"
-            aria-label="Xoá câu tìm"
-            // The focus stays in the field, otherwise the blur would close the list before the click.
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => {
-              setText('')
-              close()
-              input.current?.focus()
-            }}
-          >
-            <Icon name="close" />
-          </button>
-        )}
+        <button
+          type="button"
+          // Keeps its room while there is nothing to clear, so that the field stays as wide as it is.
+          className={text ? 'button plain square' : 'button plain square invisible'}
+          aria-label="Xoá câu tìm"
+          // The focus stays in the field, otherwise the blur would close the list before the click.
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => {
+            setText('')
+            close()
+            input.current?.focus()
+          }}
+        >
+          <Icon name="close" />
+        </button>
         <button type="submit" className="button primary">
           Tìm
         </button>
@@ -151,16 +147,7 @@ export const SearchBox = memo(function SearchBox({ searched, options, onSubmit, 
                 aria-selected={index === active}
                 onClick={() => choose(place)}
               >
-                <span className="place-text">
-                  <strong>
-                    <Highlight text={titleOf(place)} whole={place.display} highlighter={highlighter} />
-                  </strong>
-                  {place.name && place.address && (
-                    <span>
-                      <Highlight text={place.address} whole={place.display} highlighter={highlighter} />
-                    </span>
-                  )}
-                </span>
+                <PlaceText place={place} highlighter={highlighter} />
                 {place.distance !== null && <span className="distance">{formatDistance(place.distance)}</span>}
                 <SourceMark source={place.source} />
               </li>

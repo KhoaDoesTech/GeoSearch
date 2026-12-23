@@ -101,7 +101,7 @@ public class DatasetService {
     /** The places saved on the server, loaded before it takes requests. A database is read after the start. */
     @PostConstruct
     void restore() {
-        if (store.kind() != PlaceStore.Kind.SERVER) {
+        if (store.kind() == PlaceStore.Kind.DATABASE) {
             return;
         }
         try {
@@ -144,7 +144,7 @@ public class DatasetService {
         changing.lock();
         String outcome = "error";
         try {
-            ImportFiles.Read files = imports == null ? ImportFiles.Read.NONE : imports.read(engine::known);
+            ImportFiles.Read files = readImports();
             PlaceImporter.Result stored = store.read();
             List<PlaceImporter.Skipped> skipped = new ArrayList<>(files.skipped());
             String source = files.files().isEmpty() ? "" : store.description() + ": ";
@@ -168,6 +168,22 @@ public class DatasetService {
                     .tag("outcome", outcome)
                     .register(metrics));
             changing.unlock();
+        }
+    }
+
+    /** Until the database was read once, files that cannot be used must not keep its places from being searched. */
+    private ImportFiles.Read readImports() {
+        if (imports == null) {
+            return ImportFiles.Read.NONE;
+        }
+        try {
+            return imports.read(engine::known);
+        } catch (ApiException e) {
+            if (store.kind() != PlaceStore.Kind.DATABASE || load.at() != null) {
+                throw e;
+            }
+            return new ImportFiles.Read(Map.of(), List.of(), List.of(new PlaceImporter.Skipped(0, e.getMessage())),
+                    e.getMessage());
         }
     }
 
@@ -212,6 +228,20 @@ public class DatasetService {
         } finally {
             changing.unlock();
         }
+    }
+
+    /**
+     * Removes every place that the API manages, so that only VietMap is searched. Those of the import files stay.
+     *
+     * @param confirmed whether the caller agrees, because it cannot be undone
+     */
+    public DatasetChangeResponse clear(boolean confirmed) throws IOException {
+        if (!confirmed) {
+            throw new ApiException(ErrorCode.DELETIONS_NOT_CONFIRMED,
+                    "This deletes all places of the " + (store.kind() == PlaceStore.Kind.DATABASE ? "database" : "server")
+                            + " and cannot be undone. Send confirm=true to delete them");
+        }
+        return replace(() -> new PlaceImporter.Result(List.of(), List.of()), true);
     }
 
     /**

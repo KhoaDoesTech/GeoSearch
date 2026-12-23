@@ -17,6 +17,8 @@ const LANGUAGES: Choice<Language>[] = [
   { value: 'kotlin', label: 'Kotlin' },
 ]
 
+const IS_WINDOWS = navigator.userAgent.includes('Windows')
+
 /** What an application needs of a result, shown until there is a real one. */
 const RESULT_FIELDS = [
   ['display', 'Tên và địa chỉ, để hiện cho người dùng'],
@@ -43,7 +45,7 @@ export function RequestView({ text, options, response, info }: Props) {
   return (
     <div className="request-view">
       <section className="panel" aria-label="Yêu cầu">
-        <div className="code-with-hint">
+        <div className="code-with-hint request-code">
           <CodeBlock
             title="yêu cầu"
             head={<Segmented legend="Ngôn ngữ" choices={LANGUAGES} value={language} onChoose={setLanguage} />}
@@ -52,14 +54,16 @@ export function RequestView({ text, options, response, info }: Props) {
           />
           <p className="hint">
             {forPhones && isThisMachine(new URL(absoluteUrl('/')).hostname)
-              ? 'Điện thoại không hiểu localhost. Hãy thay bằng địa chỉ của máy chủ trong mạng.'
+              ? 'Trên điện thoại, thay localhost bằng địa chỉ của máy chủ.'
               : 'Các bộ lọc đang chọn ở mục Tìm kiếm có trong yêu cầu này.'}
           </p>
         </div>
         <div className="code-with-hint">
-          <CodeBlock title="Nạp file bằng dòng lệnh" code={importCommandOf(new URL(absoluteUrl('/')))} wrap />
+          <CodeBlock title="Nạp file bằng dòng lệnh" code={importCommandOf(new URL(absoluteUrl('/')), IS_WINDOWS)} wrap />
           <p className="hint">
-            Linux, macOS: <code>./geosearch.sh import</code>. Docker: <code>docker compose exec app geosearch import</code>.
+            Mở terminal ở thư mục GeoSearch, nơi có file <code>geosearch.cmd</code> và <code>geosearch.sh</code>, rồi chạy
+            lệnh này. {IS_WINDOWS ? 'Linux, macOS' : 'Windows'}:{' '}
+            <code>{IS_WINDOWS ? './geosearch.sh' : '.\\geosearch.cmd'} import places.xlsx</code>.
             {info.admin_key_required && ' Lệnh lấy khoá quản trị từ biến môi trường GEOSEARCH_ADMIN_KEY.'}
           </p>
         </div>

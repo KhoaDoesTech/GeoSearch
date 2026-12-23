@@ -1,11 +1,11 @@
 import { memo, useMemo, type KeyboardEvent } from 'react'
 import type { Place } from '../../shared/api/types'
 import { formatDistance, formatNumber } from '../../shared/lib/format'
-import { titleOf } from '../../shared/lib/place'
 import { highlighterFor, type Highlighter } from '../../shared/lib/text'
-import { Highlight } from '../../shared/ui/Highlight'
 import { SourceMark } from '../../shared/ui/SourceMark'
+import { hasPlacesWithoutProvince } from './notes'
 import { isFiltered, LIMITS, NO_FILTERS } from './options'
+import { PlaceText } from './PlaceText'
 import type { Search, Shown } from './useSearch'
 
 interface Props {
@@ -60,9 +60,12 @@ export const ResultList = memo(function ResultList({ shown, selected, vietmap, o
           ))}
         </ol>
       )}
-      {found > results.length && (
-        <div className="list-foot">
-          {nextLimit ? (
+      <div className="list-foot">
+        {hasPlacesWithoutProvince(results, options) && (
+          <p className="hint">Vài nơi không ghi tỉnh, thành trong địa chỉ nên vẫn hiện, nhưng xếp thấp hơn.</p>
+        )}
+        {found > results.length &&
+          (nextLimit ? (
             <button type="button" className="button wide" onClick={() => onChoose({ limit: nextLimit })}>
               Xem thêm, còn {formatNumber(found - results.length)} kết quả
             </button>
@@ -70,9 +73,8 @@ export const ResultList = memo(function ResultList({ shown, selected, vietmap, o
             <p className="hint">
               Đang hiện {formatNumber(results.length)} kết quả đầu. Gõ thêm chữ hoặc chọn tỉnh, thành để thu hẹp.
             </p>
-          )}
-        </div>
-      )}
+          ))}
+      </div>
     </>
   )
 })
@@ -97,18 +99,10 @@ interface RowProps {
 const ResultRow = memo(function ResultRow({ place, highlighter, selected, onSelect }: RowProps) {
   return (
     <button type="button" className={`result card ${place.source}`} aria-current={selected ? 'true' : undefined} onClick={() => onSelect(place)}>
-      <span className="place-text">
-        <strong>
-          <Highlight text={titleOf(place)} whole={place.display} highlighter={highlighter} />
-        </strong>
-        {place.name && place.address && (
-          <span>
-            <Highlight text={place.address} whole={place.display} highlighter={highlighter} />
-          </span>
-        )}
+      <PlaceText place={place} highlighter={highlighter}>
         {place.data_old?.address && <span>Cũ: {place.data_old.address}</span>}
         {place.data_new?.address && <span>Mới: {place.data_new.address}</span>}
-      </span>
+      </PlaceText>
       {place.distance !== null && <span className="distance">{formatDistance(place.distance)}</span>}
       <SourceMark source={place.source} />
     </button>

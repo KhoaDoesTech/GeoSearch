@@ -9,7 +9,7 @@ The program that runs the server also has commands. Every way to run GeoSearch i
 | [`check`](#check) | Check settings, port, data and folders, and say what to repair |
 | [`validate`](#validate) | Show what the server can use of a data file |
 | [`import`](#import) | Add, update or replace places from files |
-| [`delete`](#delete) | Delete places by their ids |
+| [`delete`](#delete) | Delete places by their ids, or all places |
 | [`sync`](#sync) | Read the import folder and the database again |
 | [`status`](#status) | Show what the server holds and how it is set up |
 | [`search`](#search) | Try a search |
@@ -23,11 +23,13 @@ Without a command, the program starts the server.
 
 | Way to run | Call |
 |---|---|
-| Windows download | `geosearch.cmd check` |
-| Linux and macOS download | `./geosearch.sh check` |
+| Windows, download or source code | `.\geosearch.cmd check` |
+| Linux and macOS, download or source code | `./geosearch.sh check` |
 | Docker, the server is running | `docker compose exec app geosearch check` |
 | Docker, the server is stopped | `docker compose run --rm app check` |
 | JAR file | `java -jar geosearch-{{version}}.jar check` |
+
+`geosearch` alone is not a command of your system. Call the script in the main folder of GeoSearch, in PowerShell with `.\` in front. In the source code, run `start.ps1` or `start.sh` once before, because they build the program.
 
 The examples use `./geosearch.sh`. The scripts work from any folder: they take the settings beside the script, and the files that you name from the folder where you are. The JAR file reads `.env` in the current folder.
 
@@ -135,12 +137,13 @@ Places with a new id are added, those with a known id are replaced, and all othe
 
 ```bash
 ./geosearch.sh delete HM-00001 "Store 7/A"
+./geosearch.sh delete --all --yes
 ```
 
-Deletes the places with all their names, also in the database. Unknown ids are ignored. An id that starts with `-` comes after `--`, as in `delete -- -15`.
+Deletes the places with all their names, also in the database. Unknown ids are ignored. An id that starts with `-` comes after `--`, as in `delete -- -15`. `--all` deletes every place, so that only VietMap is searched. It only works together with `--yes`.
 
 > [!WARNING]
-> The command does not ask first, and a deletion cannot be undone.
+> A deletion cannot be undone. With ids, the command does not ask first.
 
 ### sync
 

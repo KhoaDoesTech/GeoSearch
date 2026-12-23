@@ -21,12 +21,10 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
-import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.apache.lucene.index.LeafReader;
 import org.apache.lucene.util.Bits;
@@ -123,7 +121,7 @@ public class PlaceSearchEngine {
     /** Adds places, and replaces the places that have the same id with them. */
     public Change upsert(List<Place> places) {
         synchronized (changing) {
-            List<Place> changed = changed(byId(places));
+            List<Place> changed = changed(Place.byId(places));
             if (changed.isEmpty()) {
                 return new Change(current.size(), 0, 0, 0);
             }
@@ -184,7 +182,7 @@ public class PlaceSearchEngine {
 
     private Difference difference(List<Place> places) {
         Snapshot snapshot = current;
-        Map<String, List<Place>> wanted = byId(places);
+        Map<String, List<Place>> wanted = Place.byId(places);
         List<Place> changed = changed(wanted);
         Set<String> gone = new HashSet<>(snapshot.positions.keySet());
         gone.removeAll(wanted.keySet());
@@ -225,10 +223,6 @@ public class PlaceSearchEngine {
     /** How many parts every search looks into. */
     int segments() {
         return current.segments().size();
-    }
-
-    private static Map<String, List<Place>> byId(List<Place> places) {
-        return places.stream().collect(Collectors.groupingBy(Place::id, LinkedHashMap::new, Collectors.toList()));
     }
 
     /** The rows of the ids that are new or whose rows differ from the ones that are there. */

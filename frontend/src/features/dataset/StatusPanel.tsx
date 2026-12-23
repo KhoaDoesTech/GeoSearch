@@ -1,17 +1,25 @@
 import type { DatasetStatus } from '../../shared/api/types'
 import { formatDateTime, formatNumber } from '../../shared/lib/format'
+import { ConfirmButton } from '../../shared/ui/ConfirmButton'
 import { Icon } from '../../shared/ui/Icon'
 import { Message } from '../../shared/ui/Message'
 import { describeSource } from './messages'
+
+const STORAGE: Record<DatasetStatus['storage'], string> = {
+  database: 'Database của bạn',
+  server: 'Trên máy chủ GeoSearch',
+  memory: 'Chỉ trong bộ nhớ, mất khi máy chủ tắt',
+}
 
 interface Props {
   status: DatasetStatus | null
   changing: boolean
   onSync: () => void
+  onClear: () => void
 }
 
 /** Where the places are kept, what the server reads by itself and how that went. */
-export function StatusPanel({ status, changing, onSync }: Props) {
+export function StatusPanel({ status, changing, onSync, onClear }: Props) {
   if (!status) {
     return (
       <section className="panel status" aria-labelledby="status-title" aria-busy="true">
@@ -26,7 +34,7 @@ export function StatusPanel({ status, changing, onSync }: Props) {
   const rows: [string, string][] = [
     ['Số địa điểm', formatNumber(places)],
     ['Thay đổi lần cuối', formatDateTime(updatedAt) || 'Chưa có'],
-    ['Nơi lưu thay đổi', storage === 'database' ? 'Database của bạn' : 'Trên máy chủ GeoSearch'],
+    ['Nơi lưu thay đổi', STORAGE[storage]],
     ...(files.length > 0 ? [['File trên máy chủ', files.join(', ')] as [string, string]] : []),
     ...(syncedAt ? [['Đọc nguồn lần cuối', formatDateTime(syncedAt)] as [string, string]] : []),
   ]
@@ -70,6 +78,15 @@ export function StatusPanel({ status, changing, onSync }: Props) {
               : 'Dùng sau khi chép file vào thư mục import trên máy chủ.'}
           </p>
         </>
+      )}
+      {places > 0 && (
+        <ConfirmButton
+          label="Xoá hết dữ liệu"
+          question={`Xoá hết địa điểm ${storage === 'database' ? 'trong database' : 'đã nạp'}? Bạn sẽ không lấy lại được.`}
+          confirm="Xoá hết"
+          disabled={changing}
+          onConfirm={onClear}
+        />
       )}
     </section>
   )

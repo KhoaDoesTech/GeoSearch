@@ -74,7 +74,8 @@ public class DatasetController {
     private static final String UPSERT = """
             Adds new places and replaces those with the same `Id`. Rows with the same `Id` are one place with several \
             names. With a database, rows are updated or inserted in one transaction, and columns that are not sent keep \
-            their value; the extra fields kept in a `payload` column are replaced together.
+            their value; the extra fields kept in a `payload` column are replaced together. A place that has or gets \
+            several names is written anew, so send every column of it.
 
             """ + COLUMNS;
     private static final String EXAMPLE = """
@@ -166,8 +167,16 @@ public class DatasetController {
         return rows;
     }
 
+    @Operation(operationId = "findPlace", summary = "Get place of any id",
+            description = "The same for an id with `/`, `\\`, `;` or `%`, which a path cannot hold.")
+    @GetMapping("/places")
+    public List<Map<String, String>> findByParameter(@RequestParam String id) {
+        return find(id);
+    }
+
     @Operation(operationId = "deletePlace", summary = "Delete place", description = "Removes a place with all its "
-            + "names. Places of the import files are removed in their file instead. An id with `/` is removed with `DELETE /dataset/places?id=`.",
+            + "names. Places of the import files are removed in their file instead. An id with `/`, `\\`, `;` or `%` "
+            + "is removed with `DELETE /dataset/places?id=`.",
             security = @SecurityRequirement(name = OpenApiConfig.ADMIN_KEY))
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @DeleteMapping("/places/{id}")
@@ -192,6 +201,20 @@ public class DatasetController {
             throw ApiException.invalidParameter("id", "id must be given 1 to " + MAX_IDS + " times");
         }
         return removed(ids);
+    }
+
+    @Operation(operationId = "deleteAllPlaces", summary = "Delete all", description = "Removes every place that the "
+            + "API manages, in the database or on the server. After that only VietMap is searched. It cannot be undone "
+            + "and has to be confirmed. Places of the import files stay until their file is taken away and the data is "
+            + "reloaded.",
+            security = @SecurityRequirement(name = OpenApiConfig.ADMIN_KEY))
+    @DeleteMapping
+    public DatasetChangeResponse clear(@Parameter(description = "Must be `true`, otherwise the request fails with "
+            + "`DELETIONS_NOT_CONFIRMED`") @RequestParam(defaultValue = "false") boolean confirm)
+            throws IOException {
+        DatasetChangeResponse change = dataset.clear(confirm);
+        log.info("Deleted all places: {} places now, {} removed", change.places(), change.removed());
+        return change;
     }
 
     /** A change with a body of the request. */

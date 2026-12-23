@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 const TIMEOUT_MS = 10_000
 
@@ -6,6 +6,15 @@ const TIMEOUT_MS = 10_000
 export function useGeolocation(onFound: (point: string) => void) {
   const [locating, setLocating] = useState(false)
   const [error, setError] = useState('')
+  /** The request whose answer is waited for, null when none is. */
+  const waiting = useRef<symbol | null>(null)
+
+  /** An answer that comes later is not used, because the user has given a position or left. */
+  const cancel = useCallback(() => {
+    waiting.current = null
+    setLocating(false)
+  }, [])
+  useEffect(() => cancel, [cancel])
 
   function locate() {
     // Browsers only give the position to pages on localhost or HTTPS.
@@ -13,14 +22,18 @@ export function useGeolocation(onFound: (point: string) => void) {
       setError('Trình duyệt chỉ cho lấy vị trí khi trang dùng HTTPS. Bạn vẫn nhập toạ độ được ở bên dưới.')
       return
     }
+    const request = Symbol()
+    waiting.current = request
     setLocating(true)
     setError('')
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
+        if (waiting.current !== request) return
         setLocating(false)
         onFound(`${coords.latitude.toFixed(6)},${coords.longitude.toFixed(6)}`)
       },
       ({ code, PERMISSION_DENIED }) => {
+        if (waiting.current !== request) return
         setLocating(false)
         setError(
           code === PERMISSION_DENIED
@@ -32,5 +45,5 @@ export function useGeolocation(onFound: (point: string) => void) {
     )
   }
 
-  return { locate, locating, error }
+  return { locate, locating, error, cancel }
 }

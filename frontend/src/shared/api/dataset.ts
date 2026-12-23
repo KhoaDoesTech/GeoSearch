@@ -46,9 +46,9 @@ export function sendFile(file: File, mode: DatasetMode, deleteMissing: boolean, 
     : change('/dataset/places', 'POST', key, body)
 }
 
-/** All rows of one place. A place with several names has one row for each. */
+/** All rows of one place, one for each of its names. The id is a parameter, because a path cannot hold every one. */
 export function getRows(id: string) {
-  return fetchJson<Row[]>(`/dataset/places/${encodeURIComponent(id)}`, {}, STATUS_TIMEOUT_MS, Array.isArray)
+  return fetchJson<Row[]>(`/dataset/places?${new URLSearchParams({ id })}`, {}, STATUS_TIMEOUT_MS, Array.isArray)
 }
 
 /** Adds places, or replaces those with the same Id. */
@@ -56,6 +56,9 @@ export const saveRows = (rows: Row[], key: string) => change('/dataset/places', 
 
 export const removePlace = (id: string, key: string) =>
   change(`/dataset/places?${new URLSearchParams({ id })}`, 'DELETE', key)
+
+/** Removes every place that the server keeps. The caller has asked the user before. */
+export const removeAllPlaces = (key: string) => change('/dataset?confirm=true', 'DELETE', key)
 
 /** Makes the server read its import folder and database again. */
 export const syncDataset = (key: string) => change('/dataset/sync', 'POST', key)

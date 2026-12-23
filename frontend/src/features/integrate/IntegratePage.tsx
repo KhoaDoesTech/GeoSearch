@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { MAX_QUERY_LENGTH } from '../../shared/api/search'
 import type { ServerInfo } from '../../shared/api/types'
 import { Message } from '../../shared/ui/Message'
 import { OpenServerNote } from '../dataset/OpenServerNote'
@@ -84,7 +85,7 @@ function TextForm({ search: { text, loading, submit } }: { search: Search }) {
       <input
         id="integrate-text"
         className="input"
-        maxLength={200}
+        maxLength={MAX_QUERY_LENGTH}
         autoComplete="off"
         value={typed}
         onChange={(event) => setTyped(event.target.value)}

@@ -32,12 +32,12 @@ describe('usesVietmap', () => {
 
 describe('vietmapProblem', () => {
   it('explains a known reason and keeps the original', () => {
-    const { message, detail } = vietmapProblem('VietMap rejected the API key of the server.')
+    const { message, detail } = vietmapProblem('VietMap rejected the API key of the server.', true)
     expect(message).toMatch(/^VietMap không nhận khoá/)
     expect(detail).toBe('VietMap rejected the API key of the server.')
   })
 
-  it('has a message for a new reason', () => expect(vietmapProblem('?').message).toMatch(/^VietMap chưa trả lời được\./))
+  it('has a message for a new reason', () => expect(vietmapProblem('?', false).message).toBe('VietMap chưa trả lời được.'))
 })
 
 describe('datasetNote', () => {

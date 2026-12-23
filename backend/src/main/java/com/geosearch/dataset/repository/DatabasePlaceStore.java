@@ -13,6 +13,7 @@ import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Savepoint;
 import java.sql.Statement;
 import java.time.Duration;
 import java.time.temporal.TemporalAccessor;
@@ -47,6 +48,8 @@ public class DatabasePlaceStore implements PlaceStore {
     private static final Logger log = LoggerFactory.getLogger(DatabasePlaceStore.class);
     /** Rows fetched at once, and ids of one IN list or one batch. */
     private static final int CHUNK = 1_000;
+    /** Of PostgreSQL: a database that is only read, such as a replica, and a view that takes no changes. */
+    private static final Set<String> READ_ONLY_STATES = Set.of("25006", "55000", "42809", "0A000");
     /** A name, or a quoted name, with an optional schema. */
     private static final Pattern TABLE_NAME = Pattern.compile(
             "(?:[\\p{L}_][\\p{L}\\p{N}_$]*|\"[^\"]+\")(?:\\.(?:[\\p{L}_][\\p{L}\\p{N}_$]*|\"[^\"]+\"))?");
@@ -109,8 +112,12 @@ public class DatabasePlaceStore implements PlaceStore {
     public Removed remove(Collection<String> ids) {
         return connect(true, connection -> {
             PlaceTable columns = describe(connection);
-            Set<String> stored = ids.stream().map(columns::storedId).flatMap(Optional::stream)
+            Set<String> wanted = ids.stream().map(columns::storedId).flatMap(Optional::stream)
                     .collect(Collectors.toCollection(LinkedHashSet::new));
+            Set<String> stored = new LinkedHashSet<>();
+            for (List<String> chunk : chunks(wanted)) {
+                stored.addAll(storedIds(connection, columns, chunk));
+            }
             int rows = delete(connection, columns, stored);
             connection.commit();
             return new Removed(rows, stored);
@@ -129,8 +136,12 @@ public class DatabasePlaceStore implements PlaceStore {
                         + " places of the table " + table + " are not in this data and would be deleted. Send "
                         + "delete_missing=true to delete them, or add to the places instead");
             }
-            delete(connection, columns, missing);
-            write(connection, columns, rows);
+            if (rows.isEmpty()) {
+                deleteAll(connection);
+            } else {
+                delete(connection, columns, missing);
+                write(connection, columns, rows);
+            }
             PlaceImporter.Result stored = places(readAll(connection));
             connection.commit();
             return stored;
@@ -258,6 +269,36 @@ public class DatabasePlaceStore implements PlaceStore {
         return counts;
     }
 
+    /** Which of the ids the table has, as it writes them: it can take "AB" for "ab", or a UUID in capitals. */
+    private Set<String> storedIds(Connection connection, PlaceTable columns, List<String> ids) throws SQLException {
+        String id = columns.quoted(columns.id());
+        Savepoint before = connection.setSavepoint();
+        try (PreparedStatement statement = statement(connection.prepareStatement(
+                "SELECT DISTINCT " + id + " FROM " + table + " WHERE " + id + " IN " + marks(ids)))) {
+            bind(statement, ids);
+            Set<String> stored = new LinkedHashSet<>();
+            try (ResultSet results = statement.executeQuery()) {
+                while (results.next()) {
+                    stored.add(columns.requireStoredId(results.getString(1)));
+                }
+            }
+            return stored;
+        } catch (SQLException e) {
+            if (!isRefusedValue(e.getSQLState())) {
+                throw e;
+            }
+            connection.rollback(before);
+        }
+        // An id that the column cannot hold, such as a word among UUIDs, is not there. The others can be.
+        Set<String> stored = new LinkedHashSet<>();
+        if (ids.size() > 1) {
+            int middle = ids.size() / 2;
+            stored.addAll(storedIds(connection, columns, ids.subList(0, middle)));
+            stored.addAll(storedIds(connection, columns, ids.subList(middle, ids.size())));
+        }
+        return stored;
+    }
+
     private Set<String> ids(Connection connection, PlaceTable columns) throws SQLException {
         Set<String> ids = new LinkedHashSet<>();
         try (Statement statement = statement(connection.createStatement())) {
@@ -273,6 +314,13 @@ public class DatabasePlaceStore implements PlaceStore {
             }
         }
         return ids;
+    }
+
+    /** Also the rows without an id, which cannot be used. */
+    private void deleteAll(Connection connection) throws SQLException {
+        try (Statement statement = statement(connection.createStatement())) {
+            statement.executeUpdate("DELETE FROM " + table);
+        }
     }
 
     private int delete(Connection connection, PlaceTable columns, Collection<String> ids) throws SQLException {
@@ -404,8 +452,12 @@ public class DatabasePlaceStore implements PlaceStore {
             return new ApiException(ErrorCode.DATASET_READ_ONLY,
                     "The database user may not " + (write ? "change" : "read") + " the table " + table);
         }
-        // Data that the table refuses: a value of the wrong type, a constraint or a duplicate key.
-        if (write && (state.startsWith("22") || state.startsWith("23"))) {
+        if (write && READ_ONLY_STATES.contains(state)) {
+            return new ApiException(ErrorCode.DATASET_READ_ONLY,
+                    "The table " + table + " cannot be changed: " + message);
+        }
+        // Also a constraint or a duplicate key.
+        if (write && (isRefusedValue(state) || state.startsWith("23"))) {
             return new ApiException(ErrorCode.INVALID_DATA, "The database did not take the data: " + message);
         }
         String reason = switch (state.length() < 2 ? "" : state.substring(0, 2).toUpperCase(Locale.ROOT)) {
@@ -418,6 +470,11 @@ public class DatabasePlaceStore implements PlaceStore {
         };
         return new ApiException(ErrorCode.SOURCE_UNAVAILABLE, reason + " (SQLState " + state
                 + "), see the server log");
+    }
+
+    /** Whether a value does not fit the type of its column. */
+    private static boolean isRefusedValue(String state) {
+        return state != null && state.startsWith("22");
     }
 
     private Properties connectionProperties() {

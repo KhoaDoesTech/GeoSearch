@@ -43,7 +43,11 @@ export function useRanking(text: string, options: SearchOptions, tried: TriedWei
         const response = await searchRanked(text, options, JSON.parse(weights), controller.signal)
         setError(null)
         setRanking({ search, response })
-        if (weights === '{}') setUsual({ search, response })
+        if (weights === '{}') return setUsual({ search, response })
+        // After the first answer, when the server has that of VietMap already.
+        if (usual?.search !== search) {
+          setUsual({ search, response: await searchRanked(text, options, {}, controller.signal) })
+        }
       } catch (cause) {
         if (!controller.signal.aborted) setError(problemOf(cause))
       }
@@ -52,7 +56,7 @@ export function useRanking(text: string, options: SearchOptions, tried: TriedWei
       clearTimeout(timer)
       controller.abort()
     }
-    // The options are part of the search.
+    // The options are part of the search, and the usual order is only needed once for it.
   }, [search, weights])
 
   const usualPlaces = useMemo(

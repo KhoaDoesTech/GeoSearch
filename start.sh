@@ -47,11 +47,16 @@ node -e 'const [major, minor] = process.versions.node.split(".").map(Number); pr
 "$java" --version >/dev/null 2>&1 || fail "Java 21 is needed. Install it or set JAVA_HOME."
 version="$("$java" --version | head -n 1 | grep -oE '[0-9]+' | head -n 1)"
 [ "$version" -ge 21 ] || fail "Java 21 or newer is needed, found $version. Set JAVA_HOME."
+for port in "$backend_port" "$frontend_port"; do
+    node -e 'require("net").connect(process.argv[1], "localhost").on("connect", () => process.exit(1)).on("error", () => {})' "$port" \
+        || fail "Port $port is in use. Stop the program that uses it, or set BACKEND_PORT or FRONTEND_PORT."
+done
 
 if [ "${1:-}" = "--database" ]; then
     command -v docker >/dev/null || fail "--database needs Docker."
     export POSTGRES_PORT="${POSTGRES_PORT:-5432}"
     docker compose -f "$root/docker-compose.yml" -f "$root/docker-compose.dev.yml" up -d --wait db
+    echo "PostgreSQL keeps running after Ctrl+C. Stop it with: docker compose -p geosearch-dev --profile db down"
     export GEOSEARCH_DATABASE_URL="${GEOSEARCH_DATABASE_URL:-postgresql://geosearch:geosearch@localhost:$POSTGRES_PORT/geosearch}"
 fi
 

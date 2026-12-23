@@ -6,13 +6,13 @@ import java.util.Collection;
 import java.util.List;
 
 /**
- * Where the places that are managed through the API are kept: a database table, or a file of the server. Changes are
- * made one at a time.
+ * Where the places that are managed through the API are kept. Changes are made one at a time.
  */
 public interface PlaceStore {
 
+    /** A database table, a file of the server, or nothing that survives a restart. */
     enum Kind {
-        DATABASE, SERVER
+        DATABASE, SERVER, MEMORY
     }
 
     /**

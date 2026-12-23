@@ -11,11 +11,12 @@ All paths start with the address of your server and `/api/v1`, for example <http
 | `GET /search/weights` | The weights of the server | No |
 | `GET /info` | Version and setup of the server | No |
 | `GET /dataset` | Status of your places | No |
-| `GET /dataset/places/{id}` | One of your places | No |
+| `GET /dataset/places/{id}`, `GET /dataset/places?id=` | One of your places | No |
 | `POST /dataset/places` | Add or update places | Yes |
 | `PUT /dataset` | Replace all places | Yes |
 | `DELETE /dataset/places/{id}` | Delete one place | Yes |
 | `DELETE /dataset/places?id=…` | Delete several places | Yes |
+| `DELETE /dataset?confirm=true` | Delete all places | Yes |
 | `POST /dataset/sync` | Read import folder and database again | Yes |
 
 A running server describes itself. The administrator can switch both addresses off:
@@ -200,6 +201,8 @@ The answer also has the `weights` that were used, and each place has:
 
 A place of the import folder cannot be deleted here. The request is refused with 409 and `DATASET_READ_ONLY`, and nothing is deleted.
 
+`DELETE /dataset?confirm=true` deletes all places, with a database all rows of the table. After that only VietMap is searched. Without `confirm=true` it is refused with 409 and `DELETIONS_NOT_CONFIRMED`. Places of the import folder stay and are counted in `places` of the answer.
+
 ### Read the sources again
 
 `POST /dataset/sync` applies what was changed in the import folder or the database outside GeoSearch. It has no body. A file that cannot be read keeps its last content and is reported as row 0. With several servers, call it on each one.
@@ -223,7 +226,7 @@ All changes except the deletion of one place return this answer when the new dat
 
 ### Read places
 
-`GET /dataset/places/{id}` returns the rows of one place as a list, one for each name, with your columns.
+`GET /dataset/places/{id}` returns the rows of one place as a list, one for each name, with your columns. For an id with `/`, `\`, `;` or `%`, use `GET /dataset/places?id=`.
 
 `GET /dataset` returns the status:
 
@@ -232,7 +235,7 @@ All changes except the deletion of one place return this answer when the new dat
 | Field | Meaning |
 |---|---|
 | `places`, `updated_at` | As in the answer to a change |
-| `storage` | Where changes are kept: `server` or `database` |
+| `storage` | Where changes are kept: a file on the `server`, the `database`, or only in `memory` until the server stops |
 | `has_source` | There is an import folder or a database, so that `sync` can be used |
 | `files` | Files that were read from the import folder |
 | `synced_at`, `sync_error` | When the sources were last read, and why it failed. Each can be `null` |
@@ -270,7 +273,7 @@ All changes except the deletion of one place return this answer when the new dat
 | `METHOD_NOT_ALLOWED` | 405 | The header `Allow` lists the right methods |
 | `NOT_ACCEPTABLE` | 406 | The header `Accept` does not allow JSON |
 | `DATASET_READ_ONLY` | 409 | The place comes from the import folder, or the database user may not write |
-| `DELETIONS_NOT_CONFIRMED` | 409 | `PUT` would delete rows of the database. Add `delete_missing=true` if that is wanted |
+| `DELETIONS_NOT_CONFIRMED` | 409 | The request would delete places. Add `delete_missing=true` to `PUT`, or `confirm=true` to `DELETE /dataset`, if that is wanted |
 | `NO_DATA_SOURCE` | 409 | `sync` without an import folder and a database |
 | `PAYLOAD_TOO_LARGE` | 413 | Split the data, or raise the largest upload |
 | `UNSUPPORTED_MEDIA_TYPE` | 415 | The body is neither JSON nor a file in a form |

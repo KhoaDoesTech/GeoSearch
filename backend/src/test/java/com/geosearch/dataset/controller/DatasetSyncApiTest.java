@@ -51,7 +51,7 @@ class DatasetSyncApiTest {
                 .andExpect(jsonPath("$.places").value(2));
 
         mvc.perform(get("/api/v1/dataset")).andExpect(jsonPath("$.files[0]").value("places.csv"))
-                .andExpect(jsonPath("$.storage").value("server"))
+                .andExpect(jsonPath("$.storage").value("memory"))
                 .andExpect(jsonPath("$.has_source").value(true))
                 .andExpect(jsonPath("$.synced_at").isNotEmpty())
                 .andExpect(jsonPath("$.sync_error").isEmpty());

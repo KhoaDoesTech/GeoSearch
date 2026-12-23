@@ -33,8 +33,9 @@ it('writes the search for iPhone and Android with every character of the text', 
 })
 
 it('names the server in the command only when it is another machine', () => {
-  expect(importCommandOf(new URL('http://localhost:8080/'))).toBe('geosearch import places.xlsx')
-  expect(importCommandOf(new URL('https://geo.example.com/'))).toBe(
-    'geosearch import places.xlsx --url https://geo.example.com',
+  expect(importCommandOf(new URL('http://localhost:8080/'), true)).toBe('.\\geosearch.cmd import places.xlsx')
+  expect(importCommandOf(new URL('https://geo.example.com/'), false)).toBe(
+    './geosearch.sh import places.xlsx --url https://geo.example.com',
   )
+  expect(importCommandOf(new URL('https://example.com/geo/'), false)).toMatch(/ --url https:\/\/example\.com\/geo$/)
 })

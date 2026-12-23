@@ -69,7 +69,7 @@ HM-00001,Nhà Thuốc Hoa Mai,"197 Trần Phú, Phường 4, Quận 5, TP.HCM","
 
 ### Samples
 
-They are in the folder `import/samples` of a download and in [backend/import/samples]({{repository}}/tree/main/backend/import/samples) of the source code. All places in them are made up. The server does not load them by itself: choose one on the page, or run `geosearch import import/samples/places-basic.xlsx`.
+They are in the folder `import/samples` of a download and in [backend/import/samples]({{repository}}/tree/main/backend/import/samples) of the source code. All places in them are made up. The server does not load them by itself: choose one on the page, or run [`import`](command-line-reference.md#import).
 
 | File | Use it to |
 |---|---|
@@ -109,9 +109,21 @@ The ways can be combined. When an `Id` is in several sources, PostgreSQL or the 
 - Changes in the import folder or directly in the database are not noticed by themselves. Use **Đọc lại dữ liệu** on the page or the command `sync` after them.
 - Searches continue while data is loaded. An upload that fails changes nothing.
 
+### Delete all, or use VietMap only
+
+Without places of your own, GeoSearch searches VietMap only. Three ways lead there:
+
+| To | Do this |
+|---|---|
+| Delete all places | **Xoá hết dữ liệu** on the page, `delete --all --yes`, or [`DELETE /dataset?confirm=true`](api-reference.md#delete-places). It cannot be undone |
+| Disconnect the database and keep its table | Remove `GEOSEARCH_DATABASE_URL` and restart |
+| Leave your places out of one search | `sources=vietmap` in the request, or the source **VietMap** on the page |
+
+Files of the import folder stay in all cases. Take them out of the folder and use `sync`.
+
 ## Database table
 
-GeoSearch reads the table `places` of a PostgreSQL database and writes changes to it. [Your own PostgreSQL](deployment-guide.md#your-own-postgresql) describes the connection.
+GeoSearch reads the table `places` of a PostgreSQL database into memory and writes changes to it. The table is then the only place where they are kept: no file is written. [Your own PostgreSQL](deployment-guide.md#your-own-postgresql) describes the connection.
 
 ```sql title="docker/db/schema.sql in the source code"
 CREATE TABLE places (
@@ -126,7 +138,8 @@ CREATE TABLE places (
 
 - **Your own table** or a view works too when it is named `places` and has the [columns](#columns) for id, name and position. All its columns are returned in the results.
 - **`payload`** keeps uploaded columns that the table does not have. Without it, such an upload is refused.
-- **Several names for one place** need a table without a primary key on `id`.
+- **Several names for one place** need a table without a primary key on `id`. When such a place is changed, all its rows are written anew, so send every column.
+- **Ids** must not start or end with a space.
 - **A user that may only read** is enough for searching. Changes are then refused.
 
 ## When data is refused
