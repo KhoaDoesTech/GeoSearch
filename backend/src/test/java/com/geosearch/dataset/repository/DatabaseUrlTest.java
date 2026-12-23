@@ -52,6 +52,7 @@ class DatabaseUrlTest {
         assertThat(DatabaseUrl.parse("jdbc:postgresql://db/shop?user=u&password=secret&ssl=true").redacted())
                 .doesNotContain("secret").contains("ssl=true");
         assertThat(DatabaseUrl.parse("jdbc:mysql://u:secret@db/shop").redacted()).doesNotContain("secret");
+        assertThat(DatabaseUrl.parse("jdbc:mysql://u:sec/r@et@db/shop").redacted()).isEqualTo("jdbc:mysql://***@db/shop");
         assertThat(DatabaseUrl.parse("postgresql://u:secret@db/shop").toString()).doesNotContain("secret");
         assertThat(DatabaseUrl.parse("jdbc:oracle:thin:scott/secret@//db:1521/ORCL").redacted())
                 .isEqualTo("jdbc:oracle:thin:***@//db:1521/ORCL");

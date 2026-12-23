@@ -57,19 +57,13 @@ export default function App() {
         />
       )}
       {area === 'du-lieu' && (
-        <DatasetPage
-          dataset={dataset}
-          info={info}
-          dragging={dragging}
-          onAdd={() => edit(null)}
-          noticeHidden={editing !== undefined}
-        />
+        <DatasetPage dataset={dataset} info={info} dragging={dragging} onAdd={() => edit(null)} />
       )}
       {area === 'tich-hop' && <IntegratePage search={search} info={info} view={view} />}
       {editing !== undefined && <PlaceEditor place={editing} dataset={dataset} onClose={closeEditor} />}
       {/* While the editor is open it shows the notice itself, because nothing behind a dialog can be used. */}
-      {notice && area !== 'du-lieu' && editing === undefined && (
-        <Toast key={notice.id} notice={notice} onDismiss={dataset.dismiss} />
+      {notice && editing === undefined && (
+        <Toast key={notice.id} notice={notice} onDismiss={dataset.dismiss} brief={area !== 'du-lieu'} />
       )}
     </Shell>
   )

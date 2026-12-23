@@ -85,7 +85,7 @@ class DatasetControllerTest {
     void startsWithoutPlaces() throws Exception {
         mvc.perform(get("/api/v1/dataset")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.places").value(0))
-                .andExpect(jsonPath("$.storage").value("server"))
+                .andExpect(jsonPath("$.storage").value("memory"))
                 .andExpect(jsonPath("$.has_source").value(false))
                 .andExpect(jsonPath("$.files").isEmpty())
                 .andExpect(jsonPath("$.synced_at").isEmpty());
@@ -222,6 +222,37 @@ class DatasetControllerTest {
                 .andExpect(jsonPath("$.updated_at").isString())
                 .andExpect(jsonPath("$.max_file_size").value(20 * 1024 * 1024));
         search("cho moi").andExpect(jsonPath("$.results", hasSize(0)));
+    }
+
+    @Test
+    void deletesAllPlacesOnlyWhenConfirmed() throws Exception {
+        json(put("/api/v1/dataset"), "[{\"Id\": \"a\", \"Name\": \"Chợ Mới\", \"Point\": \"10.5,105.5\"}]")
+                .andExpect(status().isOk());
+
+        mvc.perform(delete("/api/v1/dataset")).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("DELETIONS_NOT_CONFIRMED"));
+        mvc.perform(delete("/api/v1/dataset").param("confirm", "true").header("X-API-Key", "wrong"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/dataset")).andExpect(jsonPath("$.places").value(1));
+
+        mvc.perform(delete("/api/v1/dataset").param("confirm", "true")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.removed").value(1))
+                .andExpect(jsonPath("$.places").value(0));
+        search("cho moi").andExpect(jsonPath("$.results", hasSize(0)))
+                .andExpect(jsonPath("$.dataset_error").isEmpty());
+    }
+
+    @Test
+    void anIdThatAPathCannotHoldIsFoundAsAParameter() throws Exception {
+        String id = "a/b;c%d\\e";
+        json(post("/api/v1/dataset/places"), "[{\"Id\": \"a/b;c%d\\\\e\", \"Name\": \"Chợ\", \"Point\": \"10,105\"}]")
+                .andExpect(status().isOk());
+
+        mvc.perform(get("/api/v1/dataset/places").param("id", id)).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].Id").value(id));
+        mvc.perform(delete("/api/v1/dataset/places").param("id", id)).andExpect(jsonPath("$.removed").value(1));
+        mvc.perform(get("/api/v1/dataset/places").param("id", id)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/dataset/places")).andExpect(status().isBadRequest());
     }
 
     @Test

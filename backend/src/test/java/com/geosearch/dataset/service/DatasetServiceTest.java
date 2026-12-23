@@ -121,6 +121,20 @@ class DatasetServiceTest {
     }
 
     @Test
+    void afterDeletingAllNothingComesBackWithARestart() throws Exception {
+        DatasetService dataset = start();
+        dataset.upsertJson(json("[" + place("a", "Chợ") + "," + place("b", "Chợ") + "]"));
+
+        assertThat(dataset.clear(true).removed()).isEqualTo(2);
+        assertThat(folder.resolve("places.json")).doesNotExist();
+        assertThat(dataset.clear(true).removed()).as("again").isZero();
+
+        restart();
+        start();
+        assertThat(engine.size()).isZero();
+    }
+
+    @Test
     void aSavedFileThatCannotBeUsedIsKeptAside() throws Exception {
         Files.writeString(folder.resolve("places.json"), "[{\"Id\":");
 
@@ -130,6 +144,18 @@ class DatasetServiceTest {
         start().upsertJson(json("[" + place("a", "Chợ") + "]"));
         assertThat(copiesKeptAside()).as("one copy, although it was read twice").singleElement()
                 .satisfies(copy -> assertThat(copy).hasContent("[{\"Id\":"));
+    }
+
+    @Test
+    void aSavedFileThatCannotBeReadIsReportedAndNeverOverwritten() throws Exception {
+        // A folder of this name cannot be read as a file.
+        Files.createDirectory(folder.resolve("places.json"));
+
+        DatasetService dataset = start();
+
+        assertThat(dataset.status().syncError()).contains("cannot be read");
+        assertFails(() -> dataset.upsertJson(json("[" + place("a", "Chợ") + "]")), ErrorCode.SOURCE_UNAVAILABLE);
+        assertThat(folder.resolve("places.json")).isDirectory();
     }
 
     private List<Path> copiesKeptAside() throws Exception {

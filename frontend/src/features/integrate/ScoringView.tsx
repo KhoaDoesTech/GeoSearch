@@ -104,21 +104,30 @@ function WeightPanel({ tried, onTry }: Pick<Props, 'tried' | 'onTry'>) {
               // An empty field means the value of the server.
               onBlur={() => typed.trim() === '' && change(standard)}
             />
-            {/* The message takes the place of the explanation, so that nothing below it moves. */}
-            <p id={`${fieldId}-help`} className={problem ? 'field-error' : 'hint'} role={problem ? 'alert' : undefined}>
-              {problem || help}
-            </p>
+            {/* The message stands over the room of the explanation, so that nothing below it moves. */}
+            <div id={`${fieldId}-help`} className="weight-help">
+              <p className="hint">{help}</p>
+              {problem && (
+                <p className="field-error" role="alert">
+                  {problem}
+                </p>
+              )}
+            </div>
           </div>
         )
       })}
-      {settings ? (
-        <>
-          <p className="hint">Chỉ đang thử trên trang này. Để dùng thật, thêm vào file .env của máy chủ rồi khởi động lại:</p>
-          <CodeBlock title="Cấu hình" code={settings} />
-        </>
-      ) : (
-        <p className="hint">Kéo thử một thanh: chỉ trang này đổi, ứng dụng đang chạy không bị ảnh hưởng.</p>
-      )}
+      <p className="hint">Kéo thử một thanh: chỉ trang này đổi, ứng dụng đang chạy không bị ảnh hưởng.</p>
+      <details className="more-detail">
+        <summary>Dùng các trọng số này cho máy chủ</summary>
+        {settings ? (
+          <>
+            <p>Thêm vào file .env của máy chủ rồi khởi động lại:</p>
+            <CodeBlock title="Cấu hình" code={settings} />
+          </>
+        ) : (
+          <p>Bạn chưa đổi trọng số nào.</p>
+        )}
+      </details>
     </section>
   )
 }

@@ -71,7 +71,7 @@ The Docker image is `{{image}}`. The tags `{{version}}` and `latest` include the
 
 The server has no places yet. Load the sample `import/samples/places-basic.xlsx` on the page, or in a second terminal:
 
-```bash title="Windows: geosearch.cmd instead of ./geosearch.sh"
+```bash title="Windows: .\geosearch.cmd instead of ./geosearch.sh"
 ./geosearch.sh import import/samples/places-basic.xlsx
 ```
 
@@ -158,7 +158,18 @@ The chapter [Your data](data-guide.md) describes the columns and the formats.
    GEOSEARCH_DATABASE_URL=postgresql://geosearch:password@db.example.com:5432/shop
    ```
 
-From a container, a database on the same machine has the host name `host.docker.internal`. When the database fails later, searches continue with the places in memory.
+From a container, a database on the same machine has the host name `host.docker.internal`.
+
+<!-- cols: 38 62 -->
+
+| Case | What happens |
+|---|---|
+| Places were added before there was a database | `data/places.json` is no longer read, and the log says so. Import it once: `import data/places.json`. Then delete it |
+| The database is not up yet when GeoSearch starts | It tries again until the database answers. Until then readiness is `OUT_OF_SERVICE` and only VietMap is searched |
+| The database fails later | Searches continue with the places in memory. Changes are refused with 502 and nothing is saved elsewhere |
+| Rows are changed directly in the database | They are searched after `sync` |
+| The user may only read | Searches work, changes are refused with 409 |
+| Rows without id, name or position | They are skipped and listed by `check`. The others are searched |
 
 The source code includes a PostgreSQL for Docker with the table already created. It is only reachable from GeoSearch:
 

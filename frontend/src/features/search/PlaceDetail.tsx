@@ -1,8 +1,9 @@
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import type { DisplayType } from '../../shared/api/search'
 import type { Place } from '../../shared/api/types'
 import { formatDistance } from '../../shared/lib/format'
 import { otherColumns, titleOf } from '../../shared/lib/place'
+import { ConfirmButton } from '../../shared/ui/ConfirmButton'
 import { CopyButton } from '../../shared/ui/CopyButton'
 import { Icon } from '../../shared/ui/Icon'
 import { SourceMark } from '../../shared/ui/SourceMark'
@@ -35,7 +36,21 @@ export function PlaceDetail({ place, displayType, onDisplayType, changing, onEdi
             {distance !== null && <span>Cách vị trí đã chọn {formatDistance(distance)}</span>}
           </p>
         </div>
-        {place.id !== null && <Actions disabled={changing} onEdit={onEdit} onRemove={onRemove} />}
+        {place.id !== null && (
+          <div className="detail-actions">
+            <button type="button" className="button" aria-disabled={changing} onClick={() => !changing && onEdit()}>
+              <Icon name="edit" />
+              Sửa
+            </button>
+            <ConfirmButton
+              label="Xoá"
+              question="Xoá hẳn địa điểm này? Bạn sẽ không lấy lại được."
+              confirm="Xoá địa điểm"
+              disabled={changing}
+              onConfirm={onRemove}
+            />
+          </div>
+        )}
       </header>
 
       <dl className="facts">
@@ -104,51 +119,6 @@ function Fact({ label, copy, what, children }: FactProps) {
           <CopyButton text={copy} what={what} />
         </dd>
       )}
-    </div>
-  )
-}
-
-/** Changing a place of the user's own data. Removing asks once more, in the same place. */
-function Actions({ disabled, onEdit, onRemove }: { disabled: boolean; onEdit: () => void; onRemove: () => void }) {
-  const [question, setQuestion] = useState<'unasked' | 'open' | 'answered'>('unasked')
-  if (question === 'open') {
-    return (
-      <div className="detail-actions question">
-        <p>Xoá hẳn địa điểm này? Bạn sẽ không lấy lại được.</p>
-        <button
-          type="button"
-          className="button danger"
-          onClick={() => {
-            setQuestion('answered')
-            onRemove()
-          }}
-        >
-          Xoá địa điểm
-        </button>
-        <button type="button" className="button" autoFocus onClick={() => setQuestion('answered')}>
-          Giữ lại
-        </button>
-      </div>
-    )
-  }
-  return (
-    <div className="detail-actions">
-      <button type="button" className="button" aria-disabled={disabled} onClick={() => !disabled && onEdit()}>
-        <Icon name="edit" />
-        Sửa
-      </button>
-      <button
-        type="button"
-        className="button"
-        // Takes the focus back from the question.
-        autoFocus={question === 'answered'}
-        // Not disabled, which would lose the focus.
-        aria-disabled={disabled}
-        onClick={() => !disabled && setQuestion('open')}
-      >
-        <Icon name="trash" />
-        Xoá
-      </button>
     </div>
   )
 }

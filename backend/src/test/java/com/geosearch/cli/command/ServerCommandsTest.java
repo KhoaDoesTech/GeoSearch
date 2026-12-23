@@ -118,6 +118,20 @@ class ServerCommandsTest {
     }
 
     @Test
+    void deletesAllPlacesOnlyWithAYes() {
+        Output asked = geosearch.run("delete", url, "--all");
+        assertThat(asked.err()).contains("all places of the server (rows that are searched now: 2)", "Add --yes");
+        assertThat(asked.exitCode()).isEqualTo(2);
+        assertThat(geosearch.run("delete", url).exitCode()).isEqualTo(2);
+        assertThat(geosearch.run("delete", url, "--all", "--yes", "old").exitCode()).isEqualTo(2);
+
+        Output deleted = geosearch.run("delete", url, "--all", "--yes");
+        assertThat(deleted.out()).isEqualTo("Deleted rows: 2\nRows that are searched now: 0\n");
+        assertThat(deleted.err()).isEmpty();
+        assertThat(deleted.exitCode()).isZero();
+    }
+
+    @Test
     void deletesManyIdsInRequestsThatServersTake() {
         String[] ids = IntStream.range(0, 2_000).mapToObj(i -> "place-" + i).toArray(String[]::new);
 
@@ -142,7 +156,7 @@ class ServerCommandsTest {
     void showsTheStatus() {
         Output result = geosearch.run("status", url);
 
-        assertThat(result.out()).contains("at http://localhost:" + port, "Rows ", "the server", "off, no key",
+        assertThat(result.out()).contains("at http://localhost:" + port, "Rows ", "memory only", "off, no key",
                 "needed for changes", "20 KB");
         assertThat(result.exitCode()).isZero();
     }

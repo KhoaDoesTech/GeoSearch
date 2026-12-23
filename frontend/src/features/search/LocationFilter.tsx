@@ -31,7 +31,7 @@ export function LocationForm({ focus, onChoose }: Props) {
   const id = useId()
   const [typed, setTyped] = useState(focus)
   const [invalid, setInvalid] = useState(false)
-  const { locate, locating, error } = useGeolocation(onChoose)
+  const { locate, locating, error, cancel } = useGeolocation(onChoose)
 
   function apply(event: FormEvent) {
     event.preventDefault()
@@ -63,6 +63,7 @@ export function LocationForm({ focus, onChoose }: Props) {
             aria-invalid={invalid}
             aria-describedby={invalid ? `${id}-problem` : undefined}
             onChange={(event) => {
+              cancel()
               setInvalid(false)
               setTyped(event.target.value)
             }}

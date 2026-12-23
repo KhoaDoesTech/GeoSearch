@@ -13,7 +13,7 @@ export const AREAS: { area: Area; label: string; icon: IconName }[] = [
 /** The details of a result, which cover the list on a phone. */
 export const DETAIL_VIEW = 'chi-tiet'
 
-export interface Route {
+interface Route {
   area: Area
   /** What is shown inside the area, empty for its start. */
   view: string

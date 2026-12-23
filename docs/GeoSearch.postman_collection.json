@@ -1332,6 +1332,115 @@
       ]
     },
     {
+      "name": "Delete all places",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{adminKey}}",
+            "description": "Only needed when the server has an admin key"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/dataset?confirm=true",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "dataset"
+          ],
+          "query": [
+            {
+              "key": "confirm",
+              "value": "true"
+            }
+          ]
+        },
+        "description": "Removes every place that the API manages, in the database or on the server. After that only VietMap is searched. It cannot be undone and has to be confirmed. Places of the import files stay."
+      },
+      "response": [
+        {
+          "name": "200 All places are gone",
+          "originalRequest": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{adminKey}}",
+                "description": "Only needed when the server has an admin key"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/dataset?confirm=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "dataset"
+              ],
+              "query": [
+                {
+                  "key": "confirm",
+                  "value": "true"
+                }
+              ]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"places\": 0,\n  \"added\": 0,\n  \"replaced\": 0,\n  \"removed\": 100,\n  \"skipped\": 0,\n  \"skipped_rows\": [],\n  \"updated_at\": \"2026-12-22T11:24:28.341623700Z\"\n}"
+        },
+        {
+          "name": "409 Not confirmed",
+          "originalRequest": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{adminKey}}",
+                "description": "Only needed when the server has an admin key"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/dataset",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "dataset"
+              ]
+            }
+          },
+          "status": "Conflict",
+          "code": 409,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"detail\": \"This deletes all places of the server and cannot be undone. Send confirm=true to delete them\",\n  \"status\": 409,\n  \"title\": \"Conflict\",\n  \"code\": \"DELETIONS_NOT_CONFIRMED\",\n  \"request_id\": \"98bf460c-a12f-433a-8b7e-ff2b3fbeddfb\"\n}"
+        }
+      ]
+    },
+    {
       "name": "Replace all places (file)",
       "request": {
         "method": "PUT",

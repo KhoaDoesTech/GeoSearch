@@ -47,11 +47,13 @@ final class ExcelLimits {
             long left = maxUnpacked;
             for (ZipArchiveEntry entry : Collections.list(zip.getEntries())) {
                 try (Unpacked part = new Unpacked(zip.getInputStream(entry), left)) {
-                    checkCells(part);
+                    try {
+                        checkCells(part);
+                    } catch (XMLStreamException e) {
+                        // A picture or a broken part, which the reader of the workbook does not read any further either.
+                        log.debug("{} is not XML", entry.getName());
+                    }
                     left -= part.count;
-                } catch (XMLStreamException e) {
-                    // A picture or a broken part, which the reader of the workbook does not read any further either.
-                    log.debug("{} is not XML", entry.getName());
                 }
             }
             // The texts that cells share are all read at once.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError } from '../../shared/api/errors'
-import { describeChange, describeUploadFailure, explainSkipped, rejection } from './messages'
+import { describeChange, describeCleared, describeUploadFailure, explainSkipped, rejection } from './messages'
 
 const MAX = 1024
 const file = new File(['x'], 'kho.csv')
@@ -44,6 +44,18 @@ describe('describeChange', () => {
   })
 
   it('says when nothing changed', () => expect(describeChange(change)).toMatch(/không có gì thay đổi/))
+})
+
+describe('describeCleared', () => {
+  const change = { places: 0, added: 0, replaced: 0, removed: 1200, skipped: 0, skipped_rows: [] }
+
+  it('says that nothing is left', () => {
+    expect(describeCleared(change)).toBe('Đã xoá 1.200 địa điểm. Không còn dữ liệu riêng nào.')
+  })
+
+  it('says how to get rid of the files on the server', () => {
+    expect(describeCleared({ ...change, places: 3, removed: 0 })).toMatch(/^Còn 3 địa điểm lấy từ file .*thư mục import/)
+  })
 })
 
 describe('explainSkipped', () => {

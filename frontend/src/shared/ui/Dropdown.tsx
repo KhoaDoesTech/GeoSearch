@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { matches } from '../lib/text'
-import { Icon, type IconName } from './Icon'
+import { Icon } from './Icon'
 import { Popover } from './Popover'
 
 export interface DropdownOption<T> {
@@ -20,7 +20,6 @@ interface ListProps<T> {
 }
 
 interface Props<T> extends ListProps<T> {
-  icon?: IconName
   /** Whether the choice is another one than at the start. */
   active?: boolean
   disabled?: boolean
@@ -28,11 +27,11 @@ interface Props<T> extends ListProps<T> {
 }
 
 /** One choice out of a list, which looks and works the same in every browser. */
-export function Dropdown<T extends string | number>({ icon, active, disabled, onChoose, ...list }: Props<T>) {
+export function Dropdown<T extends string | number>({ active, disabled, onChoose, ...list }: Props<T>) {
   const { title, options, value } = list
   const label = options.find((option) => option.value === value)?.label ?? title
   return (
-    <Popover icon={icon} label={label} title={title} active={active} disabled={disabled} kind="listbox">
+    <Popover label={label} title={title} active={active} disabled={disabled} kind="listbox">
       {(close) => (
         <OptionList
           {...list}

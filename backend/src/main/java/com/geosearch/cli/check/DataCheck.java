@@ -55,6 +55,9 @@ public final class DataCheck {
             checkStorage(properties.storageDir());
         } else {
             checkDatabase(properties);
+            LocalPlaceStore.savedIn(properties.storageDir()).ifPresent(file -> report.warning(STORAGE,
+                    file + " is not read, because there is a database",
+                    "Import it once to keep its places, then delete it"));
         }
         if (!running && !places.isEmpty()) {
             checkMemory();

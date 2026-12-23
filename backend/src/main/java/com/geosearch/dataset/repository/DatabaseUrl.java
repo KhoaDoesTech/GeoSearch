@@ -17,10 +17,13 @@ record DatabaseUrl(String jdbcUrl, String user, String password) {
     /** One or several "host" or "host:port", a host of IPv6 in brackets. */
     private static final Pattern HOSTS =
             Pattern.compile("(\\[[^\\]]+]|[^\\[\\]:,@]+)(:\\d+)?(,(\\[[^\\]]+]|[^\\[\\]:,@]+)(:\\d+)?)*");
-    /** The places of a password in a URL: "password=...", "//user:password@" and Oracle's "user/password@". */
+    /**
+     * The places of a password in a URL: "password=...", "//user:password@" and Oracle's "user/password@". Up to the last
+     * "@", because a password that was not encoded can hold "/" and "@".
+     */
     private static final Pattern PASSWORD_PARAMETER = Pattern.compile("(?i)((?:password|pwd)=)(\\{[^}]*}|[^&;]*)");
-    private static final Pattern AUTHORITY_CREDENTIALS = Pattern.compile("//[^/@\\s]*@");
-    private static final Pattern ORACLE_CREDENTIALS = Pattern.compile("(?i)(jdbc:oracle:\\w+:)[^@\\s]+@");
+    private static final Pattern AUTHORITY_CREDENTIALS = Pattern.compile("//\\S*@");
+    private static final Pattern ORACLE_CREDENTIALS = Pattern.compile("(?i)(jdbc:oracle:\\w+:)\\S+@");
 
     static DatabaseUrl parse(String url) {
         if (url.startsWith("jdbc:")) {
