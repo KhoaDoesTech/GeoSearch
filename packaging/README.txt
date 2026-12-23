@@ -18,6 +18,9 @@ IF IT DOES NOT START
 NEXT STEPS
   Your own data    Load your file on the page, or put it into the folder "import" and start GeoSearch again.
                    Columns: Id, Name, Address, Point. Point is "lat,lng", such as 10.757,106.676
+  After a restart  Your places are still there: they are saved in data/places.json and read into memory again.
+                   To start empty, stop GeoSearch and delete that file. To never save them, write
+                   GEOSEARCH_DATA_DIR= with nothing behind it into .env.
   Settings         Copy .env.example to .env, edit it and start GeoSearch again.
   VietMap          Register for a key on https://maps.vietmap.vn/console-v2/register
                    Write the "Services" key into .env as VIETMAP_API_KEY.
