@@ -149,6 +149,6 @@ jobs:
           options=()
           if [[ "$GITHUB_REF_NAME" == *-* ]]; then options+=(--prerelease); fi
           gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "GeoSearch ${GITHUB_REF_NAME#v}" \
-            --notes-file packaging/RELEASE_NOTES.md --generate-notes "${options[@]}"
+            --notes-file packaging/RELEASE_NOTES.md "${options[@]}"
         env:
           GH_TOKEN: ${{ github.token }}

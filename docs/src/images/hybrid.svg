@@ -1,0 +1,50 @@
+<svg id="hybrid" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 220">
+<style>
+#hybrid { font-family: 'Be Vietnam Pro', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 12px; }
+#hybrid .paper { fill: #fff; }
+#hybrid text { fill: #1d2430; }
+#hybrid .box { fill: #fff; stroke: #8fa3ba; }
+#hybrid .main { fill: #0056ac; stroke: none; }
+#hybrid .own { fill: #e2f3ea; stroke: #0b6b43; }
+#hybrid .vietmap { fill: #e5effb; stroke: #0056ac; }
+#hybrid .line { fill: none; stroke: #56606f; stroke-width: 1.3; }
+#hybrid .head { fill: #56606f; }
+#hybrid .name { font-weight: 600; }
+#hybrid .small { font-size: 10px; fill: #56606f; }
+#hybrid .light { fill: #fff; }
+</style>
+<defs><marker id="hybrid-head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path class="head" d="M0 0 8 4 0 8z"/></marker></defs>
+<rect class="paper" width="680" height="220"/>
+<rect class="box" x="1" y="83" width="104" height="54" rx="5"/>
+<text class="name" x="53" y="107" text-anchor="middle">User types</text>
+<text class="small" x="53" y="122" text-anchor="middle">tran phu</text>
+<path class="line" d="M105 110H121V50H136" marker-end="url(#hybrid-head)"/>
+<path class="line" d="M105 110H121V170H136" marker-end="url(#hybrid-head)"/>
+<rect class="own" x="138" y="16" width="160" height="68" rx="5"/>
+<text class="name" x="218" y="40" text-anchor="middle">Your places</text>
+<text class="small" x="218" y="55" text-anchor="middle">in memory, all your columns</text>
+<text class="small" x="218" y="71" text-anchor="middle">8 found</text>
+<rect class="vietmap" x="138" y="136" width="160" height="68" rx="5"/>
+<text class="name" x="218" y="160" text-anchor="middle">VietMap Autocomplete</text>
+<text class="small" x="218" y="175" text-anchor="middle">asked at the same time</text>
+<text class="small" x="218" y="191" text-anchor="middle">2 found, 1 of them is yours too</text>
+<path class="line" d="M298 50H314V110H329" marker-end="url(#hybrid-head)"/>
+<path class="line" d="M298 170H314V110" />
+<rect class="main" x="331" y="68" width="124" height="84" rx="5"/>
+<text class="name light" x="393" y="91" text-anchor="middle">GeoSearch</text>
+<text class="small light" x="393" y="108" text-anchor="middle">scores both alike,</text>
+<text class="small light" x="393" y="122" text-anchor="middle">joins duplicates,</text>
+<text class="small light" x="393" y="136" text-anchor="middle">sorts by best match</text>
+<path class="line" d="M455 110H478" marker-end="url(#hybrid-head)"/>
+<text class="name" x="480" y="26">One list, 9 results</text>
+<rect class="vietmap" x="480" y="36" width="199" height="38" rx="4"/>
+<text x="490" y="52">Trần Phú</text>
+<text class="small" x="490" y="66">VietMap, 0.8 km</text>
+<rect class="own" x="480" y="80" width="199" height="38" rx="4"/>
+<text x="490" y="96">Siêu Thị Mini Mỹ Hạnh …</text>
+<text class="small" x="490" y="110">Yours, with the id of VietMap, 7.9 km</text>
+<rect class="own" x="480" y="124" width="199" height="38" rx="4"/>
+<text x="490" y="140">Nhà Thuốc Tân Tiến …</text>
+<text class="small" x="490" y="154">Yours, 24.2 km</text>
+<text class="small" x="490" y="180">and 6 more</text>
+</svg>

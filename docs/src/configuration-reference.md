@@ -5,7 +5,7 @@
 Every setting is optional. GeoSearch starts without any of them.
 
 1. Copy `.env.example` to `.env` in the same folder.
-2. Remove the `#` in front of a setting and change its value.
+2. Change the values you need. The others are the defaults and can stay.
 3. Run the command `check`. It [finds wrong settings](command-line-reference.md#check).
 4. Start GeoSearch again. With Docker, run `docker compose up -d`.
 
@@ -54,7 +54,7 @@ The user of the container has no administrator rights and must be able to read t
 
 ## All settings
 
-The order is the same as in `.env.example`.
+`.env.example` lists them in the same order. Only `SPRING_PROFILES_ACTIVE` and `JAVA_TOOL_OPTIONS` are not in it: add them when you need them.
 
 ### VietMap
 

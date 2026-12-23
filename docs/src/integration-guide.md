@@ -1,6 +1,6 @@
 # Integration
 
-Your application sends what the user typed and gets one ranked list of **your places** and of **VietMap** addresses as JSON. Any language that can send an HTTP request can use it.
+Your application sends what the user typed and gets **your places** and those of **VietMap**, already merged into one ranked list, as JSON. Any language that can send an HTTP request can use it.
 
 ![A page can call GeoSearch through your backend or directly](images/integration-paths.svg)
 
