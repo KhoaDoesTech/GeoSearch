@@ -1,6 +1,7 @@
 package com.geosearch.cli.client;
 
 import com.geosearch.cli.support.CommandFailedException;
+import com.geosearch.cli.support.Program;
 import com.geosearch.dataset.dto.DatasetChangeResponse;
 import com.geosearch.dataset.dto.DatasetStatusResponse;
 import com.geosearch.info.dto.InfoResponse;
@@ -44,11 +45,12 @@ public final class GeoSearchClient {
     private static final int MAX_TRIES = 5;
     private static final long LONGEST_WAIT_SECONDS = 60;
     static final String TOO_LARGE_ADVICE = "Raise GEOSEARCH_MAX_UPLOAD_SIZE of the server, or put the file into its "
-            + "import folder and run: geosearch sync";
+            + "import folder and run: " + Program.call("sync");
     /** What the user can do, where the server speaks to programs. By the code of the error. */
     private static final Map<String, String> ADVICE = Map.of(
             "DELETIONS_NOT_CONFIRMED", "To delete them, add --delete-missing. To keep them, leave out --replace.",
-            "PAYLOAD_TOO_LARGE", TOO_LARGE_ADVICE);
+            "PAYLOAD_TOO_LARGE", TOO_LARGE_ADVICE,
+            "NOT_FOUND", "Is --url the address of the server, without a path of its pages?");
     /** Also reads the answers of an older server, which has fewer fields. */
     private static final JsonMapper JSON = JsonMapper.builder()
             .propertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE)
@@ -83,7 +85,12 @@ public final class GeoSearchClient {
     }
 
     public Answer<DatasetStatusResponse> status() {
-        Answer<DatasetStatusResponse> answer = send(read("/dataset"), DatasetStatusResponse.class);
+        return status(READ_TIMEOUT);
+    }
+
+    /** @param wait for an answer, at most */
+    public Answer<DatasetStatusResponse> status(Duration wait) {
+        Answer<DatasetStatusResponse> answer = send(read("/dataset").timeout(wait), DatasetStatusResponse.class);
         if (answer.value().storage() == null) {
             throw notGeoSearch(200);
         }
@@ -187,8 +194,8 @@ public final class GeoSearchClient {
                     + "address? Another one is given with --url");
         } catch (HttpTimeoutException e) {
             throw new CommandFailedException("The server at " + url + " did not finish within "
-                    + request.timeout().orElseThrow().toMinutes() + " minutes. It may still be working, see: "
-                    + "geosearch status");
+                    + request.timeout().orElseThrow().toSeconds() + " seconds. It may still be working, see: "
+                    + Program.call("status"));
         } catch (SSLException e) {
             throw new CommandFailedException("No secure connection to " + url + ": " + e.getMessage());
         } catch (IOException e) {

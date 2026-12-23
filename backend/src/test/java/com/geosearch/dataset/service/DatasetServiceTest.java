@@ -25,6 +25,8 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
+import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -98,6 +100,17 @@ class DatasetServiceTest {
     }
 
     @Test
+    void theLastChangeIsStillKnownAfterARestart() throws Exception {
+        start().upsertJson(json("[" + place("a", "Chợ") + "]"));
+        Instant changed = Instant.parse("2026-01-02T03:04:05Z");
+        Files.setLastModifiedTime(folder.resolve("places.json"), FileTime.from(changed));
+
+        restart();
+
+        assertThat(start().status().updatedAt()).isEqualTo(changed);
+    }
+
+    @Test
     void aRestartKeepsPlacesAddedByManyRequestsBeyondTheLimitOfOne() throws Exception {
         DatasetService dataset = start("", 2);
         dataset.replaceJson(json("[" + place("a", "A") + "]"), false);
@@ -138,10 +151,12 @@ class DatasetServiceTest {
     void aSavedFileThatCannotBeUsedIsKeptAside() throws Exception {
         Files.writeString(folder.resolve("places.json"), "[{\"Id\":");
 
-        start();
-
+        assertThat(start().status().syncError()).contains("damaged", "kept as places.json.broken-");
         assertThat(engine.size()).isZero();
-        start().upsertJson(json("[" + place("a", "Chợ") + "]"));
+
+        DatasetService again = start();
+        again.upsertJson(json("[" + place("a", "Chợ") + "]"));
+        assertThat(again.status().syncError()).as("after the next change").isNull();
         assertThat(copiesKeptAside()).as("one copy, although it was read twice").singleElement()
                 .satisfies(copy -> assertThat(copy).hasContent("[{\"Id\":"));
     }
@@ -194,7 +209,7 @@ class DatasetServiceTest {
     void savedPlacesThatNeedMoreMemoryAreNeverOverwritten() throws Exception {
         start().replaceJson(json("[" + place("a", "Chợ") + "]"), false);
         engine = spy(new PlaceSearchEngine());
-        doThrow(new ApiException(ErrorCode.DATA_TOO_LARGE, "Not enough memory")).when(engine).replace(anyList());
+        doThrow(new ApiException(ErrorCode.DATA_TOO_LARGE, "Not enough memory")).when(engine).replace(anyList(), any());
 
         DatasetService restarted = start();
         assertThat(engine.size()).isZero();

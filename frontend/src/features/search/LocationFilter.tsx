@@ -1,5 +1,5 @@
 import { useId, useState, type FormEvent } from 'react'
-import { isValidPoint } from '../../shared/lib/numbers'
+import { parsePoint } from '../../shared/lib/numbers'
 import { Icon } from '../../shared/ui/Icon'
 import { Popover } from '../../shared/ui/Popover'
 import { useGeolocation } from './useGeolocation'
@@ -35,7 +35,8 @@ export function LocationForm({ focus, onChoose }: Props) {
 
   function apply(event: FormEvent) {
     event.preventDefault()
-    if (isValidPoint(typed)) onChoose(typed.trim())
+    const point = parsePoint(typed)
+    if (point) onChoose(point)
     else setInvalid(true)
   }
 

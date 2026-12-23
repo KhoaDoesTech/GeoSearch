@@ -51,6 +51,13 @@ class AdminDirectoryTest {
                 .isEqualTo("Phường Bến Nghé, Quận 1, Thành phố Hồ Chí Minh");
     }
 
+    @ParameterizedTest
+    @CsvSource(delimiter = ';', value = {"Huyện Cư M'gar, Tỉnh Đắk Lắk", "Huyen Cu M'gar, Tinh Dak Lak",
+            "Huyện Cư Mgar, Tỉnh Đắk Lắk", "Huyện Cư M\u2019gar, Tỉnh Đắk Lắk"})
+    void readsUnitsWithAnApostrophe(String text) {
+        assertThat(AdminAreas.names(read(text).areas().old())).startsWith("Huyện Cư M");
+    }
+
     @Test
     void readsANewAddress() {
         Address address = read("Số 1, Phường Chương Mỹ, Hà Nội");

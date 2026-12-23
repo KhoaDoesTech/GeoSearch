@@ -1,6 +1,7 @@
 package com.geosearch.cli.check;
 
 import com.geosearch.cli.config.Settings;
+import com.geosearch.cli.support.Program;
 import com.geosearch.vietmap.client.VietmapClient;
 import com.geosearch.vietmap.config.VietmapProperties;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -33,7 +34,7 @@ public final class VietmapCheck {
             } else if (ask) {
                 ask(vietmap);
             } else {
-                report.ok(TOPIC, "The key is set. To try it: geosearch check --vietmap");
+                report.ok(TOPIC, "The key is set. To try it: " + Program.call("check --vietmap"));
             }
         });
     }

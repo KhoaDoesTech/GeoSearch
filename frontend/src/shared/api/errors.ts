@@ -27,7 +27,7 @@ const PARAMETER_LABELS: Record<string, string> = {
 
 /**
  * The one place that puts a failed request into words for the user, by the stable `code` of the Problem Details of the
- * server. The last four codes are the page's own, for failures that come without such a body.
+ * server. The last five codes are the page's own, for failures that come without such a body.
  */
 const MESSAGES = {
   INVALID_PARAMETER: ({ parameter }: Facts) =>
@@ -57,6 +57,7 @@ const MESSAGES = {
     requestId ? `Máy chủ gặp lỗi. Mã để báo người quản trị: ${requestId}.` : 'Máy chủ gặp lỗi.',
   NETWORK_ERROR: 'Không kết nối được với máy chủ. Kiểm tra mạng rồi thử lại.',
   SERVER_UNAVAILABLE: 'Máy chủ GeoSearch chưa chạy hoặc đang khởi động lại. Thử lại sau ít phút.',
+  FILE_CHANGED: 'File đã bị sửa hoặc chuyển đi từ lúc chọn. Hãy chọn lại file.',
   INVALID_RESPONSE: 'Máy chủ trả về dữ liệu mà trang không đọc được. Có thể máy chủ đang chạy bản cũ.',
   UNEXPECTED_STATUS: ({ status }: Facts) => `Máy chủ trả về lỗi ${status}.`,
 } satisfies Record<string, string | ((facts: Facts) => string)>

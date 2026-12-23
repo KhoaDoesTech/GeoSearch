@@ -2,11 +2,9 @@ package com.geosearch.geography.service;
 
 import com.geosearch.common.util.TextNormalizer;
 import com.geosearch.common.util.TextNormalizer.AccentedWord;
-import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -29,7 +27,6 @@ final class AddressParser {
             Map.entry("xa", "xa"), Map.entry("x", "xa"),
             Map.entry("dac khu", "dac khu"));
 
-    private static final Pattern NOT_LETTERS = Pattern.compile("[^\\p{L}\\p{M}\\p{N}]+");
     private static final Pattern PARTS = Pattern.compile("[,;]");
     /** Some addresses use dashes instead of commas. Only tried when commas do not work: "Bà Rịa - Vũng Tàu". */
     private static final Pattern PARTS_OR_DASHES = Pattern.compile("[,;]|\\s+[-–]\\s+");
@@ -159,10 +156,7 @@ final class AddressParser {
 
     /** Lower case, with the tone of each word at its end, because "Hòa" and "Hoà" are the same. */
     private static String withAccents(String text) {
-        String decomposed = Normalizer.normalize(text, Normalizer.Form.NFD).toLowerCase(Locale.ROOT);
-        return Arrays.stream(NOT_LETTERS.split(decomposed))
-                .filter(word -> !word.isEmpty())
-                .map(AccentedWord::of)
+        return TextNormalizer.accentedWords(text).stream()
                 .map(word -> word.letters() + word.tones())
                 .collect(Collectors.joining(" "));
     }

@@ -1,9 +1,11 @@
 package com.geosearch.dataset.controller;
 
+import com.geosearch.common.config.InvalidSettingException;
 import com.geosearch.common.config.OpenApiConfig;
 import com.geosearch.common.config.WebConfig;
 import com.geosearch.common.exception.ApiException;
 import com.geosearch.common.exception.ErrorCode;
+import com.geosearch.dataset.config.UploadLimit;
 import com.geosearch.dataset.dto.DatasetChangeResponse;
 import com.geosearch.dataset.dto.DatasetStatusResponse;
 import com.geosearch.dataset.service.DatasetService;
@@ -56,8 +58,6 @@ public class DatasetController {
     private static final Logger log = LoggerFactory.getLogger(DatasetController.class);
     /** Of one request that removes several ids. */
     private static final int MAX_IDS = 1_000;
-    /** Of a file, which is read into one array. */
-    private static final int MAX_BYTES = Integer.MAX_VALUE - 8;
     private static final String NOT_FOUND = "There is no place with this id";
     private static final String COLUMNS = """
             Columns: `Id`, `Name` and `Point` (`"lat,lng"`) or `Lat` and `Lng` are required, `Address` is optional. \
@@ -87,8 +87,8 @@ public class DatasetController {
 
     public DatasetController(DatasetService dataset,
             @Value("${spring.servlet.multipart.max-file-size}") DataSize maxSize) {
-        if (maxSize.toBytes() < 1 || maxSize.toBytes() > MAX_BYTES) {
-            throw new IllegalArgumentException("GEOSEARCH_MAX_UPLOAD_SIZE must be more than 0 and less than 2 GB");
+        if (!UploadLimit.allows(maxSize)) {
+            throw new InvalidSettingException(UploadLimit.VARIABLE, "The size " + UploadLimit.RULE);
         }
         this.dataset = dataset;
         this.maxSize = maxSize;

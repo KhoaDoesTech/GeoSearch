@@ -166,17 +166,19 @@ class SearchControllerTest {
 
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
-            "text_weight=x        | text_weight must be a number",
-            "text_weight=0        | The text weight must be greater than 0",
-            "text_weight=1e308    | Every weight must be between 0 and 1000",
-            "phrase_weight=-1     | Every weight must be between 0 and 1000",
-            "region_weight=NaN    | Every weight must be between 0 and 1000",
-            "half_distance_km=0    | The half distance must be greater than 0 and at most 100000",
+            "text_weight=x        | text_weight must be a number above 0 and at most 1000",
+            "text_weight=0        | text_weight must be a number above 0 and at most 1000",
+            "text_weight=0x1p3    | text_weight must be a number above 0 and at most 1000",
+            "phrase_weight=1001   | phrase_weight must be a number from 0 to 1000",
+            "phrase_weight=-1     | phrase_weight must be a number from 0 to 1000",
+            "region_weight=NaN    | region_weight must be a number from 0 to 1000",
+            "half_distance_km=0   | half_distance_km must be a number above 0 and at most 100000",
     })
     void explainsInvalidWeights(String weight, String detail) throws Exception {
         mvc.perform(get("/api/v1/search?text=a&" + weight))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail").value(detail));
+                .andExpect(jsonPath("$.detail").value(detail))
+                .andExpect(jsonPath("$.parameter").value(weight.substring(0, weight.indexOf('='))));
     }
 
     @Test

@@ -39,7 +39,7 @@ Each feature is a package with the usual layers inside. `ArchitectureTest` check
 | `nha th` | The last word is not finished | 0.7 |
 | `phuogn` | One typing error, from 4 letters on, without digits, first letter right | 0.6 |
 
-Typed accents do not decide what is found, only the order: places written with other accents move back.
+Typed accents do not decide what is found, only the order: places written with other accents move back. A missing tone counts as not typed yet.
 
 `AddressParser` reads the province, district and ward of each address once, when it is loaded, and `AdminDirectory` adds the units on the other side of the merger of July 2025. So both forms find the place. What is not certain stays empty and is never guessed.
 
@@ -148,7 +148,7 @@ What follows from this:
 - `phượng`, `phường` and `phương` are the same word for finding. There are no synonyms, such as `TDP` for `tổ dân phố`.
 - The area of a place comes from its address or ids, never from its position.
 - An unknown id of an area returns the own places whose area is not known.
-- Branches with the same name stay separate entries. Rows with the same `Id` are one place with several names.
+- Branches with the same name stay separate entries, unless they also have the same address and position. Then the list shows one of them. Rows with the same `Id` are one place with several names.
 
 ## Changing the code
 

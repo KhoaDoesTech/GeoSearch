@@ -216,6 +216,10 @@
   border-bottom: 1px solid var(--line);
 }
 
+.status .popover-anchor > .button {
+  width: 100%;
+}
+
 .status dt {
   color: var(--muted);
 }

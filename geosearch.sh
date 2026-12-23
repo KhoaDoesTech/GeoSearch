@@ -2,7 +2,8 @@
 # Starts GeoSearch, Ctrl+C stops it. With a command it runs that one: ./geosearch.sh help
 # A download has its own Java. In the source code this uses the server that start.sh has built.
 GEOSEARCH_CLI_DIR=$PWD
-export GEOSEARCH_CLI_DIR
+GEOSEARCH_CLI_NAME=./geosearch.sh
+export GEOSEARCH_CLI_DIR GEOSEARCH_CLI_NAME
 # Without a language, as in cron, Java cannot read names with accents.
 case "${LC_ALL:-${LC_CTYPE:-$LANG}}" in
     "" | C | POSIX) export LC_ALL=C.UTF-8 ;;

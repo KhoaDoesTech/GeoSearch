@@ -56,8 +56,6 @@ public class PlaceSearchEngine {
             Runtime.getRuntime().maxMemory() / HEAP_PER_BUILD, 1, Runtime.getRuntime().availableProcessors());
     /** Bounds the RAM of the results that are kept for searches that repeat, in hits and words of the searches. */
     private static final int MAX_CACHED_WEIGHT = 100_000;
-    /** Only the best results are compared by their accents, as many as a request can ask for by default. */
-    private static final int ACCENT_CHECKED = 100;
     private static final int MAX_ACCENTED_WORDS = 100_000;
     /** Rows with the same name and address within about 10 m are one entry of the list. */
     private static final double SAME_POINT = 1e4;
@@ -147,6 +145,11 @@ public class PlaceSearchEngine {
      * unless that is most of them. So a large file with a few changes is loaded quickly and with little memory.
      */
     public Change replace(List<Place> places) {
+        return replace(places, Instant.now());
+    }
+
+    /** @param at when these places last changed, for those that were saved before a restart */
+    public Change replace(List<Place> places, Instant at) {
         synchronized (changing) {
             Snapshot snapshot = current;
             Difference difference = difference(places);
@@ -160,7 +163,7 @@ public class PlaceSearchEngine {
                 List<PlaceText> texts = texts(places);
                 NamePrefixes prefixes = NamePrefixes.of(texts.stream().map(PlaceText::name).toList());
                 current = Snapshot.of(build(places, texts, segmentSize(places.size()), prefixes), prefixes,
-                        places.size(), Instant.now());
+                        places.size(), at);
                 return new Change(current.size(), changed.size() - replaced, replaced,
                         snapshot.rowsOf(difference.gone()));
             }
@@ -340,7 +343,7 @@ public class PlaceSearchEngine {
     }
 
     /** What a user sees of a hit in a list: two hits that look the same are one entry. */
-    private record Look(PlaceText text, long lat, long lng) {
+    private record Look(String name, PlaceText text, long lat, long lng) {
 
         @Override
         public int hashCode() {
@@ -349,7 +352,8 @@ public class PlaceSearchEngine {
 
         @Override
         public boolean equals(Object other) {
-            return other instanceof Look look && lat == look.lat && lng == look.lng && text.looksLike(look.text);
+            return other instanceof Look look && lat == look.lat && lng == look.lng && text.looksLike(look.text)
+                    && TextNormalizer.accentedWords(name).equals(TextNormalizer.accentedWords(look.name));
         }
     }
 
@@ -358,7 +362,7 @@ public class PlaceSearchEngine {
         Set<String> ids = new HashSet<>();
         Set<Look> looks = new HashSet<>();
         return hits.stream()
-                .filter(hit -> ids.add(hit.place().id()) && looks.add(new Look(hit.text(),
+                .filter(hit -> ids.add(hit.place().id()) && looks.add(new Look(hit.place().name(), hit.text(),
                         Math.round(hit.place().point().lat() * SAME_POINT),
                         Math.round(hit.place().point().lng() * SAME_POINT))))
                 .toList();
@@ -378,33 +382,49 @@ public class PlaceSearchEngine {
         if (criteria.accented().isEmpty()) {
             return hits;
         }
-        int[] found = hits.stream().limit(ACCENT_CHECKED)
-                .mapToInt(hit -> accentsFound(hit.place(), criteria.accented()))
-                .toArray();
-        int most = Arrays.stream(found).max().orElse(0);
+        List<Accents> checked = hits.stream().map(hit -> accents(hit, criteria.accented())).toList();
+        int most = checked.stream().mapToInt(Accents::found).max().orElse(0);
         if (most == 0) {
             return hits;
         }
-        List<Hit> checked = new ArrayList<>(hits);
-        for (int i = 0; i < found.length; i++) {
-            if (found[i] < most) {
-                Hit hit = checked.get(i);
-                checked.set(i, new Hit(hit.place(), hit.text(),
-                        criteria.withOtherAccents(hit.score(), hit.distanceKm()), hit.distanceKm()));
-            }
-        }
-        // The others keep their place below, whatever their score is compared with one that was lowered here.
-        checked.subList(0, found.length).sort(ORDER);
-        return checked;
+        return checked.stream()
+                // Decides between equal scores: "chợ phương" can be a half typed "Chợ Phượng", but is "Chợ Phương".
+                .sorted(Comparator.comparingInt(Accents::same).reversed())
+                .map(accents -> accents.found() < most ? withOtherAccents(accents.hit(), criteria) : accents.hit())
+                .sorted(ORDER)
+                .toList();
     }
 
-    /** How many of the accented query words the name or the address has with those accents. */
-    private int accentsFound(Place place, List<AccentedWord> query) {
-        List<AccentedWord> words = accented.get(place, this::accentedWords);
-        return (int) IntStream.range(0, query.size())
-                .filter(i -> query.get(i).hasAccents())
-                .filter(i -> words.stream().anyMatch(word -> query.get(i).matches(word, i == query.size() - 1)))
-                .count();
+    private static Hit withOtherAccents(Hit hit, SearchCriteria criteria) {
+        return new Hit(hit.place(), hit.text(), criteria.withOtherAccents(hit.score(), hit.distanceKm()),
+                hit.distanceKm());
+    }
+
+    /**
+     * How many of the accented query words the name or the address of a hit has with those accents.
+     *
+     * @param found also when a tone was not typed
+     * @param same with the same tone
+     */
+    private record Accents(Hit hit, int found, int same) {
+    }
+
+    private Accents accents(Hit hit, List<AccentedWord> query) {
+        List<AccentedWord> words = accented.get(hit.place(), this::accentedWords);
+        int found = 0;
+        int same = 0;
+        for (int i = 0; i < query.size(); i++) {
+            AccentedWord typed = query.get(i);
+            boolean unfinished = i == query.size() - 1;
+            if (typed.hasAccents() && words.stream().anyMatch(word -> typed.matches(word, unfinished))) {
+                found++;
+                if (words.stream().anyMatch(word -> typed.tones().equals(word.tones())
+                        && typed.matches(word, unfinished))) {
+                    same++;
+                }
+            }
+        }
+        return new Accents(hit, found, same);
     }
 
     private List<AccentedWord> accentedWords(Place place) {

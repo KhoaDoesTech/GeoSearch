@@ -102,7 +102,7 @@ places.csv: 4 of 6 rows can be used, with 3 different ids
   Columns read:  Id (id), Name (name), Address (address), Point (point)
   Columns kept:  Phone
   Row 5: Id is empty
-  Row 7: Latitude and longitude are swapped: 106.700,10.776 has to be 10.776,106.700
+  Row 7: Point is not "lat,lng" with a latitude from -90 to 90 and a longitude from -180 to 180
 ```
 
 - **Columns read** are used by the search, **columns kept** are only returned. See the accepted [names of columns](data-guide.md#columns) and the [messages](data-guide.md#when-data-is-refused).

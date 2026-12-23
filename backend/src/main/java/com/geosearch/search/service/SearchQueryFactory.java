@@ -3,8 +3,6 @@ package com.geosearch.search.service;
 import static com.geosearch.search.service.RequestValues.invalid;
 import static com.geosearch.search.service.RequestValues.number;
 
-import com.geosearch.common.exception.ApiException;
-import com.geosearch.common.exception.ErrorCode;
 import com.geosearch.geography.model.AdminAreas;
 import com.geosearch.geography.service.AdminDirectory;
 import com.geosearch.place.model.DisplayType;
@@ -109,17 +107,13 @@ public class SearchQueryFactory {
     }
 
     private ScoringWeights apply(WeightOverrides overrides) {
-        try {
-            return weights.with(
-                    number("text_weight", overrides.text()),
-                    number("phrase_weight", overrides.phrase()),
-                    number("distance_weight", overrides.distance()),
-                    number("region_weight", overrides.region()),
-                    number("exact_weight", overrides.exact()),
-                    number("half_distance_km", overrides.halfDistanceKm()));
-        } catch (IllegalArgumentException e) {
-            throw new ApiException(ErrorCode.INVALID_PARAMETER, e.getMessage());
-        }
+        return weights.with(
+                number("text_weight", overrides.text(), true, ScoringWeights.MAX_WEIGHT),
+                number("phrase_weight", overrides.phrase(), false, ScoringWeights.MAX_WEIGHT),
+                number("distance_weight", overrides.distance(), false, ScoringWeights.MAX_WEIGHT),
+                number("region_weight", overrides.region(), false, ScoringWeights.MAX_WEIGHT),
+                number("exact_weight", overrides.exact(), false, ScoringWeights.MAX_WEIGHT),
+                number("half_distance_km", overrides.halfDistanceKm(), true, ScoringWeights.MAX_HALF_DISTANCE_KM));
     }
 
     private static String checkText(String text) {

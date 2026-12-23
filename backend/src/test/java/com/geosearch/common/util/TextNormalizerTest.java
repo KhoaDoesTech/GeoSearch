@@ -42,6 +42,18 @@ class TextNormalizerTest {
     }
 
     @Test
+    void apostrophesInsideWordsAreIgnored() {
+        assertThat(TextNormalizer.words("Pizza 4P's, McDonald\u2019s, Cư M\u2018gar 'Kho' 5'"))
+                .containsExactly("pizza", "4ps", "mcdonalds", "cu", "mgar", "kho", "5");
+    }
+
+    @Test
+    void numbersInAListAreSeparateWords() {
+        assertThat(TextNormalizer.words("12,14 Đồng Khởi, Lô 12;13"))
+                .containsExactly("12", "14", "dong", "khoi", "lo", "12", "13");
+    }
+
+    @Test
     void removeAccentsKeepsPunctuationAndCase() {
         assertThat(TextNormalizer.removeAccents(" 197/3 Trần Phú, Quận 5 & Đ.A")).isEqualTo("197/3 Tran Phu, Quan 5 & D.A");
         assertThat(TextNormalizer.removeAccents("")).isEmpty();
@@ -51,6 +63,8 @@ class TextNormalizerTest {
     @CsvSource({
             "q5,                quan 5",
             "Q.05,              quan 5",
+            "Phường 04 Quận 05, phuong 4 quan 5",
+            "Số 04,             so 04",
             "p4 q5,             phuong 4 quan 5",
             "'P.4, Q.5, TP.HCM', phuong 4 quan 5 thanh pho ho chi minh",
             "tphcm,             thanh pho ho chi minh",

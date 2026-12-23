@@ -64,7 +64,7 @@ The order is the same as in `.env.example`.
 |---|---|---|
 | `VIETMAP_API_KEY` | empty | Your **Services** key of VietMap. [How to register](deployment-guide.md#vietmap-key) for it. Empty: only your own places are searched |
 | `GEOSEARCH_VIETMAP_BASE_URL` | VietMap | <https://maps.vietmap.vn>. Change it only when your network reaches VietMap through a gateway of your own |
-| `GEOSEARCH_VIETMAP_TIMEOUT` | `3s` | Longest wait for VietMap, in `ms` or `s`. After that, your own places are returned alone |
+| `GEOSEARCH_VIETMAP_TIMEOUT` | `3s` | Longest wait for VietMap, at least `100ms`. After that, your own places are returned alone |
 
 ### Server
 
@@ -98,7 +98,7 @@ The order is the same as in `.env.example`.
 |---|---|---|
 | `GEOSEARCH_IMPORT_PATH` | `import` | Folder whose `.xlsx`, `.csv` and `.json` files are read, or one such file. Its subfolders are not read, and it is never written. Empty: none. With Docker, change `volumes` in `docker-compose.yml` instead |
 | `GEOSEARCH_DATA_DIR` | `data` | Folder for places added on the page or through the API when there is no database. **Empty: they are lost when the server stops.** With Docker, always the volume `app-data` |
-| `GEOSEARCH_MAX_UPLOAD_SIZE` | `50MB` | Largest file or JSON body, below 2 GB. 50 MB is about 300,000 places. Raise the limit of a reverse proxy too |
+| `GEOSEARCH_MAX_UPLOAD_SIZE` | `50MB` | Largest file or JSON body, from `1KB` to below `2GB`, always with the unit. 50 MB is about 300,000 places. Raise the limit of a reverse proxy too |
 | `GEOSEARCH_DATABASE_URL` | empty | PostgreSQL with the [table of your places](data-guide.md#database-table): `postgresql://user:password@host:5432/database`. Options such as `?sslmode=require` can follow |
 
 In the password of the database, write `%40` for `@`, `%23` for `#`, `%24` for `$`, `%2F` for `/` and `%3A` for `:`.

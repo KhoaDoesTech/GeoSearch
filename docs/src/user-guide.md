@@ -21,7 +21,7 @@ A new server has no places. The start page shows under **Kết quả lấy từ 
 
 ## Find a place
 
-1. Type a name, an address, or a part of it into the field **Tên địa điểm hoặc địa chỉ**. Suggestions appear while you type.
+1. Type a name, an address, or a part of it into the field **Tên hoặc địa chỉ**. Suggestions appear while you type.
 2. Choose a suggestion with the mouse or with the arrow keys and Enter. To see all results, press Enter or **Tìm**.
 3. Choose a result in the list. Its details appear beside it, on a phone over it.
 

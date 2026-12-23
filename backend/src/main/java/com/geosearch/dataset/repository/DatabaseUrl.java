@@ -1,5 +1,6 @@
 package com.geosearch.dataset.repository;
 
+import com.geosearch.common.config.InvalidSettingException;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URLDecoder;
@@ -12,6 +13,7 @@ import java.util.regex.Pattern;
  */
 record DatabaseUrl(String jdbcUrl, String user, String password) {
 
+    private static final String VARIABLE = "GEOSEARCH_DATABASE_URL";
     private static final String CANNOT_BE_READ = "The database URL cannot be read. Percent-encode special characters "
             + "of the user name and password, for example %40 for @, %23 for # and %2F for /";
     /** One or several "host" or "host:port", a host of IPv6 in brackets. */
@@ -30,20 +32,20 @@ record DatabaseUrl(String jdbcUrl, String user, String password) {
             return new DatabaseUrl(url, null, null);
         }
         if (!url.startsWith("postgresql://") && !url.startsWith("postgres://")) {
-            throw new IllegalArgumentException("The database URL must start with postgresql:// or jdbc:");
+            throw new InvalidSettingException(VARIABLE, "The database URL must start with postgresql:// or jdbc:");
         }
         URI uri;
         try {
             uri = new URI(url);
         } catch (URISyntaxException e) {
             // Not the message of the exception, which holds the password.
-            throw new IllegalArgumentException(CANNOT_BE_READ);
+            throw new InvalidSettingException(VARIABLE, CANNOT_BE_READ);
         }
         // Read by hand: URI finds no host in names with "_", which Docker allows, or in a list of hosts.
         String authority = uri.getRawAuthority();
         String hosts = authority == null ? "" : authority.substring(authority.lastIndexOf('@') + 1);
         if (!HOSTS.matcher(hosts).matches() || uri.getRawFragment() != null) {
-            throw new IllegalArgumentException(CANNOT_BE_READ);
+            throw new InvalidSettingException(VARIABLE, CANNOT_BE_READ);
         }
         String user = null;
         String password = null;

@@ -75,9 +75,18 @@ export function useSearch() {
     return () => controller.abort()
   }, [request])
 
+  /** Back to the start, as the page opens. */
+  const reset = useCallback(() => {
+    setForm({ options: DEFAULT_OPTIONS, request: null })
+    setShown(null)
+    setError(null)
+    setLoading(false)
+    setChosen(null)
+  }, [])
+
   const picked = shown && chosen ? samePlace(shown.response.results, chosen) : undefined
 
-  return { options, text: request?.text ?? '', shown, error, loading, picked, submit, choose, repeat, setChosen }
+  return { options, text: request?.text ?? '', shown, error, loading, picked, submit, choose, repeat, reset, setChosen }
 }
 
 export type Search = ReturnType<typeof useSearch>

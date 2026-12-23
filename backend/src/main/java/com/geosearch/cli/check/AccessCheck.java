@@ -10,6 +10,7 @@ import java.net.InetSocketAddress;
 import java.net.URI;
 import java.nio.channels.ServerSocketChannel;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import org.springframework.boot.web.server.autoconfigure.ServerProperties;
 
 /** Whether the server can listen, and who can then do what. */
@@ -17,6 +18,8 @@ public final class AccessCheck {
 
     private static final String PORT = "Port";
     private static final String ACCESS = "Access";
+    /** The program on the port may be another one, which never answers. */
+    private static final Duration ANSWER_TIME = Duration.ofSeconds(5);
     private static final int DEFAULT_PORT = 8080;
     /** Shorter keys can be guessed. */
     private static final int MIN_KEY_LENGTH = 16;
@@ -67,7 +70,7 @@ public final class AccessCheck {
 
     private boolean checkUsed(int port, IOException error) {
         try {
-            new GeoSearchClient(settings.localUrl(), "", note -> { }).status();
+            new GeoSearchClient(settings.localUrl(), "", note -> { }).status(ANSWER_TIME);
             report.ok(PORT, "GeoSearch is running on " + port);
             return true;
         } catch (CommandFailedException e) {

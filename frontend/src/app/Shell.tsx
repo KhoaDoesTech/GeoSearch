@@ -8,11 +8,13 @@ interface Props {
   /** Whether the server does not answer. */
   offline: boolean
   version: string | undefined
+  /** Clears the search, so that the name of the page leads to its start. */
+  onHome: () => void
   children: ReactNode
 }
 
 /** What is around every area: the name, the way to the other areas and the state of the connection. */
-export function Shell({ area, offline, version, children }: Props) {
+export function Shell({ area, offline, version, onHome, children }: Props) {
   const main = useRef<HTMLElement>(null)
   const opened = useRef(area)
 
@@ -41,7 +43,7 @@ export function Shell({ area, offline, version, children }: Props) {
       </a>
       <header className="masthead">
         <div className="wrap">
-          <a className="wordmark" href="#tim-kiem">
+          <a className="wordmark" href="#tim-kiem" onClick={onHome}>
             GeoSearch
           </a>
           <nav aria-label="Các mục">
@@ -56,8 +58,8 @@ export function Shell({ area, offline, version, children }: Props) {
         </div>
       </header>
       {offline && (
-        <div className="offline" role="status">
-          <p className="wrap">
+        <div className="page-note" role="status">
+          <p>
             <span className="spinner" aria-hidden="true" />
             Mất kết nối với máy chủ GeoSearch. Trang đang tự thử lại.
           </p>

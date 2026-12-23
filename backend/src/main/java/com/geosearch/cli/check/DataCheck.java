@@ -2,6 +2,7 @@ package com.geosearch.cli.check;
 
 import com.geosearch.cli.config.Settings;
 import com.geosearch.cli.support.SharedIds;
+import com.geosearch.common.config.InvalidSettingException;
 import com.geosearch.common.exception.ApiException;
 import com.geosearch.common.exception.ErrorCode;
 import com.geosearch.dataset.config.DatasetProperties;
@@ -13,7 +14,6 @@ import com.geosearch.place.model.Place;
 import com.geosearch.search.engine.PlaceSearchEngine;
 import java.io.IOException;
 import java.nio.file.Files;
-import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -68,7 +68,7 @@ public final class DataCheck {
         List<Path> files;
         try {
             files = new ImportFiles(configured, importer).files();
-        } catch (ApiException | InvalidPathException e) {
+        } catch (ApiException | InvalidSettingException e) {
             report.problem(IMPORT, "GEOSEARCH_IMPORT_PATH cannot be read: " + configured,
                     "Give a folder or a file that the user of the server may read");
             return;
@@ -154,8 +154,8 @@ public final class DataCheck {
                             ? "Check GEOSEARCH_DATABASE_URL. From Docker, a database on this machine is "
                                     + "host.docker.internal"
                             : "The documentation describes the table");
-        } catch (IllegalArgumentException e) {
-            report.problem(DATABASE, "GEOSEARCH_DATABASE_URL: " + e.getMessage(), null);
+        } catch (InvalidSettingException e) {
+            report.problem(DATABASE, e.variable() + ": " + e.getMessage(), null);
         }
     }
 
@@ -165,7 +165,13 @@ public final class DataCheck {
                     "Set GEOSEARCH_DATA_DIR, or a database");
             return;
         }
-        Path folder = Path.of(configured).toAbsolutePath();
+        Path folder;
+        try {
+            folder = InvalidSettingException.path("GEOSEARCH_DATA_DIR", configured);
+        } catch (InvalidSettingException e) {
+            report.problem(STORAGE, e.variable() + ": " + e.getMessage(), "Give a folder that the server may write to");
+            return;
+        }
         if (!isWritable(folder)) {
             report.problem(STORAGE, "The server cannot write to " + folder,
                     "Give its user the permission, or change GEOSEARCH_DATA_DIR");

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isValidPoint, parseDecimal } from './numbers'
+import { parseDecimal, parsePoint } from './numbers'
 
 describe('parseDecimal', () => {
   it.each([
@@ -13,12 +13,15 @@ describe('parseDecimal', () => {
   )
 })
 
-describe('isValidPoint', () => {
-  it.each(['10.7731,106.7031', ' 21.03 , 105.84 ', '-90,180'])('takes "%s"', (text) =>
-    expect(isValidPoint(text)).toBe(true),
-  )
+describe('parsePoint', () => {
+  it.each([
+    ['10.7731,106.7031', '10.7731,106.7031'],
+    [' 21.03 , 105.84 ', '21.03,105.84'],
+    ['-90,180', '-90,180'],
+    ['106.7031, 10.7731', '10.7731,106.7031'],
+  ])('reads "%s"', (text, point) => expect(parsePoint(text)).toBe(point))
 
-  it.each(['', '10.7731', '106.7031,10.7731', '10,7731,106,7031', 'a,b'])('rejects "%s"', (text) =>
-    expect(isValidPoint(text)).toBe(false),
+  it.each(['', '10.7731', '95,105', '10,7731,106,7031', 'a,b', '.5,106', '10.,106'])('rejects "%s"', (text) =>
+    expect(parsePoint(text)).toBeNull(),
   )
 })

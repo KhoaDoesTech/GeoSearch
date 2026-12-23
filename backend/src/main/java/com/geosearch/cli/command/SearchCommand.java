@@ -15,8 +15,8 @@ import tools.jackson.databind.JsonNode;
         description = "Best result first. With a VietMap key each search counts for its quota, unless --sources "
                 + "dataset is given.",
         footer = {"%nExamples:",
-            "  geosearch search nha thuoc tran phu",
-            "  geosearch search \"197 Trần Phú\" --focus 10.776,106.700 --limit 5"})
+            "  ${COMMAND-FULL-NAME} nha thuoc tran phu",
+            "  ${COMMAND-FULL-NAME} \"197 Trần Phú\" --focus 10.776,106.700 --limit 5"})
 class SearchCommand extends ServerCommand {
 
     @Parameters(arity = "1..*", paramLabel = "<text>", description = "Name, address or a part of one")

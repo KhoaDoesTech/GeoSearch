@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import type { DatasetStatus, PlaceResponse } from '../../shared/api/types'
+import type { DatasetStatus } from '../../shared/api/types'
 import { boundaryOf, placeOf } from '../../shared/testing/place'
-import { datasetNote, hasPlacesWithoutProvince, needsData, usesVietmap, vietmapProblem } from './notes'
+import { datasetNote, hasPlacesWithoutProvince, needsData, vietmapProblem } from './notes'
 import { DEFAULT_OPTIONS } from './options'
 
 const STATUS: DatasetStatus = {
@@ -15,20 +15,6 @@ const STATUS: DatasetStatus = {
   skipped_rows: 0,
   max_file_size: 1,
 }
-
-describe('usesVietmap', () => {
-  const notSetUp = { vietmap_error: 'VietMap is not configured on the server.' } as PlaceResponse
-
-  it('believes the server', () => {
-    expect(usesVietmap(false, undefined)).toBe(false)
-    expect(usesVietmap(true, notSetUp)).toBe(true)
-  })
-
-  it('finds out from the results of an older server', () => {
-    expect(usesVietmap(undefined, undefined)).toBe(true)
-    expect(usesVietmap(undefined, notSetUp)).toBe(false)
-  })
-})
 
 describe('vietmapProblem', () => {
   it('explains a known reason and keeps the original', () => {
@@ -51,6 +37,7 @@ describe('datasetNote', () => {
     expect(datasetNote({ ...STATUS, places: 0, synced_at: null })).toMatch(/đang đọc/)
     expect(datasetNote({ ...STATUS, places: 0, sync_error: 'x' })).toMatch(/không tìm trong đó được/)
     expect(datasetNote({ ...STATUS, sync_error: 'x' })).toMatch(/dữ liệu cũ/)
+    expect(datasetNote({ ...STATUS, sync_error: 'The saved places are damaged and are not searched.' })).toMatch(/nạp lại/)
   })
 })
 

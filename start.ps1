@@ -22,11 +22,21 @@ $ProgressPreference = 'SilentlyContinue'
 $backendDir = Join-Path $PSScriptRoot 'backend'
 $frontendDir = Join-Path $PSScriptRoot 'frontend'
 
+# Java for Windows loses letters of a path that the language of the system does not have, such as those of Vietnamese.
+function Test-JavaPath([string]$Path) {
+    $codePage = Get-ItemPropertyValue 'HKLM:\SYSTEM\CurrentControlSet\Control\Nls\CodePage' -Name ACP
+    $encoding = [Text.Encoding]::GetEncoding([int]$codePage)
+    return $encoding.GetString($encoding.GetBytes($Path)) -eq $Path
+}
+
 function Find-Java {
     $javaHome = $env:JAVA_HOME
     if (-not $javaHome) { $javaHome = [Environment]::GetEnvironmentVariable('JAVA_HOME', 'Machine') }
     $java = if ($javaHome) { Join-Path $javaHome 'bin\java.exe' } else { 'java' }
-    if (-not (Get-Command $java -ErrorAction SilentlyContinue)) { throw 'Java 21 is needed. Install it or set JAVA_HOME.' }
+    if (-not (Get-Command $java -ErrorAction SilentlyContinue)) {
+        if ($javaHome) { throw "JAVA_HOME is $javaHome, but there is no Java. Set it to the folder of Java 21 or remove it." }
+        throw 'Java 21 or newer is needed. Install it, then open a new terminal.'
+    }
     # Java 8 does not know --version and answers nothing.
     $first = & $java --version | Select-Object -First 1
     $version = if ($first -match '\d+') { [int]$Matches[0] } else { 8 }
@@ -36,7 +46,7 @@ function Find-Java {
 }
 
 function Assert-Node {
-    if (-not (Get-Command node -ErrorAction SilentlyContinue)) { throw 'Node.js 22.12 or newer is needed.' }
+    if (-not (Get-Command node -ErrorAction SilentlyContinue)) { throw 'Node.js 22.12 or newer is needed. Install it, then open a new terminal.' }
     $version = [version]((node --version).TrimStart('v') -split '-')[0]
     if ($version -lt [version]'22.12') { throw "Node.js 22.12 or newer is needed, found $version." }
 }
@@ -81,11 +91,14 @@ function Start-Database {
 
 # Environment variables that are set here are put back afterwards, so that the next run starts clean.
 $saved = @{}
-'JAVA_HOME', 'GEOSEARCH_BACKEND_URL', 'GEOSEARCH_DATABASE_URL', 'POSTGRES_PORT' |
+'JAVA_HOME', 'MAVEN_USER_HOME', 'GEOSEARCH_BACKEND_URL', 'GEOSEARCH_DATABASE_URL', 'POSTGRES_PORT' |
     ForEach-Object { $saved[$_] = [Environment]::GetEnvironmentVariable($_) }
 $processes = @()
 $stopped = $false
 try {
+    if (-not (Test-JavaPath $PSScriptRoot)) {
+        throw "Java cannot run in $PSScriptRoot. Move GeoSearch to a path with English letters only, such as C:\GeoSearch"
+    }
     Import-Settings | ForEach-Object { if (-not $saved.ContainsKey($_)) { $saved[$_] = $null } }
     if (-not $BackendPort) { $BackendPort = @($env:BACKEND_PORT, $env:GEOSEARCH_PORT, 8080 -ne $null)[0] }
     if (-not $FrontendPort) { $FrontendPort = @($env:FRONTEND_PORT, 5173 -ne $null)[0] }
@@ -103,6 +116,8 @@ try {
         try { npm ci; if ($LASTEXITCODE -ne 0) { throw 'npm ci failed.' } } finally { Pop-Location }
     }
     Write-Host 'Building the backend...'
+    # The build tool is otherwise kept in the folder of the user, whose name can have such letters too.
+    if (-not $env:MAVEN_USER_HOME -and -not (Test-JavaPath $HOME)) { $env:MAVEN_USER_HOME = Join-Path $backendDir 'target\maven' }
     Push-Location $backendDir
     try {
         & .\mvnw.cmd -B -ntp -q package '-Dmaven.test.skip=true'

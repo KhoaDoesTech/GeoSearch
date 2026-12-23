@@ -12,13 +12,16 @@ export function UploadPanel({ dataset, dragging }: { dataset: Dataset; dragging:
   const sender = useRef<HTMLButtonElement>(null)
   const name = useId()
 
-  // The button to choose a file goes away with the choice, so the next step takes the focus.
+  // The button that was pressed goes away with the choice and with its end, so the next step takes the focus.
+  const hadFile = useRef(file !== null)
   useEffect(() => {
     if (file) sender.current?.focus()
+    else if (hadFile.current && document.activeElement === document.body) chooser.current?.focus()
+    hadFile.current = file !== null
   }, [file])
 
   return (
-    <section className="panel upload" aria-labelledby={`${name}-title`}>
+    <section className="panel" aria-labelledby={`${name}-title`}>
       <h2 id={`${name}-title`}>Nạp từ file</h2>
       <fieldset className="modes">
         <legend>File này dùng để làm gì?</legend>
@@ -52,6 +55,7 @@ export function UploadPanel({ dataset, dragging }: { dataset: Dataset; dragging:
               className={replacing ? 'button danger' : 'button primary'}
               // Not disabled, so that it keeps the focus while the file is sent.
               aria-disabled={changing}
+              aria-busy={changing}
               onClick={() => !changing && upload(file, mode)}
             >
               {changing && <span className="spinner" />}
@@ -61,10 +65,7 @@ export function UploadPanel({ dataset, dragging }: { dataset: Dataset; dragging:
               type="button"
               className="button"
               disabled={changing}
-              onClick={() => {
-                chooseFile(null)
-                requestAnimationFrame(() => chooser.current?.focus())
-              }}
+              onClick={() => chooseFile(null)}
             >
               Bỏ file
             </button>

@@ -7,7 +7,7 @@ import { Icon } from '../../shared/ui/Icon'
 import { Message } from '../../shared/ui/Message'
 import { Sheet } from '../../shared/ui/Sheet'
 import { ChangeNotice } from './ChangeNotice'
-import { fieldsOf, NEW_PLACE, rowOf, type Field } from './fields'
+import { fieldsOf, isIdColumn, NEW_PLACE, rowOf, type Field } from './fields'
 import type { Dataset } from './useDataset'
 
 const HINTS: Record<string, { label: string; placeholder: string; required: boolean }> = {
@@ -41,6 +41,8 @@ export function PlaceEditor({ place, dataset, onClose }: Props) {
   /** The rows of the other names of the same place, which are sent along because all rows are replaced together. */
   const [otherRows, setOtherRows] = useState<Row[]>([])
   const [problem, setProblem] = useState<Problem | null>(null)
+  /** The field that has to be fixed. */
+  const [invalid, setInvalid] = useState<number | null>(null)
   const [loading, setLoading] = useState(place !== null)
   const { notice, changing, save, dismiss } = dataset
   const closed = useRef(false)
@@ -73,21 +75,33 @@ export function PlaceEditor({ place, dataset, onClose }: Props) {
     }
   }, [id, payload])
 
+  const fieldId = (index: number) => `${formId}-${index}`
+  // Focused after it is marked, so that a screen reader says both.
+  useEffect(() => {
+    if (invalid !== null) document.getElementById(`${formId}-${invalid}`)?.focus()
+  }, [formId, invalid])
+
   const update = (index: number, change: Partial<Field>) =>
     setFields((current) => current.map((field, i) => (i === index ? { ...field, ...change } : field)))
 
   async function submit(event: FormEvent) {
     event.preventDefault()
     if (changing) return
-    setProblem(null)
     const result = rowOf(fields)
-    if ('problem' in result) return setProblem({ message: result.problem })
+    if ('problem' in result) {
+      setProblem({ message: result.problem })
+      return setInvalid(result.field)
+    }
+    setProblem(null)
     const { row } = result
     if (!place) {
       // Saving would replace a place that has this Id already.
       const taken = await idProblem(row.Id)
       if (closed.current) return
-      if (taken) return setProblem(taken)
+      if (taken) {
+        setProblem(taken)
+        return setInvalid(fields.findIndex(({ column }) => isIdColumn(column)))
+      }
     }
     save([row, ...otherRows], place ? titleOf(place) : row.Name, onClose)
   }
@@ -96,6 +110,13 @@ export function PlaceEditor({ place, dataset, onClose }: Props) {
     <Sheet
       title={place ? 'Sửa địa điểm' : 'Thêm một địa điểm'}
       onClose={onClose}
+      notice={
+        problem ? (
+          <Message tone="error" problem={problem} />
+        ) : (
+          notice && notice.state !== 'done' && <ChangeNotice key={notice.id} notice={notice} onDismiss={dismiss} />
+        )
+      }
       footer={
         <>
           <button type="button" className="button" onClick={onClose}>
@@ -117,7 +138,11 @@ export function PlaceEditor({ place, dataset, onClose }: Props) {
         className="fields"
         onSubmit={submit}
         // A failed change would be sent again as it was when the key is given, without what is typed now.
-        onChange={() => notice?.state === 'failed' && dismiss()}
+        onChange={() => {
+          setProblem(null)
+          setInvalid(null)
+          if (notice?.state === 'failed') dismiss()
+        }}
       >
         {loading && (
           <p className="hint" role="status">
@@ -128,7 +153,9 @@ export function PlaceEditor({ place, dataset, onClose }: Props) {
           added ? (
             <div key={i} className="added-field">
               <input
+                id={fieldId(i)}
                 className="input"
+                aria-invalid={i === invalid}
                 aria-label="Tên cột"
                 placeholder="Tên cột"
                 autoFocus
@@ -159,7 +186,9 @@ export function PlaceEditor({ place, dataset, onClose }: Props) {
                 {fixed && <span className="muted"> (không đổi được)</span>}
               </span>
               <input
+                id={fieldId(i)}
                 className="input"
+                aria-invalid={i === invalid}
                 value={value}
                 placeholder={place ? undefined : HINTS[column]?.placeholder}
                 required={!place && HINTS[column]?.required}
@@ -180,10 +209,7 @@ export function PlaceEditor({ place, dataset, onClose }: Props) {
             Thêm cột khác
           </button>
         )}
-        {problem && <Message tone="error" problem={problem} />}
       </form>
-      {/* Beside the form, because asking for the admin key is a form of its own. */}
-      {notice && notice.state !== 'done' && <ChangeNotice key={notice.id} notice={notice} onDismiss={dismiss} />}
     </Sheet>
   )
 }

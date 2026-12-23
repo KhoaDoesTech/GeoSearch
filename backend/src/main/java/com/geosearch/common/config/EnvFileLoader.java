@@ -1,7 +1,7 @@
 package com.geosearch.common.config;
 
+import com.geosearch.common.util.Encodings;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -32,7 +32,8 @@ public class EnvFileLoader implements PropertySourceLoader {
     @Override
     public List<PropertySource<?>> load(String name, Resource resource) throws IOException {
         Map<String, Object> variables = new LinkedHashMap<>();
-        resource.getContentAsString(StandardCharsets.UTF_8).replaceFirst("^" + BYTE_ORDER_MARK, "").lines()
+        byte[] content = resource.getContentAsByteArray();
+        new String(content, Encodings.of(content)).replaceFirst("^" + BYTE_ORDER_MARK, "").lines()
                 .map(LINE::matcher)
                 .filter(Matcher::matches)
                 .forEach(line -> variables.put(line.group(1), value(line.group(2))));

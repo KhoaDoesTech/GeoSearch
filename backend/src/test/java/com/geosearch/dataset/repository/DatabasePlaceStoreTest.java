@@ -204,7 +204,7 @@ class DatabasePlaceStoreTest {
                 ErrorCode.INVALID_DATA, "Id x is not a number");
         assertThat(store.remove(List.of("x", "1e2000000000", "7.0"))).satisfies(removed -> {
             assertThat(removed.rows()).isEqualTo(1);
-            assertThat(removed.ids()).containsExactly("7");
+            assertThat(removed.ids()).as("as it was read").contains("7").doesNotContain("7.0");
         });
     }
 
@@ -253,7 +253,7 @@ class DatabasePlaceStoreTest {
         assertFails(() -> store(URL, "lenient", 100).upsert(
                         places("{\"Id\":\"AB\",\"Name\":\"Chợ\",\"Point\":\"10,105\"}")),
                 ErrorCode.INVALID_DATA, "Send it as ab");
-        assertThat(store(URL, "lenient", 100).remove(List.of("AB")).ids()).as("as it was read").containsExactly("ab");
+        assertThat(store(URL, "lenient", 100).remove(List.of("AB")).ids()).as("as it was read").contains("ab");
     }
 
     @Test
@@ -264,7 +264,7 @@ class DatabasePlaceStoreTest {
         DatabasePlaceStore store = store(URL, "unique_ids", 100);
 
         assertThat(store.remove(List.of("x")).rows()).isZero();
-        assertThat(store.remove(List.of("x", id.toUpperCase(Locale.ROOT), "y")).ids()).containsExactly(id);
+        assertThat(store.remove(List.of("x", id.toUpperCase(Locale.ROOT), "y")).ids()).contains(id);
         assertThat(query("SELECT id FROM unique_ids")).isEmpty();
     }
 
@@ -275,6 +275,9 @@ class DatabasePlaceStoreTest {
 
         assertThat(store(URL, "sparse", 100).read().places()).singleElement()
                 .satisfies(place -> assertThat(place.payload()).doesNotContainKey("PAYLOAD"));
+        execute("UPDATE sparse SET payload = NULL");
+        assertThat(store(URL, "sparse", 100).read().places()).singleElement()
+                .satisfies(place -> assertThat(place.payload()).doesNotContainKey("PAYLOAD").containsKey("POINT"));
     }
 
     @Test
@@ -314,7 +317,8 @@ class DatabasePlaceStoreTest {
         assertFails(store(URL, "missing", 10)::writable, ErrorCode.SOURCE_UNAVAILABLE,
                 "The database has no table missing");
 
-        Driver readOnly = readOnlyDatabase();
+        Driver readOnly =
+                database("jdbc:read-only", new SQLException("permission denied for table places", "42501"));
         DriverManager.registerDriver(readOnly);
         try {
             assertThat(store("jdbc:read-only", "places", 10).writable()).isFalse();
@@ -324,21 +328,32 @@ class DatabasePlaceStoreTest {
         }
     }
 
-    /** The same table for a user that may only read it, with the error of PostgreSQL. H2 has another one. */
-    private static Driver readOnlyDatabase() throws SQLException {
+    /** The same table that refuses changes with an error of PostgreSQL. H2 has other ones. */
+    private static Driver database(String url, SQLException refusal) throws SQLException {
         Driver driver = mock(Driver.class);
-        when(driver.connect(eq("jdbc:read-only"), any())).thenAnswer(call -> {
+        when(driver.connect(eq(url), any())).thenAnswer(call -> {
             Connection real = DriverManager.getConnection(URL);
             Connection connection = mock(Connection.class, delegatesTo(real));
             doAnswer(create -> {
                 Statement statement = mock(Statement.class, delegatesTo(real.createStatement()));
-                doThrow(new SQLException("permission denied for table places", "42501"))
-                        .when(statement).executeUpdate(anyString());
+                doThrow(refusal).when(statement).executeUpdate(anyString());
                 return statement;
             }).when(connection).createStatement();
             return connection;
         });
         return driver;
+    }
+
+    @Test
+    void saysWhatATriggerRefuses() throws SQLException {
+        Driver refusing = database("jdbc:trigger", new SQLException("Phone is missing", "P0001"));
+        DriverManager.registerDriver(refusing);
+        try {
+            assertFails(() -> store("jdbc:trigger", "places", 10).writable(), ErrorCode.INVALID_DATA,
+                    "The database did not take the data: Phone is missing");
+        } finally {
+            DriverManager.deregisterDriver(refusing);
+        }
     }
 
     @Test

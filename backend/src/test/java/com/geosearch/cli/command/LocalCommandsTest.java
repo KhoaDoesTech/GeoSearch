@@ -15,6 +15,7 @@ import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -51,8 +52,11 @@ class LocalCommandsTest {
             GEOSEARCH_WEB_ENABLED             | perhaps      | GEOSEARCH_WEB_ENABLED: must be true or false
             GEOSEARCH_API_DOCS                | 2            | GEOSEARCH_API_DOCS: must be true or false
             GEOSEARCH_MAX_UPLOAD_SIZE         | big          | GEOSEARCH_MAX_UPLOAD_SIZE: must be a size such as 50MB
-            GEOSEARCH_MAX_UPLOAD_SIZE         | 3GB          | GEOSEARCH_MAX_UPLOAD_SIZE: must be more than 0
+            GEOSEARCH_MAX_UPLOAD_SIZE         | 3GB          | GEOSEARCH_MAX_UPLOAD_SIZE: must be from 1KB to
+            GEOSEARCH_MAX_UPLOAD_SIZE         | 100          | written with its unit as in 50MB
             GEOSEARCH_VIETMAP_TIMEOUT         | soon         | GEOSEARCH_VIETMAP_TIMEOUT: must be a time such as 3s
+            GEOSEARCH_VIETMAP_TIMEOUT         | 3            | GEOSEARCH_VIETMAP_TIMEOUT: must be at least 100ms
+            GEOSEARCH_VIETMAP_TIMEOUT         | -3s          | GEOSEARCH_VIETMAP_TIMEOUT: must be at least 100ms
             GEOSEARCH_VIETMAP_BASE_URL        | maps         | GEOSEARCH_VIETMAP_BASE_URL is no web address
             GEOSEARCH_WEIGHTS_TEXT            | a lot        | GEOSEARCH_WEIGHTS_TEXT: must be a number
             GEOSEARCH_WEIGHTS_TEXT            | -1           | GEOSEARCH_WEIGHTS_TEXT: Every weight must be
@@ -65,6 +69,20 @@ class LocalCommandsTest {
 
         assertThat(result.out()).contains("PROBLEM", message).doesNotContain("hidden");
         assertThat(result.exitCode()).isEqualTo(1);
+    }
+
+    @Test
+    void aProblemOfTwoPropertiesIsListedOnce() {
+        assertThat(check(Map.of("GEOSEARCH_MAX_UPLOAD_SIZE", "big")).out())
+                .containsOnlyOnce("GEOSEARCH_MAX_UPLOAD_SIZE: must be");
+    }
+
+    @Test
+    void aFolderThatCannotExistIsAProblem() {
+        assertThat(check(Map.of("GEOSEARCH_DATA_DIR", "a\0b")).out())
+                .contains("PROBLEM", "GEOSEARCH_DATA_DIR: This is no path");
+        assertThat(check(Map.of("GEOSEARCH_IMPORT_PATH", "a\0b")).out())
+                .contains("PROBLEM", "GEOSEARCH_IMPORT_PATH cannot be read");
     }
 
     @Test
@@ -95,12 +113,12 @@ class LocalCommandsTest {
     }
 
     @Test
+    @Timeout(30)
     void saysThatThePortIsUsedByAnotherProgram() throws IOException {
+        // It accepts connections and never answers.
         try (ServerSocket other = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
             Output result = check(Map.of("SERVER_ADDRESS", "127.0.0.1", "GEOSEARCH_PORT", "" + other.getLocalPort()));
 
-            // It accepts connections and never answers.
-            other.close();
             assertThat(result.out()).contains("The server cannot listen on " + other.getLocalPort());
             assertThat(result.exitCode()).isEqualTo(1);
         }

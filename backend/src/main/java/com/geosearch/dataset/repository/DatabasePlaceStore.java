@@ -1,5 +1,6 @@
 package com.geosearch.dataset.repository;
 
+import com.geosearch.common.config.InvalidSettingException;
 import com.geosearch.common.exception.ApiException;
 import com.geosearch.common.exception.ErrorCode;
 import com.geosearch.common.util.FreeMemory;
@@ -50,6 +51,8 @@ public class DatabasePlaceStore implements PlaceStore {
     private static final int CHUNK = 1_000;
     /** Of PostgreSQL: a database that is only read, such as a replica, and a view that takes no changes. */
     private static final Set<String> READ_ONLY_STATES = Set.of("25006", "55000", "42809", "0A000");
+    /** Of PostgreSQL: an error that a trigger raises, and a value for a column that the database fills itself. */
+    private static final Set<String> REFUSED_STATES = Set.of("P0001", "428C9");
     /** A name, or a quoted name, with an optional schema. */
     private static final Pattern TABLE_NAME = Pattern.compile(
             "(?:[\\p{L}_][\\p{L}\\p{N}_$]*|\"[^\"]+\")(?:\\.(?:[\\p{L}_][\\p{L}\\p{N}_$]*|\"[^\"]+\"))?");
@@ -64,7 +67,7 @@ public class DatabasePlaceStore implements PlaceStore {
         this.url = DatabaseUrl.parse(config.url().strip());
         this.table = config.table().strip();
         if (!TABLE_NAME.matcher(table).matches()) {
-            throw new IllegalArgumentException("geosearch.dataset.database.table is not a table name: " + table);
+            throw new InvalidSettingException("GEOSEARCH_DATABASE_TABLE", "This is not a table name: " + table);
         }
         this.timeout = config.timeout();
         this.maxRows = maxRows;
@@ -120,7 +123,9 @@ public class DatabasePlaceStore implements PlaceStore {
             }
             int rows = delete(connection, columns, stored);
             connection.commit();
-            return new Removed(rows, stored);
+            // Also those that were deleted in the table before, which are still searched.
+            wanted.addAll(stored);
+            return new Removed(rows, wanted);
         });
     }
 
@@ -157,9 +162,10 @@ public class DatabasePlaceStore implements PlaceStore {
         try {
             return connect(true, connection -> {
                 PlaceTable columns = describe(connection);
-                String id = columns.quoted(columns.id());
+                // Not the id, which can be a column that the database fills itself.
+                String name = columns.quoted(columns.placeName());
                 try (Statement statement = statement(connection.createStatement())) {
-                    statement.executeUpdate("UPDATE " + table + " SET " + id + " = " + id + " WHERE 1 = 0");
+                    statement.executeUpdate("UPDATE " + table + " SET " + name + " = " + name + " WHERE 1 = 0");
                 }
                 return true;
             });
@@ -457,7 +463,7 @@ public class DatabasePlaceStore implements PlaceStore {
                     "The table " + table + " cannot be changed: " + message);
         }
         // Also a constraint or a duplicate key.
-        if (write && (isRefusedValue(state) || state.startsWith("23"))) {
+        if (write && (isRefusedValue(state) || state.startsWith("23") || REFUSED_STATES.contains(state))) {
             return new ApiException(ErrorCode.INVALID_DATA, "The database did not take the data: " + message);
         }
         String reason = switch (state.length() < 2 ? "" : state.substring(0, 2).toUpperCase(Locale.ROOT)) {

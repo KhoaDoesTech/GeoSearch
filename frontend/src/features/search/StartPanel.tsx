@@ -12,10 +12,10 @@ interface Props {
 /** Below the empty search field: searches that find something, and what is searched. */
 export function StartPanel({ dataset, vietmap, onSearch }: Props) {
   const { status } = dataset
-  const examples = useExamples(status && status.places > 0 ? (status.updated_at ?? '') : null)
+  const examples = useExamples(status?.places ? (status.updated_at ?? '') : null)
   return (
     <div className="start wrap">
-      {status?.places !== 0 && (
+      {!!status?.places && (
         <section aria-labelledby="start-examples">
           <h2 id="start-examples">Tìm thử trong dữ liệu của bạn</h2>
           {examples?.length === 0 ? (

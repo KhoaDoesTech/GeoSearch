@@ -153,6 +153,32 @@ class PlaceSearchEngineTest {
     }
 
     @Test
+    void theSameToneDecidesBetweenEqualPlaces() {
+        PlaceSearchEngine markets = engineWith(List.of(place("a", "Chợ Phượng"), place("b", "Chợ Phương")));
+
+        assertThat(search(markets, "chợ phương", null, 5)).extracting(hit -> hit.place().id()).containsExactly("b", "a");
+        assertThat(search(markets, "chợ phượng", null, 5)).extracting(hit -> hit.place().id()).containsExactly("a", "b");
+        assertThat(search(markets, "cho phuong", null, 5)).extracting(hit -> hit.place().id()).containsExactly("a", "b");
+    }
+
+    @Test
+    void namesThatDifferByAccentsAreTwoResults() {
+        PlaceSearchEngine neighbours = engineWith(List.of(place("a", "Lê Lai Tân"), place("b", "Lê Lài Tân")));
+
+        assertThat(search(neighbours, "lê lài tân", null, 5)).extracting(hit -> hit.place().id())
+                .containsExactly("b", "a");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"4ps, Pizza 4P's", "mcdonalds, McDonald’s", "mcdonald's, McDonald’s", "loreal, L'Oréal"})
+    void apostrophesNeedNotBeTyped(String query, String name) {
+        PlaceSearchEngine shops = engineWith(List.of(place("a", "Pizza 4P's"), place("b", "McDonald’s"),
+                place("c", "L'Oréal")));
+
+        assertThat(search(shops, query, null, 5)).extracting(hit -> hit.place().name()).containsExactly(name);
+    }
+
+    @Test
     void rowsThatLookTheSameAreOneResult() {
         PlaceSearchEngine twins = engineWith(List.of(
                 new Place("a", "Chợ Mới", Address.of("Phố Huế"), new GeoPoint(21, 105), Map.of()),
@@ -338,13 +364,18 @@ class PlaceSearchEngineTest {
     }
 
     @Test
-    void placesBelowTheOnesComparedByAccentsStayBelowThem() {
+    void allPlacesAreComparedByTheirAccents() {
         List<Place> places = IntStream.range(0, 180)
                 .mapToObj(i -> place("id" + i, i == 3 ? "Chợ Phượng Số 1003" : "Chợ Phương Số " + (1_000 + i)))
                 .toList();
 
         assertThat(search(engineWith(places), "chợ phượng", null, 5)).extracting(hit -> hit.place().id())
                 .containsExactly("id3", "id0", "id1", "id2", "id4");
+        assertThat(search(engineWith(IntStream.range(0, 180).mapToObj(i -> new Place("id" + i,
+                i == 0 ? "Quán Hòa Phát" : "Quán Hoạ Phát", Address.of(""), new GeoPoint(20 + i / 100.0, 105),
+                Map.of())).toList()), "quán hòa phát", null, 1_000))
+                .as("the last ones are not the same name either")
+                .filteredOn(hit -> hit.score().match() == Score.MatchType.EXACT).hasSize(1);
     }
 
     @Test

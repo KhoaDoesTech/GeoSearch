@@ -182,8 +182,14 @@ class ServerCommandsTest {
     }
 
     @Test
+    void takesTheAddressOfTheApiAndExplainsAWrongPath() {
+        assertThat(geosearch.run("status", url + "/api/v1/").exitCode()).isZero();
+        assertThat(geosearch.run("status", url + "/du-lieu").err()).contains("Is --url the address of the server");
+    }
+
+    @Test
     void neverShowsTheKeyThatIsRefused() {
-        for (String key : List.of("wrong-key", "schlüssel\u0001", "")) {
+        for (String key : List.of("wrong-key", "schlüssel\u0001", "wrong-key-${NAME}", "")) {
             Output result = new CommandRunner(folder, Map.of("GEOSEARCH_ADMIN_KEY", key)).run("delete", url, "old");
 
             assertThat(result.exitCode()).isEqualTo(1);
