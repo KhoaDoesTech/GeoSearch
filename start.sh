@@ -74,8 +74,15 @@ frontend=$!
 trap 'kill "$backend" "$frontend" 2>/dev/null || true; wait' EXIT
 trap 'exit 130' INT TERM
 
-echo "Web page: http://localhost:$frontend_port, API docs: http://localhost:$backend_port/scalar. Ctrl+C stops both."
+ready=
 while kill -0 "$backend" 2>/dev/null && kill -0 "$frontend" 2>/dev/null; do
+    # Liveness: the server answers, also while a database is still being read.
+    if [ -z "$ready" ] && node -e 'fetch(process.argv[1]).then(({ ok }) => process.exit(ok ? 0 : 1), () => process.exit(1))' \
+        "http://localhost:$backend_port/actuator/health/liveness"; then
+        ready=1
+        printf '\nReady. Web page: %s, API docs: %s. Ctrl+C stops both.\n' \
+            "http://localhost:$frontend_port" "http://localhost:$backend_port/scalar"
+    fi
     sleep 1
 done
 fail "The backend or the web page stopped. See the messages above, the backend also writes backend/logs."
