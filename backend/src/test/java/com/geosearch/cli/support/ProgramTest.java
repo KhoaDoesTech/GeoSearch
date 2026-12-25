@@ -10,7 +10,7 @@ class ProgramTest {
     @Test
     void aJarOnItsOwnIsCalledWithJava() {
         assertThat(Program.nameFor("target/geosearch.jar")).isEqualTo("java -jar target/geosearch.jar");
-        assertThat(Program.nameFor("C:\\My Apps\\geosearch.jar")).isEqualTo("java -jar \"C:\\My Apps\\geosearch.jar\"");
+        assertThat(Program.nameFor("My Apps/geosearch.jar")).isEqualTo("java -jar \"My Apps/geosearch.jar\"");
     }
 
     @Test
