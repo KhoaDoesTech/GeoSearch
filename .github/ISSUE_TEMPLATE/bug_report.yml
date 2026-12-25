@@ -13,12 +13,12 @@ body:
   - type: input
     attributes:
       label: Version
-      placeholder: 0.2.1, or the commit
+      placeholder: 0.3.0, or the commit
     validations: { required: true }
   - type: dropdown
     attributes:
       label: How do you run it?
-      options: [Docker, Download for Windows or Linux, JAR file, From the source code]
+      options: [Docker, Download for Windows, macOS or Linux, JAR file, From the source code]
     validations: { required: true }
   - type: textarea
     attributes:
