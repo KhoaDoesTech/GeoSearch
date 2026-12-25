@@ -11,9 +11,13 @@ import java.util.Collections;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -24,9 +28,9 @@ class VietmapClientTest {
     private static final VietmapClient.Response NOTHING = new VietmapClient.Response(List.of(), null);
 
     @Test
-    void sendsUnaccentedTextAndReadsTheResponse() throws Exception {
+    void sendsTheTextAsItWasTypedAndReadsTheResponse() throws Exception {
         try (VietmapStub stub = VietmapStub.ok("[{\"ref_id\":\"auto:1\",\"name\":\"Chợ Phượng\",\"boundaries\":[{\"id\":12}]}]")) {
-            VietmapClient.Response response = stub.client(" key+/= ").search("Chợ Phượng & 36/B", new GeoPoint(10.5, 106.25),
+            VietmapClient.Response response = stub.client(" key+/= ").search("Chợ Phượng & 18/C", new GeoPoint(10.5, 106.25),
                     Map.of("display_type", "3")).join();
 
             assertThat(response.error()).isNull();
@@ -37,7 +41,7 @@ class VietmapClientTest {
             assertThat(stub.requests()).singleElement().satisfies(uri -> {
                 assertThat(uri.getPath()).isEqualTo("/api/autocomplete/v4");
                 assertThat(uri.getRawQuery().split("&")).containsExactlyInAnyOrder(
-                        "apikey=key%2B%2F%3D", "text=cho%20phuong%20%26%2036%2Fb", "display_type=3",
+                        "apikey=key%2B%2F%3D", "text=Ch%E1%BB%A3%20Ph%C6%B0%E1%BB%A3ng%20%26%2018%2FC", "display_type=3",
                         "focus=10.5%2C106.25");
             });
         }
@@ -101,11 +105,14 @@ class VietmapClientTest {
             for (Future<VietmapClient.Response> response : running) {
                 assertThat(response.get().places()).hasSize(1);
             }
-            client.search("cho phuong ", null, Map.of()).join();
+            client.search("Chợ Phượng ", null, Map.of()).join();
             assertThat(stub.requests()).hasSize(1);
 
+            client.search("cho phuong", null, Map.of()).join();
+            assertThat(stub.requests()).as("accents can make a difference for VietMap").hasSize(2);
+
             client.search("cho phuong", new GeoPoint(10, 105), Map.of()).join();
-            assertThat(stub.requests()).as("another location is another search").hasSize(2);
+            assertThat(stub.requests()).as("another location is another search").hasSize(3);
         }
     }
 
@@ -113,10 +120,71 @@ class VietmapClientTest {
     void leavesVietmapAloneForAMomentAfterAnError() throws Exception {
         try (VietmapStub stub = new VietmapStub(500, "", Duration.ZERO)) {
             VietmapClient client = new VietmapClient(stub.vietmap("test-key", Duration.ofMinutes(1)), new SimpleMeterRegistry());
+            client.search("cho", null, Map.of()).join();
             String error = client.search("cho phuong", null, Map.of()).join().error();
 
             assertThat(client.search("cho ca", null, Map.of()).join().error()).isEqualTo(error).contains("500");
-            assertThat(stub.requests()).hasSize(1);
+            assertThat(stub.requests()).hasSize(2);
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, 2})
+    void failuresAreNoOutageWhileVietmapAnswersOthers(int seconds) throws Exception {
+        try (VietmapStub stub = VietmapStub.failingFor("loi", Duration.ofSeconds(seconds))) {
+            VietmapClient client = new VietmapClient(stub.vietmap("test-key", Duration.ofMinutes(1)), new SimpleMeterRegistry());
+            client.search("cho", null, Map.of()).join();
+            List<CompletableFuture<VietmapClient.Response>> failing = Stream.of("loi", "loi hai")
+                    .map(text -> client.search(text, null, Map.of())).toList();
+            Thread.sleep(300);
+            client.search("cho ca", null, Map.of()).join();
+
+            assertThat(failing).allSatisfy(search -> assertThat(search.join().error()).isNotNull());
+            assertThat(client.search("cho phuong", null, Map.of()).join().error()).isNull();
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, 2})
+    void oneFailureIsNoOutageWhenNobodyElseSearches(int seconds) throws Exception {
+        try (VietmapStub stub = VietmapStub.failingFor("loi", Duration.ofSeconds(seconds))) {
+            VietmapClient client = new VietmapClient(stub.vietmap("test-key", Duration.ofMinutes(1)), new SimpleMeterRegistry());
+            assertThat(client.search("loi", null, Map.of()).join().error()).isNotNull();
+            assertThat(client.search("cho", null, Map.of()).join().error()).isNull();
+            Thread.sleep(1100);
+            assertThat(client.search("loi hai", null, Map.of()).join().error()).isNotNull();
+            assertThat(client.search("cho ca", null, Map.of()).join().error()).isNull();
+        }
+    }
+
+    @Test
+    void anAnswerAboutOneSearchEndsTheOutage() throws Exception {
+        AtomicInteger status = new AtomicInteger(500);
+        try (VietmapStub stub = VietmapStub.answering(status::get)) {
+            VietmapClient client = new VietmapClient(stub.vietmap("test-key", Duration.ofMillis(200)), new SimpleMeterRegistry());
+            client.search("cho", null, Map.of()).join();
+            client.search("cho mo", null, Map.of()).join();
+            Thread.sleep(300);
+            status.set(400);
+            client.search("cho ca", null, Map.of()).join();
+            client.search("cho phuong", null, Map.of()).join();
+
+            assertThat(stub.requests()).hasSize(4);
+        }
+    }
+
+    @Test
+    void afterThePauseOneSearchTriesFirst() throws Exception {
+        try (VietmapStub stub = new VietmapStub(500, "", Duration.ofMillis(100))) {
+            VietmapClient client = new VietmapClient(stub.vietmap("test-key", Duration.ofMillis(500)), new SimpleMeterRegistry());
+            client.search("cho", null, Map.of()).join();
+            client.search("cho phuong", null, Map.of()).join();
+            Thread.sleep(600);
+            List<CompletableFuture<VietmapClient.Response>> searches = IntStream.range(0, 10)
+                    .mapToObj(i -> client.search("cho " + i, null, Map.of())).toList();
+
+            assertThat(searches).allSatisfy(search -> assertThat(search.join().error()).contains("500"));
+            assertThat(stub.requests()).hasSize(3);
         }
     }
 
@@ -127,7 +195,8 @@ class VietmapClientTest {
 
             assertThat(client.search("cho phuong", null, Map.of()).join().error()).isEqualTo("Cannot reach VietMap.");
             client.search("cho ca", null, Map.of()).join();
-            assertThat(stub.requests()).hasSize(1);
+            client.search("cho", null, Map.of()).join();
+            assertThat(stub.requests()).hasSize(2);
         }
     }
 

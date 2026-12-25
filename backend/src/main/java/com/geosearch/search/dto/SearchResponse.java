@@ -10,7 +10,7 @@ import java.util.List;
 public record SearchResponse(
         @Schema(description = "The text that was searched", example = "tran phu")
         String query,
-        @Schema(description = "Best first")
+        @Schema(description = "In the order to show")
         List<ScoredPlace> results,
         @Schema(description = "How many results each source had before the list was cut to `limit`")
         SearchOutcome.Total total,

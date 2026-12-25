@@ -14,11 +14,10 @@ interface Props {
   selected: Place | undefined
   vietmap: boolean
   onSelect: (place: Place) => void
-  onChoose: Search['choose']
+  onRefine: Search['refine']
 }
 
-/** How many results there are, and the ranked list. */
-export const ResultList = memo(function ResultList({ shown, selected, vietmap, onSelect, onChoose }: Props) {
+export const ResultList = memo(function ResultList({ shown, selected, vietmap, onSelect, onRefine }: Props) {
   const { response, options } = shown
   const { query, results, total } = response
   const highlighter = useMemo(() => highlighterFor(query), [query])
@@ -61,7 +60,7 @@ export const ResultList = memo(function ResultList({ shown, selected, vietmap, o
               className="button"
               onClick={() => {
                 focusMain()
-                onChoose(NO_FILTERS)
+                onRefine(NO_FILTERS)
               }}
             >
               Bỏ lọc và tìm lại
@@ -89,7 +88,7 @@ export const ResultList = memo(function ResultList({ shown, selected, vietmap, o
               className="button wide"
               onClick={() => {
                 before.current = results.length
-                onChoose({ limit: nextLimit })
+                onRefine({ limit: nextLimit })
               }}
             >
               Xem thêm, còn {formatNumber(found - results.length)} kết quả

@@ -19,36 +19,23 @@ Your own data knows those, but not the addresses around them. With GeoSearch, yo
 1. **Search both at once.** Your places are searched in memory while VietMap is still answering.
 2. **Score both alike.** VietMap sends no scores. GeoSearch rates the results of both sources by the same rules: the words
    that match, their order, and the distance to the user.
-3. **Join duplicates.** A place that both know appears once. It stays yours, with all your columns, and gets the `ref_id`
-   of VietMap.
-4. **Return one list.** The best match comes first, whichever source it is from. Your application can also ask for one
-   source, or put one of them first.
+3. **Join duplicates.** When name, street and location show that both sources have the same place, it appears once, also
+   when the names are written differently. It stays yours, with all your columns, and gets the `ref_id` of VietMap. When
+   this is not certain, both stay in the list.
+4. **Return one list.** The results of VietMap keep the order in which VietMap returned them, and your places are put
+   between them by their scores. Where you have no matching place, the list is exactly the answer of VietMap. Your
+   application can also ask for one source, or put one of them first.
 
-If one source is slow or fails, the other one still answers. So GeoSearch also works with only VietMap, or with only your
-own places.
+If one source fails, or VietMap does not answer within 3 seconds, you still get the results of the other one. So GeoSearch
+also works with only VietMap, or with only your own places.
 
 **Also included**
 
 - **Made for Vietnamese.** It finds text without accents, unfinished and joined words (`nhathuoc`), small typing errors,
-  short forms (`q5`, `tphcm`), and addresses from before and after the merger of July 2025.
+  short forms (`q5`, `tphcm`, `bv`), other spellings (`cafe` for `cà phê`), and addresses from before and after the merger of July 2025.
 - **Your data, all columns.** It reads Excel, CSV, JSON and PostgreSQL. Every place of yours returns its complete row.
 - **Runs on your side.** One program on your own computer or server, with a REST API and a web page. A database is optional.
 - **Ready for production.** Admin key, request limits, health checks, metrics and JSON logs.
-
-## Contents
-
-1. [How it works](#how-it-works)
-2. [Quick start](#quick-start): from nothing to the first hybrid search
-3. [Other ways to install](#other-ways-to-install): download or Docker
-4. [Connect VietMap](#connect-vietmap)
-5. [Load your own data](#load-your-own-data)
-6. [Where your data is kept](#where-your-data-is-kept): file, PostgreSQL or memory, and how to delete it
-7. [Settings](#settings)
-8. [Commands](#commands)
-9. [API](#api)
-10. [Open it on a phone](#open-it-on-a-phone)
-11. [Troubleshooting](#troubleshooting)
-12. [Documentation](#documentation) and [development](#development)
 
 ## Quick start
 
@@ -95,15 +82,15 @@ All commands below are run in this folder `GeoSearch`.
 
 ```powershell
 # Windows, in PowerShell
-Copy-Item .env.example .env
+Copy-Item backend\.env.example backend\.env
 ```
 
 ```bash
 # Linux, macOS
-cp .env.example .env
+cp backend/.env.example backend/.env
 ```
 
-Open `.env` in a text editor and write the key behind `VIETMAP_API_KEY=`.
+Open `backend/.env` in a text editor and write the key behind `VIETMAP_API_KEY=`.
 
 **No key yet?** Skip this step. GeoSearch then searches only your own places, until you add the key and start it again.
 
@@ -122,15 +109,31 @@ powershell -ExecutionPolicy Bypass -File start.ps1
 The first start downloads the libraries and takes a few minutes. It is ready when you see this line:
 
 ```text
-Ready. Web page: http://localhost:5173, API docs: http://localhost:8080/scalar. Ctrl+C stops both.
+Ready. Web page: http://localhost:5173, API docs: http://localhost:8080/scalar. Ctrl+C stops it.
 ```
 
 Leave this terminal open. Closing it or pressing `Ctrl+C` stops GeoSearch.
 
+**Only the API, without the web page?** Then you need no Node.js:
+
+```powershell
+# Windows, in PowerShell
+powershell -ExecutionPolicy Bypass -File start.ps1 -BackendOnly
+```
+
+```bash
+# Linux, macOS
+./start.sh --backend-only
+```
+
+The folder [`backend`](backend) also works on its own, without the rest of the project. Its
+[README](backend/README.md) has the commands, also to load places without the page.
+
 ### 5. Load the sample
 
-Open <http://localhost:5173>. A new server has no places, so load the sample with 100 made-up ones: press **Nạp file** and
-choose `backend/import/samples/places-basic.xlsx`. The page answers **Đã thêm 100. Hiện có 100 địa điểm.**
+Open <http://localhost:5173>, or <http://localhost:8080> with a download or Docker. A new server has no places, so load the
+sample with 100 made-up ones: press **Nạp file** and choose `places-basic.xlsx` in `backend/import/samples`, in a download in
+`import/samples`. The page answers **Đã thêm 100. Hiện có 100 địa điểm.**
 
 ![The start page of a new server, with the button to load a file](docs/src/images/page-start.png)
 
@@ -244,7 +247,7 @@ data/                           places that were added on the web page, appears 
 docs/                           the documentation as PDF
 ```
 
-Now [connect VietMap](#connect-vietmap), [load the sample](#5-load-the-sample) from `import/samples` and search.
+Now [connect VietMap](#connect-vietmap), [load the sample](#5-load-the-sample) and search.
 
 <details>
 <summary>What are the other files of a release?</summary>
@@ -301,8 +304,7 @@ VietMap Autocomplete is the second source of the hybrid search. It needs a key o
 
 4. Start GeoSearch again. The results of VietMap now appear in blue, between your own places in green.
 
-To test the key, run `.\geosearch.cmd check --vietmap` on Windows or `./geosearch.sh check --vietmap` on Linux and macOS.
-GeoSearch keeps the answers of VietMap for 10 minutes, so the same search again does not use up quota.
+To test the key, run the command `check --vietmap`, see [Commands](#commands). GeoSearch keeps the answers of VietMap for 10 minutes, so the same search again does not use up quota.
 
 ## Load your own data
 
@@ -311,7 +313,7 @@ GeoSearch keeps the answers of VietMap for 10 minutes, so the same search again 
 | Column | Required | Content | Example |
 | --- | --- | --- | --- |
 | `Id` | Yes | Your own code of the place, which never changes | `HM-00001` |
-| `Name` | Yes | The name that users search for | `Nhà Thuốc Hoa Mai` |
+| `Name` | Yes | The name that users search for, with the brand | `Nhà Thuốc Hoa Mai` |
 | `Point` | Yes | Latitude and longitude in one cell: `lat,lng` | `10.757,106.676` |
 | `Address` | Recommended | The complete address with its province | `197 Trần Phú, Phường 4, Quận 5, TP.HCM` |
 | Any other | No | Kept as it is, and returned with every result | `Phone`: `028 0000 1234` |
@@ -324,7 +326,7 @@ GeoSearch keeps the answers of VietMap for 10 minutes, so the same search again 
 | --- | --- |
 | Web page | Open **Dữ liệu** and press **Chọn file** |
 | Command | Windows: `.\geosearch.cmd import places.xlsx`. Linux and macOS: `./geosearch.sh import places.xlsx`. See [Commands](#commands) |
-| API | `curl -F "file=@places.xlsx" http://localhost:8080/api/v1/dataset/places` |
+| API | `curl -F "file=@places.xlsx" http://localhost:8080/api/v1/dataset/places`, in PowerShell with `curl.exe` |
 | Folder | Put the file into `import` (`backend/import` in the source code) and start GeoSearch again |
 
 A place with a new `Id` is added, one with a known `Id` is replaced, and all others stay. Rows that cannot be used are
@@ -347,61 +349,48 @@ in **one** place and read into memory again at the next start:
 
 Choose this when your places are already in a database, or when several servers share them.
 
-**Step 1. Create the table** in your database:
+1. Create the table, or a view with this name and these columns for a table that you already have:
 
-```sql
-CREATE TABLE places (
-    id      text PRIMARY KEY,
-    name    text NOT NULL,
-    address text,
-    lat     numeric(9, 6) NOT NULL,
-    lng     numeric(9, 6) NOT NULL,
-    payload jsonb            -- all other columns of your files
-);
-```
+   ```sql
+   CREATE TABLE places (
+       id      text PRIMARY KEY,
+       name    text NOT NULL,
+       address text,
+       lat     numeric(9, 6) NOT NULL,
+       lng     numeric(9, 6) NOT NULL,
+       payload jsonb            -- all other columns of your files
+   );
+   ```
 
-Do you have a table already? Keep it, and give it to GeoSearch as a view with these column names:
-`CREATE VIEW places AS SELECT shop_id AS id, title AS name, address, lat, lng FROM shops;`
+2. Write its address into [`.env`](#settings) and start GeoSearch again. From Docker, a database on the same computer is
+   `host.docker.internal` instead of `localhost`:
 
-**Step 2. Write the address into `.env`**, as [Settings](#settings) explains:
+   ```ini
+   GEOSEARCH_DATABASE_URL=postgresql://user:password@localhost:5432/mydatabase
+   ```
 
-```ini
-GEOSEARCH_DATABASE_URL=postgresql://user:password@localhost:5432/mydatabase
-```
+Changes on the page and through the API are written to the table at once. After a change made directly in the database, press
+**Đọc lại dữ liệu** or run the command `sync`. Chapters 3 and 4 of the [documentation](docs/GeoSearch-Documentation.pdf) have
+the details, such as a user that may only read.
 
-With Docker, a database on the same computer is `host.docker.internal` instead of `localhost`.
+### Use VietMap only
 
-**Step 3. Start GeoSearch again** and open **Dữ liệu** on the web page. **Nơi lưu thay đổi** now says **Database của bạn**.
-
-What to know:
-
-- Loading, adding, changing and deleting on the page or through the API changes the table at once.
-- After a change made directly in the database, press **Đọc lại dữ liệu** or call `POST /api/v1/dataset/sync`.
-- Places from before are not moved. To take them along, load the old file `data/places.json` with **Nạp file** once.
-- If the database fails, searches continue with the places in memory. Changes are refused until it is back.
-
-No PostgreSQL yet? With Docker, `start.ps1 -Database` or `./start.sh --database` in the source code starts one with samples.
-
-### Delete all places, or use VietMap only
-
-GeoSearch also works without places of your own. It then searches VietMap only and needs just a
-[VietMap key](#connect-vietmap).
-
-| You want | What to do |
-| --- | --- |
-| Delete all your places | Open **Dữ liệu**, press **Xoá hết dữ liệu** and confirm with **Xoá hết**. As a command: `delete --all --yes` |
-| Also remove the files of the folder `import` | Take them out of the folder, then press **Đọc lại dữ liệu** |
-| Stop using the database, but keep its table | Remove `GEOSEARCH_DATABASE_URL` from `.env` and start GeoSearch again |
-| Keep your places, but leave them out of one search | Choose **VietMap** above the results, or add `sources=vietmap` to the request |
-
-> [!WARNING]
-> Deleting all places cannot be undone. With a database, it empties your table `places`.
+GeoSearch also works without places of your own, and needs just a [VietMap key](#connect-vietmap). To delete your places,
+open **Dữ liệu** and press **Xoá hết dữ liệu**. This cannot be undone, and with a database it empties the table. Places
+from files in the folder `import` stay: take the files out and press **Đọc lại dữ liệu**. To leave your places out of one
+search, choose **VietMap** above the results, or add `sources=vietmap` to the request.
 
 ## Settings
 
-Every setting is optional and is read from a file named `.env` in the main folder, the one with `geosearch.cmd`:
+Every setting is optional and is read from a file named `.env`. Its place depends on how you run GeoSearch:
 
-1. Copy the template: `Copy-Item .env.example .env` in PowerShell, `cp .env.example .env` on Linux and macOS.
+| You use | Copy | To |
+| --- | --- | --- |
+| The source code, or only the folder `backend` | `backend/.env.example` | `backend/.env` |
+| Docker | `backend/.env.example` of the [source code](backend/.env.example) | `.env` beside `docker-compose.yml` |
+| A download | `.env.example` | `.env` beside `geosearch.cmd` or `geosearch.sh` |
+
+1. Copy the template as in this table.
 2. Open `.env` in a text editor and change the values you need. The others are the defaults and can stay.
 3. Start GeoSearch again. With Docker, run `docker compose up -d`.
 
@@ -413,7 +402,7 @@ Every setting is optional and is read from a file named `.env` in the main folde
 | `GEOSEARCH_PORT` | Use another port than 8080 |
 | `GEOSEARCH_ALLOWED_ORIGINS` | Let web pages on another address call the API |
 
-[`.env.example`](.env.example) lists all settings. Chapter 5 of the
+[`.env.example`](backend/.env.example) lists all settings. Chapter 5 of the
 [documentation](docs/GeoSearch-Documentation.pdf) explains each one.
 
 > [!IMPORTANT]
@@ -422,16 +411,14 @@ Every setting is optional and is read from a file named `.env` in the main folde
 
 ## Commands
 
-GeoSearch has commands for data and checks. `geosearch` alone is not installed on your system: call the script in the main
-folder, in a second terminal while the server runs.
+GeoSearch has commands for data and checks. Call the script in the main folder, in a second terminal while the server runs. In
+the source code, `start.ps1` or `start.sh` has to be run once before, because it builds the program.
 
 | You use | Call |
 | --- | --- |
 | Windows, source code or download | `.\geosearch.cmd status` |
 | Linux or macOS, source code or download | `./geosearch.sh status` |
 | Docker | `docker compose exec app geosearch status` |
-
-In the source code, start GeoSearch once before, because `start.ps1` and `start.sh` build the program.
 
 | Command | Purpose |
 | --- | --- |
@@ -443,8 +430,6 @@ In the source code, start GeoSearch once before, because `start.ps1` and `start.
 | `status` | Show what the running server holds |
 | `search tran phu` | Try a search |
 | `help` | List all commands. `help import` explains one |
-
-To try it with the sample in the source code: `.\geosearch.cmd import backend\import\samples\places-basic.xlsx`.
 
 ## API
 
@@ -480,24 +465,19 @@ same network, use the [download](#download) or [Docker](#docker) and then:
 
 ## Troubleshooting
 
-Run the command `check` first: `.\geosearch.cmd check` on Windows, `./geosearch.sh check` on Linux and macOS. It names what
-is wrong and how to fix it.
+Run the command `check` first, see [Commands](#commands). It names what is wrong and how to fix it.
 
 | What you see | What to do |
 | --- | --- |
 | `Java 21 or newer is needed` or `Node.js 22.12 or newer is needed` | [Install it](#1-install-the-tools), then open a **new** terminal |
 | `The term 'geosearch' is not recognized` | Call the script in the main folder: `.\geosearch.cmd` with `.\` in front, see [Commands](#commands) |
 | `The server is not built yet` | Start GeoSearch once with `start.ps1` or `start.sh` |
-| `No server answers at …` | The command needs a running server. Start it in another terminal |
-| `places.xlsx does not exist` | The name is an example. Write the path of your own file, or try `backend\import\samples\places-basic.xlsx` |
 | `Port 8080 is in use` or `Port 8080 was already in use` | Another program uses it, perhaps a second GeoSearch. Stop it, or set `GEOSEARCH_PORT=8081` in `.env` |
 | `start.ps1 cannot be loaded because running scripts is disabled` | Use the complete command: `powershell -ExecutionPolicy Bypass -File start.ps1` |
-| The page opens, but finds nothing | No places are loaded yet, see [Load the sample](#5-load-the-sample) |
 | No results of VietMap | Check that `.env` has the **Services** key, and that you started GeoSearch again |
-| Rows of your file are missing | The page lists them with the reason under **dòng bị bỏ qua** |
 | Docker: `cannot connect to the Docker daemon` | Start Docker Desktop and wait until it is running |
 
-If this does not help, open an [issue](https://github.com/KhoaDoesTech/GeoSearch/issues/new/choose).
+The [documentation](docs/GeoSearch-Documentation.pdf) has more in chapters 2, 4 and 6. If this does not help, open an [issue](https://github.com/KhoaDoesTech/GeoSearch/issues/new/choose).
 
 ## Documentation
 
@@ -505,14 +485,14 @@ Everything is in one PDF: **[GeoSearch Documentation](docs/GeoSearch-Documentati
 
 | Chapter | For |
 | --- | --- |
-| 1 About GeoSearch | Everyone: what it does, security and limits |
+| 1 About GeoSearch | Everyone: what it does, security, limits |
 | 2 Web page | People who use the web page |
 | 3 Your data | People who prepare the data |
 | 4 Installation and operation | Administrators: install, secure, operate, update |
 | 5 Settings, 6 Commands | Administrators: every setting and every command |
 | 7 Integration, 8 API reference | Developers who call the API, with code for web, iOS, Android and servers |
 | 9 Architecture | Developers who change GeoSearch |
-| 10 Delivery and acceptance | Project owners: scope, test results, acceptance |
+| 10 Test results | Everyone: what was tested, and how fast it is |
 
 ## Development
 
@@ -525,7 +505,7 @@ After a change of the server, stop with `Ctrl+C` and start again. With Docker, `
 | [`backend/`](backend) | Server: Java 21, Spring Boot 4, Lucene 10 |
 | [`frontend/`](frontend) | Web page: React, TypeScript, Vite |
 | [`docs/`](docs/README.md) | Sources of the documentation and how to build it |
-| [`load-tests/`](load-tests/README.md) | k6 scripts and measured performance |
+| [`load-tests/`](load-tests/README.md) | Load tests with k6 |
 | [`packaging/`](packaging) | Downloads, Compose file of a release, Nginx examples |
 
 [CONTRIBUTING.md](CONTRIBUTING.md) explains the tests, branches and pull requests.

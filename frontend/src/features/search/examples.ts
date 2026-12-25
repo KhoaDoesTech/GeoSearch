@@ -5,7 +5,6 @@ import { DEFAULT_OPTIONS } from './options'
 
 /** An example of a way to search, made from the user's own places. */
 export interface Example {
-  /** What it shows. */
   way: string
   text: string
 }
@@ -37,7 +36,6 @@ function commonStart(places: Place[]): string {
   return best?.[0] ?? startOf(places[0]?.name ?? '', 2)
 }
 
-/** Examples of the ways to search that these places allow. */
 export function examplesFrom(places: Place[]): Example[] {
   const start = commonStart(places)
   if (!start) return []

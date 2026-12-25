@@ -17,6 +17,7 @@ final class AdminUnit {
     private final Map<String, List<AdminUnit>> children = new HashMap<>();
     /** The units that share its area on the other side of the merger. */
     private final List<AdminUnit> counterparts = new ArrayList<>();
+    private AdminAreas areas;
 
     AdminUnit(Boundary boundary, AdminUnit parent, boolean old) {
         this.boundary = boundary;
@@ -44,15 +45,29 @@ final class AdminUnit {
         }
     }
 
-    /** The units of this unit on both sides of the merger. */
+    /** The units of this unit on both sides of the merger. All places in it share them. */
     AdminAreas areas() {
+        if (areas == null) {
+            areas = onBothSides();
+        }
+        return areas;
+    }
+
+    private AdminAreas onBothSides() {
         // Districts have no counterpart, and neither do a few wards. Their province always has one.
         AdminUnit linked = this;
         while (linked.counterparts.isEmpty() && linked.parent != null) {
             linked = linked.parent;
         }
         List<Boundary> others = commonPath(linked.counterparts);
-        return old ? new AdminAreas(others, path()) : new AdminAreas(path(), others);
+        return old ? new AdminAreas(others, path(), split()) : new AdminAreas(path(), others, split());
+    }
+
+    /** The wards of today that have a part of an old ward, or the old districts that a ward of today was made from. */
+    private List<Boundary> split() {
+        List<Boundary> split = counterparts.stream().filter(unit -> unit.parent != null)
+                .map(unit -> (unit.old ? unit.parent : unit).boundary).distinct().toList();
+        return split.size() > 1 ? split : List.of();
     }
 
     /** This unit and those around it, up to the province. */

@@ -2,6 +2,7 @@ package com.geosearch.common.io;
 
 import com.geosearch.common.exception.ApiException;
 import com.geosearch.common.exception.ErrorCode;
+import com.geosearch.common.util.Encodings;
 import java.util.Arrays;
 
 /** Chooses the reader of a file by its content and not by its name. */
@@ -11,7 +12,9 @@ public final class TableReaders {
     private static final byte[] ZIP = {'P', 'K', 3, 4};
     /** The old .xls format and files with a password are OLE documents. */
     private static final byte[] OLE = {(byte) 0xD0, (byte) 0xCF, 0x11, (byte) 0xE0};
-    private static final byte[] UTF8_MARK = {(byte) 0xEF, (byte) 0xBB, (byte) 0xBF};
+    private static final char BYTE_ORDER_MARK = '\uFEFF';
+    /** Enough to find the first character of a file that begins with empty lines. */
+    private static final int START_LENGTH = 1_000;
 
     private TableReaders() {
     }
@@ -33,11 +36,9 @@ public final class TableReaders {
 
     /** Whether a bracket comes first, which the first column name of a CSV file is not expected to start with. */
     private static boolean looksLikeJson(byte[] content) {
-        int start = startsWith(content, UTF8_MARK) ? UTF8_MARK.length : 0;
-        while (start < content.length && " \t\r\n".indexOf(content[start]) >= 0) {
-            start++;
-        }
-        return start < content.length && (content[start] == '[' || content[start] == '{');
+        String start = new String(content, 0, Math.min(content.length, START_LENGTH), Encodings.of(content))
+                .replace(BYTE_ORDER_MARK, ' ').stripLeading();
+        return start.startsWith("[") || start.startsWith("{");
     }
 
     private static boolean startsWith(byte[] content, byte[] start) {

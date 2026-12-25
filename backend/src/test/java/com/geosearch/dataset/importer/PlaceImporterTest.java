@@ -59,10 +59,10 @@ class PlaceImporterTest {
         PlaceImporter.Result result = SampleData.load();
 
         assertThat(result.skipped()).isEmpty();
-        assertThat(result.places()).hasSize(108).contains(new Place("HM-003", "Nhà Thuốc Hoa Mai 36/B",
-                Address.of("Đường DT719"), new GeoPoint(15.7205, 106.3664), Map.of(
-                        "Id", "HM-003", "Name", "Nhà Thuốc Hoa Mai 36/B",
-                        "Address", "Đường DT719", "Point", "15.7205,106.3664")));
+        assertThat(result.places()).hasSize(108).contains(new Place("HM-003", "Nhà Thuốc Hoa Mai 18/C",
+                Address.of("Đường DT614"), new GeoPoint(15.3120, 107.9045), Map.of(
+                        "Id", "HM-003", "Name", "Nhà Thuốc Hoa Mai 18/C",
+                        "Address", "Đường DT614", "Point", "15.3120,107.9045")));
     }
 
     @Test
@@ -111,14 +111,16 @@ class PlaceImporterTest {
                 new String[] {"c", "C", "", "91,105"},
                 new String[] {},
                 new String[] {null, " ", null, ""},
-                new String[] {"d", "D", "", "10,105"});
+                new String[] {"d", "D".repeat(500), "", "10,105"},
+                new String[] {"e", "E".repeat(501), "", "10,105"});
 
         assertThat(result.places()).extracting(Place::id).containsExactly("d");
         assertThat(result.skipped()).as("empty rows are not a mistake").containsExactly(
                 new PlaceImporter.Skipped(2, "Id is empty"),
                 new PlaceImporter.Skipped(3, "Name is empty"),
                 new PlaceImporter.Skipped(4,
-                        "Point is not \"lat,lng\" with a latitude from -90 to 90 and a longitude from -180 to 180"));
+                        "Point is not \"lat,lng\" with a latitude from -90 to 90 and a longitude from -180 to 180"),
+                new PlaceImporter.Skipped(8, "Name is longer than 500 characters"));
     }
 
     @Test
@@ -196,6 +198,17 @@ class PlaceImporterTest {
         for (Charset charset : List.of(StandardCharsets.UTF_8, StandardCharsets.UTF_16LE, StandardCharsets.UTF_16BE)) {
             assertThat(SampleData.IMPORTER.read(new ByteArrayInputStream(text.getBytes(charset))).places())
                     .singleElement().satisfies(place -> assertThat(place.name()).isEqualTo("C:\\temp\\"));
+        }
+    }
+
+    @Test
+    void readsJsonFilesInEveryEncodingOfTheOthers() throws IOException {
+        String text = "\uFEFF\n [{\"Id\":\"a\",\"Name\":\"Chợ Mới\",\"Point\":\"10,105\"}]";
+
+        for (Charset charset : List.of(StandardCharsets.UTF_8, StandardCharsets.UTF_16LE, StandardCharsets.UTF_16BE)) {
+            assertThat(SampleData.IMPORTER.read(new ByteArrayInputStream(text.getBytes(charset))).places())
+                    .as("%s", charset).singleElement()
+                    .satisfies(place -> assertThat(place.name()).isEqualTo("Chợ Mới"));
         }
     }
 
@@ -312,7 +325,8 @@ class PlaceImporterTest {
 
     @Test
     void readsPositionsWithTheLongitudeFirstAndCorrectsThem() throws IOException {
-        for (String point : List.of("\"105.8,21.5\"", "\" 105.8 , 21.5 \"", "\"105,8;21,5\"")) {
+        for (String point : List.of("\"105.8,21.5\"", "\" 105.8 , 21.5 \"", "\"105,8;21,5\"",
+                "\"(105.8, 21.5)\"")) {
             assertThat(csv("Id,Name,Point\na,A," + point + "\n").places()).as(point).singleElement()
                     .satisfies(place -> {
                         assertThat(place.point()).isEqualTo(new GeoPoint(21.5, 105.8));
@@ -349,7 +363,7 @@ class PlaceImporterTest {
     void readsRecordsOfJsonOrADatabase() {
         List<Map<String, Object>> records = List.of(
                 Map.of("id", "a", "NAME", "Chợ Mới", "Point", "10.5,105.5", "Rating", new BigDecimal("4.50")),
-                Map.of("Id", 2, "Name", "Chợ Cũ", "Lat", 10, "Lng", 105.25, "Open", true),
+                Map.of("Id", 2, "Name", "Chợ Cũ", "Lat", 105.25, "Lng", 10, "Open", true),
                 Map.of("Id", "c", "Name", "Chợ Cá"));
 
         PlaceImporter.Result result = new PlaceImporter(SampleData.DIRECTORY, TableReader.Limits.NONE).read(records);
@@ -534,6 +548,19 @@ class PlaceImporterTest {
                 .containsEntry("Negative", "-1")
                 .containsEntry("Huge", "1000000000000000000000000000000")
                 .containsEntry("Error", "");
+    }
+
+    /** Of a formula with a text as its result, and of programs that write every text this way. */
+    @Test
+    void textThatLooksLikeANumberStaysText() throws IOException {
+        byte[] file = workbook("<c r=\"D2\" t=\"str\"><v>0901234567</v></c>"
+                + "<c r=\"E2\" t=\"str\"><f>TEXT(7,\"000\")</f><v>007</v></c>"
+                + "<c r=\"F2\" t=\"b\"><f>C2&gt;5</f><v>1</v></c>"
+                + "<c r=\"G2\" t=\"str\"><v>12E3</v></c>"
+                + "<c r=\"H2\"><f>0.1+0.2</f><v>0.30000000000000004</v></c>");
+
+        assertThat(SampleData.IMPORTER.read(new ByteArrayInputStream(file)).places().getFirst().payload().values())
+                .contains("0901234567", "007", "TRUE", "12E3", "0.3");
     }
 
     @Test

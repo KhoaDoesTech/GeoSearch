@@ -1,8 +1,13 @@
 package com.geosearch.search.model;
 
 import com.geosearch.common.util.TextNormalizer;
+import com.geosearch.common.util.TextNormalizer.NumberedUnit;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 /**
@@ -10,15 +15,20 @@ import java.util.stream.Stream;
  * {@code starts} also reads the name from those positions, see {@link NamePrefixes#startsOf}. Every search runs these
  * methods on hundreds of places, so they walk the words by position instead of copying them.
  *
- * @param displayLength of name and address. The words after them are other names of the area.
+ * @param firstLetters of the words, which rule out most of them without reading each
+ * @param displayLength of name and address. After them come other names of the area, and address and name once more
+ *         when they have words that are compared in another spelling, see {@link TextNormalizer.Spellings}.
+ * @param written where the words in another spelling start. The number of words when there are none.
+ * @param writtenName the same for those of the name, up to the end
  * @param displayHash of the words of name and address, see {@link #looksLike}
  */
-public record PlaceText(List<String> words, int nameLength, int displayLength, int displayHash) {
+public record PlaceText(
+        List<String> words, String firstLetters, int nameLength, int displayLength, int written, int writtenName,
+        int displayHash) {
 
     /** What a word counts when only its start was typed, compared to 1 for the whole word. */
     public static final double UNFINISHED_WORD = 0.7;
 
-    /** What a word counts when it is one typo away. */
     public static final double TYPO = 0.6;
 
     /** How many words of a place can be typed as one: "nhathuochoamai". */
@@ -31,24 +41,32 @@ public record PlaceText(List<String> words, int nameLength, int displayLength, i
     private static final double IN_ORDER_WITH_GAPS = 0.4;
     private static final double NEIGHBOURS = 0.2;
 
-    public static PlaceText of(String name, String address) {
-        return of(name, address, "");
-    }
+    /** A number and two words of a street, or "12/5" and one. Less can be anything. */
+    private static final int HOUSE_WORDS = 3;
+
+    /** The first words of "quận", "phường", "thành phố", "thị xã", "huyện", "xã", "tỉnh", "đường" and "phố". */
+    private static final Set<String> AREAS =
+            Set.of("quan", "phuong", "thanh", "thi", "huyen", "xa", "tinh", "duong", "pho");
+    private static final Set<String> STREETS = Set.of("duong", "pho");
 
     /** @param otherNames of the area, by which the place can be found as well */
     public static PlaceText of(String name, String address, String otherNames) {
-        List<String> nameWords = TextNormalizer.searchWords(name);
-        List<String> addressWords = TextNormalizer.searchWords(address);
+        TextNormalizer.Spellings ofName = TextNormalizer.spellings(name);
+        TextNormalizer.Spellings ofAddress = TextNormalizer.spellings(address);
         // Millions of places share a few thousand words, so each word is kept in memory once.
-        List<String> words = Stream.of(nameWords, addressWords, TextNormalizer.searchWords(otherNames))
+        List<String> words = Stream.of(ofName.search(), ofAddress.search(),
+                        TextNormalizer.searchWords(otherNames), ofAddress.written(), ofName.written())
                 .flatMap(List::stream)
                 .map(String::intern)
                 .toList();
-        int displayLength = nameWords.size() + addressWords.size();
-        return new PlaceText(words, nameWords.size(), displayLength, words.subList(0, displayLength).hashCode());
+        int nameLength = ofName.search().size();
+        int displayLength = nameLength + ofAddress.search().size();
+        int writtenName = words.size() - ofName.written().size();
+        String firstLetters = words.stream().map(word -> word.substring(0, 1)).collect(Collectors.joining());
+        return new PlaceText(words, firstLetters, nameLength, displayLength,
+                writtenName - ofAddress.written().size(), writtenName, words.subList(0, displayLength).hashCode());
     }
 
-    /** The words of the name. */
     public List<String> name() {
         return words.subList(0, nameLength);
     }
@@ -103,12 +121,125 @@ public record PlaceText(List<String> words, int nameLength, int displayLength, i
         return spelled == null ? query : spelled;
     }
 
+    /** Where the name goes on after this kind of business, in any of its words. 0 when it does not start with it. */
+    int afterKind(BusinessKind kind) {
+        BusinessKind.Start own = BusinessKind.startOf(name());
+        if (own == null) {
+            return nameLength > 1 && kind.hasInitials(words.getFirst()) ? 1 : 0;
+        }
+        return own.kind() == kind ? own.length() : 0;
+    }
+
+    /**
+     * Whether the name goes on like the query from there. One syllable is not enough: "bình thạnh" is no "Bình Minh
+     * Mobile", but "zenmart bình thạnh" is ZenMart. With a word for an area, the next one has to follow: "quận" and
+     * "quận 5" are no "Quán Ăn 7". A place of another kind is another one: "Nhà Thuốc Hoa Mai" for "Nha Trang".
+     */
+    boolean isNamedLike(List<String> query, int from) {
+        BusinessKind.Start kind = BusinessKind.startOf(words.subList(from, nameLength));
+        if (from == nameLength || kind != null && !kind.equals(BusinessKind.startOf(query))) {
+            return false;
+        }
+        List<String> typed = corrected(spelled(query));
+        boolean needsNext = typed.size() > 1 && from + 1 < nameLength && TextNormalizer.isSyllable(typed.getFirst());
+        return matchOf(from, typed.getFirst(), typed.size() == 1) > 0
+                && (!needsNext || hasMatch(from + 1, nameLength, typed.get(1), typed.size() == 2)
+                        || hasMatch(writtenName, words.size(), typed.get(1), typed.size() == 2))
+                && (!AREAS.contains(typed.getFirst()) || typed.size() > 1
+                        && neighbours(typed.get(0), typed.get(1), false, nameLength, false) > 0);
+    }
+
+    /**
+     * Where the query has this word for a street and the address does not: "12 Lê Lợi" is on "đường Lê Lợi". -1
+     * otherwise. A street with a number is not written without it, "Đường số 5", but one named after a day is:
+     * "336 3 Tháng 2".
+     */
+    int leftOutStreet(List<String> query, String street) {
+        int position = query.indexOf(street);
+        if (position < 0 || position == query.size() - 1) {
+            return -1;
+        }
+        String name = query.get(position + 1);
+        boolean isUnfinished = position + 2 == query.size();
+        boolean isDay = !isUnfinished && query.get(position + 2).equals("thang");
+        // The word of "Thành phố" and "Bình Dương" is not the one for this street.
+        if (name.equals("so") || hasDigit(name) && !isDay
+                || neighbours(street, name, isUnfinished, words.size(), false) > 0) {
+            return -1;
+        }
+        for (int i = nameLength; i < displayLength; i++) {
+            if (startsStreet(i) && matchOf(i, name, isUnfinished) > 0) {
+                return position;
+            }
+        }
+        return -1;
+    }
+
+    /** At the start of the address, after a house number or after another word for a street: "Phố Hàng Bạc". */
+    private boolean startsStreet(int position) {
+        if (position == nameLength) {
+            return true;
+        }
+        // The 4 of "Phường 4" is no house, and "Thành phố" no street.
+        boolean isInArea = position - 1 > nameLength && AREAS.contains(words.get(position - 2));
+        String before = words.get(position - 1);
+        return !isInArea && (hasDigit(before) || STREETS.contains(before));
+    }
+
+    private static boolean hasDigit(String word) {
+        return word.chars().anyMatch(Character::isDigit);
+    }
+
+    /** Whether this place has some words of the query only as one: "hb 24" is HB24, but not 25 Lê Lợi. */
+    boolean has(JoinedWords joined, List<String> query) {
+        return hasOnly(joined, query, nameLength) || hasOnly(joined, query, words.size());
+    }
+
+    /** The name counts by itself: "vn" is the start of VNPT, also with "Việt Nam" in its address. */
+    private boolean hasOnly(JoinedWords joined, List<String> query, int to) {
+        return hasMatch(0, to, joined.text(), joined.unfinished()) && !hasAll(0, to, query);
+    }
+
+    /** The query with the words of this place instead of those that are one typo away. The same list without any. */
+    List<String> corrected(List<String> query) {
+        List<String> corrected = null;
+        for (int i = 0; i < query.size(); i++) {
+            String typed = query.get(i);
+            if (allowsTypo(typed) && !hasMatch(0, words.size(), typed, i == query.size() - 1)) {
+                String meant = meantWord(typed, i == 0 ? "" : (corrected == null ? query : corrected).get(i - 1),
+                        i + 1 == query.size() ? "" : query.get(i + 1));
+                if (meant != null) {
+                    corrected = corrected == null ? new ArrayList<>(query) : corrected;
+                    corrected.set(i, meant);
+                }
+            }
+        }
+        return corrected == null ? query : corrected;
+    }
+
+    /** "Haong" is the "hoàng" of "Cửa Hàng Đinh Tiên Hoàng" after "tien", and the "hàng" after "cua". */
+    private String meantWord(String typed, String before, String after) {
+        String meant = null;
+        int most = -1;
+        for (int i = next(0, typed); i < words.size(); i = next(i + 1, typed)) {
+            if (typoOf(i, typed) > 0) {
+                int neighbours = (i > 0 && words.get(i - 1).equals(before) ? 1 : 0)
+                        + (i + 1 < words.size() && words.get(i + 1).equals(after) ? 1 : 0);
+                if (neighbours > most) {
+                    meant = words.get(i);
+                    most = neighbours;
+                }
+            }
+        }
+        return meant;
+    }
+
     /** Neighbouring words of this place that together are the typed word, null when there are none. */
     private List<String> parts(String typed, boolean unfinished) {
         if (!canBeJoined(typed) || hasMatch(0, words.size(), typed, unfinished)) {
             return null;
         }
-        for (int position = 0; position < words.size(); position++) {
+        for (int position = next(0, typed); position < words.size(); position = next(position + 1, typed)) {
             // The first part has to be a whole word, which rules out most positions right away.
             if (typed.startsWith(words.get(position))) {
                 List<String> parts = partsFrom(position, typed, unfinished);
@@ -143,13 +274,17 @@ public record PlaceText(List<String> words, int nameLength, int displayLength, i
 
     /** How much a match starting at this position of {@link #words} says about the place. */
     public double strengthAt(int position, int starts) {
-        if (startsName(position, starts)) {
+        if (startsName(position, starts) || position == writtenName) {
             return 1.0;
         }
         return position == nameLength ? 0.8 : 0.6;
     }
 
-    Score.MatchType match(List<String> query, int starts) {
+    /** @param units of the query, whose number has to be next to them: "Quán Ăn 5" is not in "Quận 5" */
+    Score.MatchType match(List<String> query, List<NumberedUnit> units, int starts) {
+        if (!hasUnits(units, words.size())) {
+            return Score.MatchType.PARTIAL;
+        }
         if (isName(query, 0) || isQuery(query, 0, displayLength)) {
             return Score.MatchType.EXACT;
         }
@@ -158,17 +293,77 @@ public record PlaceText(List<String> words, int nameLength, int displayLength, i
                 return Score.MatchType.EXACT;
             }
         }
-        if (hasAll(0, nameLength, query)) {
+        if ((isNameOf(0, nameLength, query) || isNameOf(writtenName, words.size(), query))
+                && hasUnits(units, nameLength)) {
             return Score.MatchType.NAME;
         }
-        return hasAll(0, words.size(), query) ? Score.MatchType.FULL : Score.MatchType.PARTIAL;
+        if (!hasAll(0, words.size(), query)) {
+            return Score.MatchType.PARTIAL;
+        }
+        // Who types "12 le loi" looks for the address, so it counts like a name.
+        return isHouse(query) ? Score.MatchType.NAME : Score.MatchType.FULL;
+    }
+
+    /** Whether the query starts with the house and the street of this place: "12 le loi" is "Số 12 đường Lê Lợi". */
+    private boolean isHouse(List<String> query) {
+        if (query.size() < HOUSE_WORDS || !startsWithDigit(query.getFirst())) {
+            return false;
+        }
+        if (isHouseAt(0, query)) {
+            return true;
+        }
+        // The other spellings of an address start with the same word: "285 3/2" is "285 Đường 3 Tháng 2".
+        int[] starts = IntStream.concat(IntStream.of(nameLength), IntStream.range(written, writtenName)
+                .filter(i -> words.get(i).equals(words.get(nameLength)) && !AREAS.contains(words.get(i - 1)))).toArray();
+        return Arrays.stream(starts).noneMatch(this::isDayAt)
+                && Arrays.stream(starts).anyMatch(start -> isHouseAt(start, query));
+    }
+
+    /** "3 Tháng 2, Quận 10" has no house number, "12 Thăng Long" has one. */
+    private boolean isDayAt(int position) {
+        return isAt(position + 1, "thang") && position + 2 < words.size() && startsWithDigit(words.get(position + 2));
+    }
+
+    private boolean isHouseAt(int position, List<String> query) {
+        int at = !isAt(position, "so") ? position : isAt(position + 1, "nha") ? position + 2 : position + 1;
+        for (int i = 0; i < HOUSE_WORDS; i++, at++) {
+            boolean isLeftOut = i > 0 && at < words.size() && STREETS.contains(words.get(at)) && !isAt(at, query.get(i));
+            at += isLeftOut ? 1 : 0;
+            if (at >= words.size() || matchOf(at, query.get(i), i == query.size() - 1) == 0) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private boolean isAt(int position, String word) {
+        return position < words.size() && hasFirstLetter(position, word) && words.get(position).equals(word);
+    }
+
+    private boolean hasFirstLetter(int position, String word) {
+        return firstLetters.charAt(position) == word.charAt(0);
+    }
+
+    /** The next position from there on where this word can be, the number of words when there is none. */
+    private int next(int from, String word) {
+        int position = firstLetters.indexOf(word.charAt(0), from);
+        return position < 0 ? words.size() : position;
+    }
+
+    private static boolean startsWithDigit(String word) {
+        return Character.isDigit(word.charAt(0));
+    }
+
+    /** Also from the name into the address: "kim phuong 12" can be Nhà Thuốc Kim Phượng, 12 Nguyễn Trãi. */
+    private boolean hasUnits(List<NumberedUnit> units, int to) {
+        return units.stream()
+                .allMatch(unit -> neighbours(unit.kind(), unit.number(), unit.unfinished(), to, true) > 0);
     }
 
     private boolean isName(List<String> query, int start) {
         return isQuery(query, start, nameLength);
     }
 
-    /** Whether the words from {@code from} to before {@code to} are the query. */
     private boolean isQuery(List<String> query, int from, int to) {
         return query.size() == to - from && startsQuery(query, from, to);
     }
@@ -176,7 +371,7 @@ public record PlaceText(List<String> words, int nameLength, int displayLength, i
     /** Whether the words from {@code from} to before {@code to} are the first words of the query. */
     private boolean startsQuery(List<String> query, int from, int to) {
         for (int i = from; i < to; i++) {
-            if (!words.get(i).equals(query.get(i - from))) {
+            if (!isAt(i, query.get(i - from))) {
                 return false;
             }
         }
@@ -200,18 +395,18 @@ public record PlaceText(List<String> words, int nameLength, int displayLength, i
     private double bestMatch(String typed, boolean unfinished) {
         boolean correctable = allowsTypo(typed);
         double best = 0;
-        for (int i = 0; i < words.size(); i++) {
-            String word = words.get(i);
-            double match = wordMatch(word, typed, unfinished);
+        for (int i = next(0, typed); i < words.size(); i = next(i + 1, typed)) {
+            double match = matchOf(i, typed, unfinished);
             if (match == 0 && correctable && best < TYPO) {
-                match = typoMatch(word, typed);
+                match = typoOf(i, typed);
             }
             best = Math.max(best, match);
             if (best == 1) {
                 return best;
             }
         }
-        return Math.max(best, joinedMatch(typed, unfinished));
+        // A word of the place that starts with the typed one rules out that several words were joined.
+        return best >= UNFINISHED_WORD ? best : Math.max(best, joinedMatch(typed, unfinished));
     }
 
     /**
@@ -223,15 +418,19 @@ public record PlaceText(List<String> words, int nameLength, int displayLength, i
      */
     double phrase(List<String> query, int starts) {
         double best = 0;
-        for (int position = 0; position <= words.size() - query.size(); position++) {
+        String first = query.getFirst();
+        int last = words.size() - query.size();
+        for (int position = next(0, first); position <= last; position = next(position + 1, first)) {
             if (startsName(position, starts) || position >= nameLength || position + query.size() <= nameLength) {
                 best = Math.max(best, strengthAt(position, starts) * matchAt(position, query));
             }
         }
-        double withGaps = startsWithWord(query.getFirst(), starts)
-                ? matchInOrder(0, words.size(), query)
-                : Math.max(matchInOrder(0, nameLength, query), matchInOrder(nameLength, words.size(), query));
-        double inParts = IN_ORDER_WITH_GAPS * withGaps + NEIGHBOURS * neighbours(query);
+        double withGaps = startsWithWord(first, starts)
+                ? matchInOrder(0, written, query)
+                : Math.max(matchInOrder(0, nameLength, query), matchInOrder(nameLength, written, query));
+        double withGapsAsWritten = Math.max(
+                matchInOrder(written, writtenName, query), matchInOrder(writtenName, words.size(), query));
+        double inParts = IN_ORDER_WITH_GAPS * Math.max(withGaps, withGapsAsWritten) + NEIGHBOURS * neighbours(query);
         return Math.max(best, Math.max(inParts, nameThenMore(query, starts)));
     }
 
@@ -243,32 +442,38 @@ public record PlaceText(List<String> words, int nameLength, int displayLength, i
         }
         double kept = 0;
         for (int i = 0; i < last; i++) {
-            kept += neighbours(query.get(i), query.get(i + 1), i + 1 == last);
+            kept += neighbours(query.get(i), query.get(i + 1), i + 1 == last, words.size(), false);
         }
         return kept / last;
     }
 
-    private double neighbours(String first, String second, boolean mayBeUnfinished) {
+    /**
+     * How well the two words match next to each other before {@code to}.
+     *
+     * @param across whether the first can end the name and the second start the address
+     */
+    private double neighbours(String first, String second, boolean mayBeUnfinished, int to, boolean across) {
         double best = 0;
-        for (int i = 0; i < words.size() - 1 && best < 1; i++) {
-            if (i + 1 != nameLength && words.get(i).equals(first)) {
-                best = Math.max(best, wordMatch(words.get(i + 1), second, mayBeUnfinished));
+        for (int i = next(0, first); i < to - 1 && best < 1; i = next(i + 1, first)) {
+            if ((across || i + 1 != nameLength) && isAt(i, first)) {
+                best = Math.max(best, matchOf(i + 1, second, mayBeUnfinished));
             }
         }
         return best;
     }
 
     /**
-     * The share of the query that the whole name is, when the query starts with it and goes on, as "chợ phượng hà nội"
-     * does for Chợ Phượng, also when its address is not known. 0 otherwise, and for a name of one word, which says
-     * too little to be this place.
+     * 1 when the query is the whole name and then a part of the address, as "chợ phượng hà nội" is for Chợ Phượng. The
+     * share of the query that the name is when its address does not have the rest or is not known. 0 otherwise, and for
+     * a name of one word, which says too little to be this place.
      */
     private double nameThenMore(List<String> query, int starts) {
         for (int start = 0; start < nameLength; start++) {
             int length = nameLength - start;
             if (startsName(start, starts) && length >= 2 && length < query.size()
                     && startsQuery(query, start, nameLength)) {
-                return (double) length / query.size();
+                double share = (double) length / query.size();
+                return share + (1 - share) * matchInOrder(nameLength, written, query.subList(length, query.size()));
             }
         }
         return 0;
@@ -280,7 +485,7 @@ public record PlaceText(List<String> words, int nameLength, int displayLength, i
 
     private boolean startsWithWord(String word, int starts) {
         for (int position = 0; position < nameLength; position++) {
-            if (startsName(position, starts) && words.get(position).equals(word)) {
+            if (startsName(position, starts) && isAt(position, word)) {
                 return true;
             }
         }
@@ -290,7 +495,7 @@ public record PlaceText(List<String> words, int nameLength, int displayLength, i
     private double matchAt(int position, List<String> query) {
         int last = query.size() - 1;
         return startsQuery(query, position, position + last)
-                ? wordMatch(words.get(position + last), query.get(last), true)
+                ? matchOf(position + last, query.get(last), true)
                 : 0;
     }
 
@@ -298,19 +503,32 @@ public record PlaceText(List<String> words, int nameLength, int displayLength, i
     private double matchInOrder(int from, int to, List<String> query) {
         int last = query.size() - 1;
         int position = from;
-        for (int i = 0; i < last; i++) {
-            while (position < to && !words.get(position).equals(query.get(i))) {
-                position++;
+        for (String word : query.subList(0, last)) {
+            position = next(position, word);
+            while (position < to && !words.get(position).equals(word)) {
+                position = next(position + 1, word);
             }
             if (position++ >= to) {
                 return 0;
             }
         }
         double best = 0;
-        for (; position < to; position++) {
-            best = Math.max(best, wordMatch(words.get(position), query.get(last), true));
+        String unfinished = query.get(last);
+        for (position = next(position, unfinished); position < to; position = next(position + 1, unfinished)) {
+            best = Math.max(best, matchOf(position, unfinished, true));
         }
         return best;
+    }
+
+    /**
+     * In another order an unfinished last word has to follow the one before it: "bình minh nhà sá" is "Nhà Sách Bình
+     * Minh", but "hoàng văn thụ" is not "Nhà Thuốc Vạn Xuân Đinh Tiên Hoàng".
+     */
+    private boolean isNameOf(int from, int to, List<String> query) {
+        int last = query.size() - 1;
+        return hasAll(from, to, query)
+                && (hasMatch(from, to, query.get(last), false) || matchInOrder(from, to, query) > 0
+                        || neighbours(query.get(last - 1), query.get(last), true, to, false) > 0);
     }
 
     /** Whether every query word is one of these words, the last one possibly unfinished. */
@@ -324,17 +542,21 @@ public record PlaceText(List<String> words, int nameLength, int displayLength, i
     }
 
     private boolean hasMatch(int from, int to, String typed, boolean unfinished) {
-        for (int i = from; i < to; i++) {
-            if (wordMatch(words.get(i), typed, unfinished) > 0) {
+        for (int i = next(from, typed); i < to; i = next(i + 1, typed)) {
+            if (matchOf(i, typed, unfinished) > 0) {
                 return true;
             }
         }
         return false;
     }
 
-    private static double wordMatch(String word, String typed, boolean mayBeUnfinished) {
-        if (word.equals(typed)) {
-            return 1;
+    private double matchOf(int position, String typed, boolean mayBeUnfinished) {
+        if (!hasFirstLetter(position, typed)) {
+            return 0;
+        }
+        String word = words.get(position);
+        if (word.length() == typed.length()) {
+            return word.equals(typed) ? 1 : 0;
         }
         return mayBeUnfinished && word.startsWith(typed) ? UNFINISHED_WORD : 0;
     }
@@ -348,8 +570,8 @@ public record PlaceText(List<String> words, int nameLength, int displayLength, i
     }
 
     /** The first letter has to be right, as in the fuzzy search of the keyword index. */
-    private static double typoMatch(String word, String typed) {
-        return word.charAt(0) == typed.charAt(0) && oneEditApart(word, typed) ? TYPO : 0;
+    private double typoOf(int position, String typed) {
+        return hasFirstLetter(position, typed) && oneEditApart(words.get(position), typed) ? TYPO : 0;
     }
 
     /** One letter changed, added or removed, or two neighbours swapped. */

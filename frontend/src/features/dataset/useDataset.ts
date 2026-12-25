@@ -10,7 +10,7 @@ import {
 } from '../../shared/api/dataset'
 import { hasCode, problemOf, type Problem } from '../../shared/api/errors'
 import type { DatasetChange, DatasetStatus, Row } from '../../shared/api/types'
-import { describeChange, describeCleared, describeUploadFailure, rejection } from './messages'
+import { describeChange, describeCleared, describeSaveFailure, describeUploadFailure, rejection } from './messages'
 
 /** Used until the server has said how large a file may be. */
 const DEFAULT_MAX_FILE_BYTES = 50 * 1024 * 1024
@@ -38,7 +38,6 @@ export interface DatasetNotice extends Problem {
 
 type NewNotice = Omit<DatasetNotice, 'id'>
 
-/** One change of the data: how to send it and what to say about it. */
 interface Change {
   pending: string
   send: (key: string) => Promise<DatasetChange>
@@ -58,7 +57,6 @@ export function useDataset(onChanged: () => void) {
   const [notice, setNotice] = useState<DatasetNotice | null>(null)
   /** The file that was chosen or dropped, until it is sent. */
   const [file, setFile] = useState<File | null>(null)
-  /** What a file is used for. */
   const [mode, setMode] = useState<DatasetMode>('merge')
   const noticeId = useRef(0)
   /** The key that worked, kept for this visit only, so that it is asked for once. */
@@ -210,7 +208,7 @@ export function useDataset(onChanged: () => void) {
         done: ({ added, replaced }) => ({
           message: added ? `Đã thêm ${name}.` : replaced ? `Đã lưu ${name}.` : `${name} không có gì thay đổi.`,
         }),
-        failed: problemOf,
+        failed: describeSaveFailure,
         onDone,
       }),
     [run],

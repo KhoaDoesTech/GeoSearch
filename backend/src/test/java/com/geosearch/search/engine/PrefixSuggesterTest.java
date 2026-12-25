@@ -17,7 +17,7 @@ class PrefixSuggesterTest {
             IntStream.range(0, 30).mapToObj(i -> List.of("nha", "thuoc", "x" + i)).toList());
 
     private static PrefixSuggester suggester(String... names) throws Exception {
-        return new PrefixSuggester(Arrays.stream(names).map(name -> PlaceText.of(name, "")).toList(), BRAND);
+        return new PrefixSuggester(Arrays.stream(names).map(name -> PlaceText.of(name, "", "")).toList(), BRAND);
     }
 
     private static Set<Integer> lookup(PrefixSuggester suggester, List<String> words, int maxKeys) {

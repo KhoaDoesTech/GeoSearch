@@ -15,7 +15,6 @@ interface Props {
   onAdd: () => void
 }
 
-/** The user's own places: what is there, and every way to change it. */
 export function DatasetPage({ dataset, info, dragging, onAdd }: Props) {
   const { status, changing, sync, clear } = dataset
 

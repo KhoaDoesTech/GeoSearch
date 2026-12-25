@@ -5,7 +5,6 @@ import './shell.css'
 
 interface Props {
   area: Area
-  /** Whether the server does not answer. */
   offline: boolean
   version: string | undefined
   /** Clears the search, so that the name of the page leads to its start. */

@@ -4,9 +4,9 @@ import { FRONT, renderPage } from './html.mjs'
 import { renderMarkdown } from './markdown.mjs'
 import { findForeignFonts, finish, readPositions } from './pdf.mjs'
 
-// What belongs to a heading is not divided when it fits on one page: then it starts on a new one, unless that left most
-// of the page above empty. What is longer than a page starts on a new one when little room is left.
-const USED_PAGE = 0.33
+// What belongs to a heading is not divided when it fits on one page: then it starts on a new one, unless that left more
+// than 40% of the page above empty. What is longer than a page starts on a new one when little room is left.
+const USED_PAGE = 0.6
 const FILLED_PAGE = 0.72
 const LOWEST_HEADING = 0.93
 

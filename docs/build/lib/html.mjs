@@ -5,14 +5,11 @@ import { escapeHtml } from './markdown.mjs'
 
 const FONTS = { 'be-vietnam-pro': ['400', '400-italic', '500', '600', '700'], 'jetbrains-mono': ['400', '600'] }
 
-/** The pages before the first chapter that have a bookmark. */
-export const FRONT = [
-  { id: 'approval', title: 'Document approval' },
-  { id: 'contents', title: 'Contents' },
-]
+/** What comes before the first chapter and has a bookmark. */
+export const FRONT = [{ id: 'contents', title: 'Contents' }]
 
 export function renderPage(document, { html, headings }) {
-  const running = JSON.stringify(`GeoSearch ${document.title}  ·  Document version ${document.version}`)
+  const running = JSON.stringify(`GeoSearch ${document.values.version}  ·  ${document.title}`)
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -23,7 +20,6 @@ export function renderPage(document, { html, headings }) {
 </head>
 <body>
 ${titlePage(document)}
-${approvalPage(document)}
 ${contentsPage(headings)}
 <main>
 ${html}
@@ -33,14 +29,13 @@ ${html}
 }
 
 function titlePage(document) {
-  const control = [
-    ['Document', `GeoSearch ${document.title}`],
-    ['Document version', document.version],
-    ['Product version', `GeoSearch ${document.values.version}`],
+  const facts = [
+    ['Version', `GeoSearch ${document.values.version}`],
     ['Date', document.date],
-    ['Status', document.status],
-    ['Audience', document.audience],
-    ['Owner', 'VIETMAP Application Joint Stock Company'],
+    ['For', document.audience],
+    ['License', 'Apache License 2.0'],
+    ['Source code', document.values.repository],
+    ['Publisher', 'VIETMAP Application Joint Stock Company'],
     ['Contact', document.values.support],
   ]
   return `<section class="cover">
@@ -50,25 +45,9 @@ function titlePage(document) {
 <p class="subtitle">${escapeHtml(document.subtitle)}</p>
 </header>
 <div>
-<p class="label">Document control</p>
-<table class="facts control"><tbody>${control.map(([name, value]) => `<tr><th scope="row">${name}</th><td>${escapeHtml(value)}</td></tr>`).join('')}</tbody></table>
+<p class="label">About this document</p>
+<table class="facts control"><tbody>${facts.map(([name, value]) => `<tr><th scope="row">${name}</th><td>${escapeHtml(value)}</td></tr>`).join('')}</tbody></table>
 </div>
-</section>`
-}
-
-/** The page to sign: the document itself, and the delivery to a customer. */
-function approvalPage(document) {
-  const row = (name) => `<tr><th scope="row">${name}</th><td></td><td></td><td></td><td></td></tr>`
-  return `<section class="front">
-<h1 id="approval">${FRONT[0].title}</h1>
-<p>Prepared, reviewed and approved for GeoSearch ${document.values.version}. For a delivery, the customer signs after the acceptance checklist at the end of this document was completed.</p>
-<table class="signatures"><thead><tr><th></th><th>Name</th><th>Position</th><th>Signature</th><th>Date</th></tr></thead>
-<tbody>${['Prepared by', 'Reviewed by', 'Approved by', 'Accepted by the customer'].map(row).join('')}</tbody></table>
-<p class="label">Delivery</p>
-<table class="facts control blank"><tbody>${['Customer', 'Project or contract', 'Delivery date'].map((name) => `<tr><th scope="row">${name}</th><td></td></tr>`).join('')}</tbody></table>
-<p class="label">Revision history</p>
-<table class="revisions"><thead><tr><th>Version</th><th>Date</th><th>Change</th></tr></thead>
-<tbody>${document.revisions.map(({ version, date, change }) => `<tr><td>${version}</td><td>${date}</td><td>${escapeHtml(change)}</td></tr>`).join('')}</tbody></table>
 </section>`
 }
 
@@ -77,7 +56,7 @@ function contentsPage(headings) {
     .filter(({ depth }) => depth <= 2)
     .map(({ depth, id, number, html }) => `<li class="level${depth}"><a href="#${id}"><span class="number">${number}</span><span class="name">${html}</span><span class="dots"></span><span class="page" data-target="${id}"></span></a></li>`)
   return `<nav class="front contents">
-<h1 id="contents">${FRONT[1].title}</h1>
+<h1 id="contents">${FRONT[0].title}</h1>
 <ol>${entries.join('')}</ol>
 </nav>`
 }

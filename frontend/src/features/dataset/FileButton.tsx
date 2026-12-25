@@ -7,7 +7,6 @@ interface Props {
   ref?: Ref<HTMLButtonElement>
 }
 
-/** Opens the file dialog of the browser. */
 export function FileButton({ label, disabled, onFile, ref }: Props) {
   const input = useRef<HTMLInputElement>(null)
   return (

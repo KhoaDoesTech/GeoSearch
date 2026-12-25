@@ -8,18 +8,23 @@ import org.apache.lucene.util.SloppyMath;
 
 public record GeoPoint(double lat, double lng) {
 
-    /** Plain decimal numbers only: "10.5,106", not "1e1,106" or "0x1p3,106". Any spaces, also no-break ones. */
+    /**
+     * Plain decimal numbers only: "10.5,106", not "1e1,106" or "0x1p3,106". Any spaces, also no-break ones, and
+     * brackets around both, as VietMap shows them.
+     */
     private static final Pattern LAT_LNG = Pattern.compile(
-            "[\\s\\h]*([+-]?[0-9]{1,3}(?:\\.[0-9]+)?)[\\s\\h]*,[\\s\\h]*([+-]?[0-9]{1,3}(?:\\.[0-9]+)?)[\\s\\h]*");
+            "_[(\\[]?_([+-]?[0-9]{1,3}(?:\\.[0-9]+)?)_,_([+-]?[0-9]{1,3}(?:\\.[0-9]+)?)_[)\\]]?_"
+                    .replace("_", "[\\s\\h]*"));
 
     private static final int MAX_LAT = 90;
 
     /**
      * Reads "lat,lng". A latitude beyond 90 does not exist, so such a text is "lng,lat" and is read like that. In
-     * Vietnam this tells the order of every position. Empty when the text is not a valid position.
+     * Vietnam this tells the order of every position. With a decimal comma it is "10,5;106". Empty when the text is not
+     * a valid position.
      */
     public static Optional<GeoPoint> parse(String text) {
-        Matcher matcher = LAT_LNG.matcher(text);
+        Matcher matcher = matcher(text);
         if (!matcher.matches()) {
             return Optional.empty();
         }
@@ -31,8 +36,12 @@ public record GeoPoint(double lat, double lng) {
 
     /** Whether {@link #parse} reads this text as "lng,lat". */
     public static boolean isSwapped(String text) {
-        Matcher matcher = LAT_LNG.matcher(text);
+        Matcher matcher = matcher(text);
         return matcher.matches() && Math.abs(Double.parseDouble(matcher.group(1))) > MAX_LAT;
+    }
+
+    private static Matcher matcher(String text) {
+        return LAT_LNG.matcher(text.indexOf(';') < 0 ? text : text.replace(',', '.').replace(';', ','));
     }
 
     /** The "lat,lng" form that {@link #parse} reads, without an exponent. */

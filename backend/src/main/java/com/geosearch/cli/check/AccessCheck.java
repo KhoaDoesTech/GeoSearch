@@ -4,6 +4,7 @@ import com.geosearch.cli.client.GeoSearchClient;
 import com.geosearch.cli.config.Settings;
 import com.geosearch.cli.support.CommandFailedException;
 import com.geosearch.common.config.ApiProperties;
+import com.geosearch.dataset.dto.DatasetStatusResponse;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
@@ -17,6 +18,7 @@ import org.springframework.boot.web.server.autoconfigure.ServerProperties;
 public final class AccessCheck {
 
     private static final String PORT = "Port";
+    private static final String DATA = "Data";
     private static final String ACCESS = "Access";
     /** The program on the port may be another one, which never answers. */
     private static final Duration ANSWER_TIME = Duration.ofSeconds(5);
@@ -70,8 +72,13 @@ public final class AccessCheck {
 
     private boolean checkUsed(int port, IOException error) {
         try {
-            new GeoSearchClient(settings.localUrl(), "", note -> { }).status(ANSWER_TIME);
+            DatasetStatusResponse status =
+                    new GeoSearchClient(settings.localUrl(), "", note -> { }).status(ANSWER_TIME).value();
             report.ok(PORT, "GeoSearch is running on " + port);
+            if (status.syncError() != null) {
+                report.problem(DATA, "The server could not read all of its data: " + status.syncError(),
+                        "Stop the server, correct this, then start it again");
+            }
             return true;
         } catch (CommandFailedException e) {
             report.problem(PORT, "The server cannot listen on " + port + ": " + error.getMessage(),
@@ -116,8 +123,8 @@ public final class AccessCheck {
     private static boolean isOrigin(String origin) {
         try {
             URI address = URI.create(origin);
-            return address.getScheme() != null && address.getScheme().startsWith("http")
-                    && address.getRawAuthority() != null && address.getUserInfo() == null
+            // Any scheme: the pages of an app on a phone can have one of their own, as capacitor://localhost.
+            return address.getScheme() != null && address.getRawAuthority() != null && address.getUserInfo() == null
                     && address.getPath().replace("/", "").isEmpty()
                     && address.getQuery() == null && address.getFragment() == null;
         } catch (IllegalArgumentException e) {

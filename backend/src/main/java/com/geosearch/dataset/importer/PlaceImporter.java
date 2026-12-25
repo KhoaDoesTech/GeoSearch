@@ -24,7 +24,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -36,8 +35,9 @@ import java.util.stream.IntStream;
  */
 public final class PlaceImporter {
 
-    private static final Pattern DECIMAL_COMMA = Pattern.compile("\\s*[+-]?[0-9]+,[0-9]+\\s*");
     private static final int SHOWN_COLUMNS = 20;
+    /** A longer text is in the wrong column. */
+    private static final int MAX_NAME_LENGTH = 500;
 
     private final AdminDirectory directory;
     private final TableReader.Limits limits;
@@ -50,7 +50,6 @@ public final class PlaceImporter {
             @Schema(example = "Name is empty") String reason) {
     }
 
-    /** @param skipped the rows that could not be used, in their order */
     public record Result(List<Place> places, List<Skipped> skipped) {
     }
 
@@ -105,7 +104,6 @@ public final class PlaceImporter {
         }
     }
 
-    /** One row read: a place, or why there is none. */
     private record Read(Place place, String reason) {
     }
 
@@ -123,7 +121,6 @@ public final class PlaceImporter {
         return read(content(file));
     }
 
-    /** The same, of a file that is in memory. */
     public Result read(byte[] content) {
         return read(TableReaders.forFile(content), content);
     }
@@ -133,7 +130,6 @@ public final class PlaceImporter {
         return readJson(content(file));
     }
 
-    /** The same, when it is in memory. */
     public Result readJson(byte[] content) {
         return read(new JsonReader(), content);
     }
@@ -146,7 +142,6 @@ public final class PlaceImporter {
         return toPlaces(new JsonReader().read(content, TableReader.Limits.NONE), false);
     }
 
-    /** Reads records of a database, numbered from 1. */
     public Result read(List<? extends Map<String, ?>> records) {
         return toPlaces(Table.of(records, limits), false);
     }
@@ -221,12 +216,15 @@ public final class PlaceImporter {
         if (id.isEmpty() || name.isEmpty()) {
             return new Read(null, (id.isEmpty() ? "Id" : "Name") + " is empty");
         }
+        if (name.length() > MAX_NAME_LENGTH) {
+            return new Read(null, "Name is longer than " + MAX_NAME_LENGTH + " characters");
+        }
         // Lat and Lng count where Point is empty.
         String point = layout.value(row, PlaceColumn.POINT);
         boolean pair = point.isEmpty() && layout.positions().containsKey(PlaceColumn.LAT);
         String location = pair
-                ? withDot(layout.value(row, PlaceColumn.LAT)) + "," + withDot(layout.value(row, PlaceColumn.LNG))
-                : location(point);
+                ? layout.value(row, PlaceColumn.LAT) + ";" + layout.value(row, PlaceColumn.LNG)
+                : point;
         GeoPoint position = GeoPoint.parse(location).orElse(null);
         if (position == null) {
             return new Read(null, pair
@@ -238,18 +236,6 @@ public final class PlaceImporter {
                 adminId(layout.value(row, PlaceColumn.WARD_ID)));
         Table.Row corrected = GeoPoint.isSwapped(location) ? layout.withPosition(row, position, pair) : row;
         return new Read(new Place(id, name, address, position, layout.payload(corrected)), null);
-    }
-
-    /** "lat,lng" of a point, which spreadsheets with a decimal comma can write as "10,5;106,7". */
-    private static String location(String point) {
-        int semicolon = point.indexOf(';');
-        return semicolon < 0
-                ? point
-                : withDot(point.substring(0, semicolon)) + "," + withDot(point.substring(semicolon + 1));
-    }
-
-    private static String withDot(String number) {
-        return DECIMAL_COMMA.matcher(number).matches() ? number.replace(',', '.') : number;
     }
 
     /** Null, so unknown, when it is not a positive whole number. */

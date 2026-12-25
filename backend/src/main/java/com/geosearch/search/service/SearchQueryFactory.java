@@ -1,6 +1,6 @@
 package com.geosearch.search.service;
 
-import static com.geosearch.search.service.RequestValues.invalid;
+import static com.geosearch.common.exception.ApiException.invalidParameter;
 import static com.geosearch.search.service.RequestValues.number;
 
 import com.geosearch.geography.model.AdminAreas;
@@ -46,12 +46,10 @@ public class SearchQueryFactory {
         this.directory = directory;
     }
 
-    /** With the configured weights. */
     public SearchQuery create(SearchParameters parameters) {
         return create(parameters, weights);
     }
 
-    /** With weights of the request in the place of configured ones. */
     public SearchQuery create(SearchParameters parameters, WeightOverrides overrides) {
         return create(parameters, apply(overrides));
     }
@@ -75,10 +73,10 @@ public class SearchQueryFactory {
         Integer radiusMeters =
                 RequestValues.positiveInteger("circle_radius", parameters.circleRadius(), MAX_RADIUS_METERS);
         if (radiusMeters != null && center == null) {
-            throw invalid("circle_radius", "circle_radius needs circle_center");
+            throw invalidParameter("circle_radius", "circle_radius needs circle_center");
         }
         if (center != null && radiusMeters == null) {
-            throw invalid("circle_center", "circle_center needs circle_radius");
+            throw invalidParameter("circle_center", "circle_center needs circle_radius");
         }
         SearchQuery.PriorityMode mode =
                 RequestValues.choice("priority_mode", parameters.priorityMode(), SearchQuery.PriorityMode.class);
@@ -118,10 +116,10 @@ public class SearchQueryFactory {
 
     private static String checkText(String text) {
         if (text == null) {
-            throw invalid("text", "Required parameter 'text' is not present.");
+            throw invalidParameter("text", "Required parameter 'text' is not present.");
         }
         if (text.length() > MAX_TEXT_LENGTH) {
-            throw invalid("text", "text must be at most " + MAX_TEXT_LENGTH + " characters");
+            throw invalidParameter("text", "text must be at most " + MAX_TEXT_LENGTH + " characters");
         }
         return text;
     }
@@ -141,7 +139,7 @@ public class SearchQueryFactory {
                 .filter(layer -> !layer.isEmpty())
                 .toList();
         if (!LAYERS.containsAll(layers)) {
-            throw invalid("layers", "layers must be a comma separated list of " + String.join(", ", LAYERS));
+            throw invalidParameter("layers", "layers must be a comma separated list of " + String.join(", ", LAYERS));
         }
         return layers;
     }
@@ -157,7 +155,7 @@ public class SearchQueryFactory {
             for (String code : value.split(",", -1)) {
                 sources.add(RequestValues.constant(Source.class, code)
                         .orElseThrow(() ->
-                                invalid("sources", "sources must be dataset, vietmap or dataset,vietmap")));
+                                invalidParameter("sources", "sources must be dataset, vietmap or dataset,vietmap")));
             }
         }
         if (!layers.isEmpty() && !layers.contains("POI")) {
@@ -166,7 +164,6 @@ public class SearchQueryFactory {
         return sources;
     }
 
-    /** As it was typed unless the request says otherwise. */
     private static DisplayType displayType(String parameter) {
         List<String> codes = Arrays.stream(DisplayType.values()).map(DisplayType::code).toList();
         String code = RequestValues.oneOf("display_type", parameter, codes);
@@ -176,12 +173,11 @@ public class SearchQueryFactory {
     private static String categories(String parameter) {
         String categories = RequestValues.text(parameter);
         if (categories != null && !CATEGORY_CODES.matcher(categories).matches()) {
-            throw invalid("cats", "cats must be category codes separated by commas, for example 1002-1");
+            throw invalidParameter("cats", "cats must be category codes separated by commas, for example 1002-1");
         }
         return categories;
     }
 
-    /** Parameters for VietMap, without those that were not sent. */
     private static Map<String, String> asText(Map<String, Object> values) {
         Map<String, String> text = new LinkedHashMap<>();
         values.forEach((name, value) -> {

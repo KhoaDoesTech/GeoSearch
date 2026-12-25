@@ -25,6 +25,8 @@ curl -G http://localhost:8080/api/v1/autocomplete \
 
 ![Two results as a user sees them, and the fields they come from](images/result-shown.svg)
 
+The opening hours are a column of your own file. `places-basic.xlsx` has none, `places-10000.xlsx` does.
+
 Use `/autocomplete` for suggestions and for the list after Enter. `/search` returns the same list with scores and is meant for tuning. These parameters matter most, the [API reference](api-reference.md#search-parameters) has all of them:
 
 <!-- cols: 20 80 -->
@@ -167,6 +169,22 @@ Also save `display`, so that an order stays readable when the place is renamed l
 | `2` | 197 Trần Phú, Phường 4, Quận 5, Thành phố Hồ Chí Minh |
 | `3`, the default | Your places as in your data, VietMap in the form of the typed text |
 
+## Coming from VietMap Autocomplete
+
+GeoSearch takes the parameters of VietMap Autocomplete v4 and returns its fields under the same names. This is different:
+
+| | VietMap Autocomplete v4 | GeoSearch |
+|---|---|---|
+| Address | `https://maps.vietmap.vn/api/autocomplete/v4` | `/api/v1/autocomplete` on your server |
+| Key | `apikey` in every call | None, the server has it |
+| Answer | A list | An object with the list in `results` |
+| Length of the list | Up to 10 | `limit`, 20 unless you send another one |
+| New fields | | `source`, `id`, `point` and `payload`, for [your places](#use-the-chosen-place) |
+| Without `focus` | `distance` is `0` | `distance` is `null` |
+| Fields that are left out | `is_match_address`, `partner_code` | |
+
+Send the same `display_type` as before. Without your own places, `results` has the places of VietMap with the same content and in the same order.
+
 ## Apps for iOS and Android
 
 An app calls the same address as a page and needs no key. The [rules for typing](#search-while-the-user-types) apply here too, and the samples follow them.
@@ -195,6 +213,7 @@ Both systems refuse HTTP without encryption by default. Allow it only for tests:
 <network-security-config>
   <domain-config cleartextTrafficPermitted="true">
     <domain includeSubdomains="false">10.0.2.2</domain>
+    <domain includeSubdomains="false">192.168.1.20</domain> <!-- your computer, for a phone -->
   </domain-config>
 </network-security-config>
 ```
@@ -501,7 +520,7 @@ const GEOSEARCH = process.env.GEOSEARCH_URL ?? 'http://localhost:8080'
 const ALLOWED = ['text', 'focus', 'limit']
 
 createServer(async (request, response) => {
-  const url = new URL(request.url, 'http://localhost')
+  const url = new URL(`http://localhost${request.url}`)
   if (request.method !== 'GET' || url.pathname !== '/places') return response.writeHead(404).end()
   // Check the session of the user here.
   const query = new URLSearchParams(
@@ -514,7 +533,8 @@ createServer(async (request, response) => {
     const headers = { 'Content-Type': answer.headers.get('Content-Type') ?? 'text/plain' }
     const retryAfter = answer.headers.get('Retry-After')
     if (retryAfter) headers['Retry-After'] = retryAfter
-    response.writeHead(answer.status, headers).end(await answer.text())
+    const body = await answer.text()
+    response.writeHead(answer.status, headers).end(body)
   } catch (error) {
     console.error('GeoSearch does not answer:', error.name)
     response.writeHead(502).end()
@@ -650,10 +670,11 @@ Decide by the status and by `code` in the answer, never by the text in `detail`.
 > [!WARNING]
 > Searching needs no key, and results contain every column of your data. If your places are not public, let only your backend reach GeoSearch, and do not load columns that users must not see.
 
+- **VietMap quota:** everyone who can search also uses up the quota of your VietMap key. When users do not search directly, let only your backend reach GeoSearch. Otherwise lower [`GEOSEARCH_API_REQUESTS_PER_MINUTE`](configuration-reference.md#request-limits), the limit for each client address.
 - **Admin key:** only in programs on a server, from an environment variable or a secret store, and only over HTTPS. A key in a page or an app is public, also in a variable such as `VITE_…` or `NEXT_PUBLIC_…`.
 - **Privacy:** what people search for and where they are is personal. GeoSearch does not log it. Check the access logs of your proxy, which often hold complete URLs. The text and the rounded focus are sent to VietMap, unless you use `sources=dataset`.
 
-### Calls from a browser
+## Calls from a browser
 
 A page on another origin may only read the answers when the administrator adds the origin to the setting [`GEOSEARCH_ALLOWED_ORIGINS`](configuration-reference.md#security). An origin is the protocol, the host name and the port. Nothing has to be set when your backend calls GeoSearch, or when a reverse proxy serves both under one address. A page on HTTPS can only call GeoSearch on HTTPS.
 

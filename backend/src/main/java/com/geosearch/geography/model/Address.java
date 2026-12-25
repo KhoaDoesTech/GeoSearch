@@ -11,12 +11,10 @@ import java.util.List;
  */
 public record Address(String text, String street, AdminAreas areas, boolean old) {
 
-    /** An address without known units. */
     public static Address of(String text) {
         return new Address(text, text, AdminAreas.UNKNOWN, false);
     }
 
-    /** The units in the format of the text. */
     public List<Boundary> writtenUnits() {
         return old ? areas.old() : areas.current();
     }
@@ -30,11 +28,4 @@ public record Address(String text, String street, AdminAreas areas, boolean old)
         return street.isBlank() ? names : street + ", " + names;
     }
 
-    /**
-     * The full names of the units before and after the merger, so that a place is found by either, also when the text
-     * has them short, as "Q5".
-     */
-    public String otherNames() {
-        return AdminAreas.names(areas.current()) + " " + AdminAreas.names(areas.old());
-    }
 }

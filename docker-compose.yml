@@ -1,5 +1,6 @@
 # Production: docker compose up -d --build
-# The page and the API are on http://localhost:8080. No settings are needed. To change one, copy .env.example to .env.
+# The page and the API are on http://localhost:8080. No settings are needed. To change one, copy backend/.env.example to
+# .env beside this file.
 name: geosearch
 
 services:

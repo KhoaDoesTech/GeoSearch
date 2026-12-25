@@ -11,7 +11,7 @@ class PlaceInfoTest {
 
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
-            "Hoa Mai 36/B            | Đường DT719            | Hoa Mai 36/B, Đường DT719",
+            "Hoa Mai 18/C            | Đường DT614            | Hoa Mai 18/C, Đường DT614",
             "Hoa Mai                 | ''                     | Hoa Mai",
             "Hoa Mai                 | ' - '                  | Hoa Mai",
             "Hoa Mai 110 Trần Phú    | trần phú               | Hoa Mai 110 Trần Phú",

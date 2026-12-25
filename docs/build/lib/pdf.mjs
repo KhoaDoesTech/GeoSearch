@@ -46,7 +46,7 @@ export async function finish(bytes, document, titles) {
   pdf.setTitle(`GeoSearch ${document.title}`, { showInWindowTitleBar: true })
   pdf.setSubject(document.subtitle)
   pdf.setAuthor('VIETMAP')
-  pdf.setKeywords([`Document version ${document.version}`, `GeoSearch ${document.values.version}`])
+  pdf.setKeywords([`GeoSearch ${document.values.version}`])
   pdf.setCreator('GeoSearch docs/build')
   // The date of the document, so that building it again gives the same file.
   pdf.setCreationDate(date)

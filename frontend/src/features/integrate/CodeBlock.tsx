@@ -2,7 +2,6 @@ import type { ReactNode } from 'react'
 import { CopyButton } from '../../shared/ui/CopyButton'
 
 interface Props {
-  /** Names the block for screen readers, and heads it when there is no other head. */
   title: string
   head?: ReactNode
   code: string
@@ -10,7 +9,6 @@ interface Props {
   wrap?: boolean
 }
 
-/** Text to copy, that scrolls on its own when it is long. */
 export function CodeBlock({ title, head, code, wrap }: Props) {
   return (
     <div className="code-block">

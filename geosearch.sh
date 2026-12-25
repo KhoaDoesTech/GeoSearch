@@ -16,6 +16,10 @@ if [ ! -d runtime ]; then
     cd backend || exit 1
     java="${JAVA_HOME:+$JAVA_HOME/bin/}java"
     jar=target/geosearch.jar
+    # Without backend/.env, the .env of the main folder is read.
+    if [ ! -f .env ] && [ -f ../.env ]; then
+        export SPRING_CONFIG_IMPORT="optional:file:../.env[.env]"
+    fi
     [ -f "$jar" ] || { echo "The server is not built yet. Run ./start.sh first" >&2; exit 1; }
 fi
 exec "$java" -XX:MaxRAMPercentage=75 -XX:+UseStringDeduplication -XX:+ExitOnOutOfMemoryError \

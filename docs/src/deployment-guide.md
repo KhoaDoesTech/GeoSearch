@@ -109,12 +109,20 @@ It uses `.env`, `import` and `data` in the folder in which it is started.
 
 ### Source code
 
-This needs only Docker. The settings are in `.env` in the main folder, your data files in `backend/import`.
+With Docker you need nothing else. The settings are in `.env` beside `docker-compose.yml`, copied from `backend/.env.example`, and your data files in `backend/import`.
 
 ```bash
 git clone {{repository}}.git
 cd GeoSearch
 docker compose up -d --build
+```
+
+For the API alone, with a JDK 21 or newer and without Docker or Node.js, the folder `backend` is enough. You can copy it out of the project. Its settings are in `backend/.env`:
+
+```bash
+cd backend
+sh ./mvnw -q package -Dmaven.test.skip=true     # Windows: .\mvnw.cmd -q package "-Dmaven.test.skip=true"
+java -jar target/geosearch.jar
 ```
 
 To change the program itself, read the chapter [Architecture](architecture.md).
@@ -169,7 +177,7 @@ From a container, a database on the same machine has the host name `host.docker.
 | The database fails later | Searches continue with the places in memory. Changes are refused with 502 and nothing is saved elsewhere |
 | Rows are changed directly in the database | They are searched after `sync` |
 | The user may only read | Searches work, changes are refused with 409 |
-| Rows without id, name or position | They are skipped and listed by `check`. The others are searched |
+| Rows without id, name or position | They are skipped, and the others are searched. `check` tells how many and shows the first 5 |
 
 The source code includes a PostgreSQL for Docker with the table already created. It is only reachable from GeoSearch:
 
@@ -310,6 +318,7 @@ This is for the download. With Docker, the container already starts with the mac
 3. Protect the settings, if there are any, and start the service:
 
    ```bash
+   sudo chown geosearch:geosearch /opt/geosearch/.env
    sudo chmod 600 /opt/geosearch/.env
    sudo systemctl daemon-reload
    sudo systemctl enable --now geosearch
@@ -322,7 +331,10 @@ This is for the download. With Docker, the container already starts with the mac
 Unpack the download to `C:\GeoSearch`, then run this in PowerShell **as administrator**. The task starts with the machine, under the account **Local Service** (`S-1-5-19`), which has few rights.
 
 ```powershell
-# The service account may write the data and the logs, nothing else.
+# Only administrators may change GeoSearch or read its settings. The service account
+# may read them, and write the data and the logs.
+icacls C:\GeoSearch /inheritance:r /grant '*S-1-5-32-544:(OI)(CI)F' `
+    '*S-1-5-18:(OI)(CI)F' '*S-1-5-19:(OI)(CI)RX'
 foreach ($folder in 'data', 'logs') {
     New-Item -ItemType Directory -Force "C:\GeoSearch\$folder"
     icacls "C:\GeoSearch\$folder" /grant '*S-1-5-19:(OI)(CI)M'
@@ -413,7 +425,7 @@ curl -i -X DELETE http://localhost:8080/api/v1/dataset/places/test
 | `http://localhost:8080/actuator/health/liveness` | The program runs | Restarting it |
 | `http://localhost:8080/actuator/health/readiness` | The data was read, searches work | Load balancers and monitoring |
 
-Both answer with status 200, or 503 when it is not so. They need no key. A database that fails later does not change the readiness, because searches still work. The command `status` shows such a problem and ends with an error code for scripts.
+Both answer with status 200, or 503 when it is not so. They need no key. A database that fails later does not change the readiness, because searches still work. Changes are then refused with status 502. When the last `sync` could not read the data, the command `status` says why and ends with an error code for scripts.
 
 ### Metrics
 
@@ -458,7 +470,7 @@ To restore, import the file while the server runs. This replaces all places that
 ./geosearch.sh import --replace places-backup.json
 ```
 
-```bash title="Restore, with Docker"
+```bash title="Restore, with Docker. In PowerShell: cmd /c 'docker compose …'"
 docker compose exec -T app geosearch import --replace - < places-backup.json
 ```
 
@@ -468,7 +480,7 @@ Read the release notes and make a backup first.
 
 - **Download:** unpack the new version into a new folder and stop the old one. Copy `import`, `data` and `.env` over and start the new version. To go back, start the old folder again. Places that were changed in the meantime are only in the new one.
 - **Docker:** change `GEOSEARCH_VERSION` in `.env`, then run `docker compose pull` and `docker compose up -d`. The data stays in its volume. To go back, set the old version.
-- **Source code:** run `git pull` and `docker compose up -d --build`.
+- **Source code:** run `git pull`, then `docker compose up -d --build`, or the start script when you do not use Docker.
 
 ### Uninstall
 

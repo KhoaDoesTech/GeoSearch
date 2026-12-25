@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 112">
+<style>
+svg { font: 12px 'Be Vietnam Pro', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+svg text { fill: #1d2430; }
+svg .paper { fill: #fff; }
+svg .box { fill: #fff; stroke: #8fa3ba; }
+svg .main { fill: #0056ac; }
+svg .area { fill: #f3f6fa; stroke: #d3dae3; }
+svg .line { fill: none; stroke: #56606f; stroke-width: 1.3; }
+svg .dashed { stroke-dasharray: 4 3; }
+svg .head { fill: #56606f; }
+svg .name { font-weight: 600; }
+svg .small { font-size: 10px; fill: #56606f; }
+svg .light { fill: #fff; }
+svg .other { fill: #a9b7c8; }
+</style>
+<rect class="paper" width="680" height="112"/>
+<text class="name" x="138" y="22" text-anchor="end">GeoSearch</text>
+<path class="main" d="M150 6h461.6a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-461.6z"/>
+<text class="name" x="623.6" y="22">97%</text>
+<text class="name" x="138" y="56" text-anchor="end">VietMap alone</text>
+<path class="other" d="M150 40h351.2a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-351.2z"/>
+<text class="name" x="513.2" y="56">74%</text>
+<text class="name" x="138" y="90" text-anchor="end">Your places alone</text>
+<path class="other" d="M150 74h336.8a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-336.8z"/>
+<text class="name" x="498.8" y="90">71%</text>
+<path class="line" d="M150 0V108"/>
+</svg>

@@ -35,7 +35,6 @@ import tools.jackson.databind.json.JsonMapper;
  */
 public class LocalPlaceStore implements PlaceStore {
 
-    /** The name of the file in the directory. */
     public static final String FILE = "places.json";
     private static final String DIRECTORY = "GEOSEARCH_DATA_DIR";
     private static final Logger log = LoggerFactory.getLogger(LocalPlaceStore.class);

@@ -77,7 +77,7 @@ class DatasetDatabaseTest {
     @Test
     void readsTheTableOnRequestAndKeepsThePlacesWhenItCannot() throws Exception {
         DatasetService dataset = service("");
-        assertThat(dataset.hasSources()).isTrue();
+        assertThat(dataset.status().hasSource()).isTrue();
         assertThat(engine.size()).as("read after the start").isZero();
         dataset.sync();
         assertThat(dataset.status().storage()).isEqualTo(PlaceStore.Kind.DATABASE);
@@ -147,6 +147,19 @@ class DatasetDatabaseTest {
     }
 
     @Test
+    void findsAPlaceOfAFileByItsIdAsItIsAndOneOfTheTableByItsNumber() throws Exception {
+        execute("DROP TABLE places");
+        execute("CREATE TABLE places (id INTEGER, name VARCHAR(100), point VARCHAR(50))");
+        execute("INSERT INTO places VALUES (7, 'Chợ Bảy', '10,105'), (8, 'Chợ Tám', '10,105')");
+        Path file = Files.writeString(folder.resolve("a.csv"), "Id,Name,Point\n007,Kho Bảy,\"10,105\"\n");
+        DatasetService dataset = service(file.toString());
+        dataset.sync();
+
+        assertThat(dataset.find("007")).singleElement().extracting(row -> row.get("Name")).isEqualTo("Kho Bảy");
+        assertThat(dataset.find("008")).hasSize(1);
+    }
+
+    @Test
     void replacingTheTableNeedsAConfirmationAndARefusalChangesNothing() throws Exception {
         DatasetService dataset = service("");
         dataset.sync();
@@ -200,6 +213,8 @@ class DatasetDatabaseTest {
 
         assertThat(engine.size()).isEqualTo(3);
         assertThat(engine.find("s1")).extracting(Place::name).containsExactly("Chợ Đội Cấn");
+        assertThat(dataset.remove(List.of("s1")).removed()).isEqualTo(1);
+        assertThat(engine.find("s1")).extracting(Place::name).containsExactly("Chợ Từ File");
         assertThatThrownBy(() -> dataset.remove(List.of("s1"))).isInstanceOfSatisfying(ApiException.class,
                 e -> assertThat(e.code()).isEqualTo(ErrorCode.DATASET_READ_ONLY));
     }

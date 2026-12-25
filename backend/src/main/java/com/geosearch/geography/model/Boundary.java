@@ -14,4 +14,8 @@ public record Boundary(
         @Schema(example = "4") String name,
         @Schema(example = "Phường") String prefix,
         @Schema(example = "Phường 4") String fullName) {
+
+    public static final int PROVINCE = 0;
+    public static final int DISTRICT = 1;
+    public static final int WARD = 2;
 }

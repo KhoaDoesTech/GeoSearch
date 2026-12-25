@@ -200,6 +200,7 @@ class DatabasePlaceStoreTest {
         store.upsert(places("{\"Id\":\"007\",\"Name\":\"Chợ Bảy\",\"Point\":\"10,105\"}"));
 
         assertThat(query("SELECT id, name FROM numbered")).containsExactly("7|Chợ Bảy");
+        assertThat(List.of(store.storedId("007"), store.storedId("x"))).as("as it is searched").containsExactly("7", "x");
         assertFails(() -> store.upsert(places("{\"Id\":\"x\",\"Name\":\"Chợ\",\"Point\":\"10,105\"}")),
                 ErrorCode.INVALID_DATA, "Id x is not a number");
         assertThat(store.remove(List.of("x", "1e2000000000", "7.0"))).satisfies(removed -> {

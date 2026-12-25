@@ -38,7 +38,11 @@ public interface PlaceStore {
         return null;
     }
 
-    /** Everything it holds. */
+    /** An id as it writes them, such as 7 for "007" where ids are numbers. */
+    default String storedId(String id) {
+        return id;
+    }
+
     PlaceImporter.Result read();
 
     /**

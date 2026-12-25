@@ -22,7 +22,6 @@ public final class VietmapCheck {
         this.report = report;
     }
 
-    /** @param ask whether to send one search */
     public void run(boolean ask) {
         settings.vietmap().ifPresent(vietmap -> {
             if (!isWebAddress(vietmap.baseUrl())) {

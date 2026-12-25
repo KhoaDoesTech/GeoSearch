@@ -31,13 +31,15 @@ Without a command, the program starts the server.
 
 `geosearch` alone is not a command of your system. Call the script in the main folder of GeoSearch, in PowerShell with `.\` in front. In the source code, run `start.ps1` or `start.sh` once before, because they build the program.
 
-The examples use `./geosearch.sh`. The scripts work from any folder: they take the settings beside the script, and the files that you name from the folder where you are. The JAR file reads `.env` in the current folder.
+The examples use `./geosearch.sh`. The scripts work from any folder: they take the settings beside the script, in the source code those of `backend`, and the files that you name from the folder where you are. The JAR file reads `.env` in the current folder.
 
 A container does not see the files of your machine. Send a file through the standard input, which is written as `-`:
 
 ```bash
 docker compose exec -T app geosearch import - < places.csv
 ```
+
+PowerShell has no `<`. There, run it with `cmd /c 'docker compose … < places.csv'`.
 
 ### Options for a server
 
@@ -126,7 +128,7 @@ Places with a new id are added, those with a known id are replaced, and all othe
 
 | Option | Meaning |
 |---|---|
-| `--replace` | Make the places equal to this one file, and remove those that are not in it |
+| `--replace` | Make the places equal to this one file, and remove those that are not in it. Places of the import folder stay |
 | `--delete-missing` | With `--replace` and a database: agree that its other rows are deleted. Without it, the server refuses and says how many |
 
 - When one of several files is refused, the others are still sent, and the exit code is 1.
@@ -140,7 +142,12 @@ Places with a new id are added, those with a known id are replaced, and all othe
 ./geosearch.sh delete --all --yes
 ```
 
-Deletes the places with all their names, also in the database. Unknown ids are ignored. An id that starts with `-` comes after `--`, as in `delete -- -15`. `--all` deletes every place, so that only VietMap is searched. It only works together with `--yes`.
+Deletes the places with all their names, also in the database.
+
+- Unknown ids are ignored. When there is no place with any of the ids, the exit code is 1.
+- An id that starts with `-` comes after `--`, as in `delete -- -15`.
+- `--all` deletes every place except those of the import folder, and only works together with `--yes`.
+- To delete places of the import folder, change or take away the file and run `sync`.
 
 > [!WARNING]
 > A deletion cannot be undone. With ids, the command does not ask first.

@@ -6,7 +6,6 @@ import { Message } from '../../shared/ui/Message'
 export const isOpenToOthers = (info: Partial<ServerInfo>, host: string) =>
   info.admin_key_required === false && !isThisMachine(host)
 
-/** A warning for the one who set up the server. */
 export function OpenServerNote({ info }: { info: Partial<ServerInfo> }) {
   if (!isOpenToOthers(info, location.hostname)) return null
   return (

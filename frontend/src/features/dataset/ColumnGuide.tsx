@@ -11,7 +11,6 @@ const COLUMNS: { names: string; need: string; meaning: string; example: string }
   { names: 'Cột khác', need: 'Tuỳ bạn', meaning: 'Giữ nguyên và hiện trong chi tiết', example: 'Phone, Giờ mở cửa' },
 ]
 
-/** What a file has to look like. */
 export function ColumnGuide() {
   return (
     <section className="panel column-guide" aria-labelledby="columns-title">

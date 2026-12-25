@@ -12,12 +12,10 @@ import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 
-/** The data files that arguments name. */
 public final class DataFiles {
 
     private static final String STANDARD_INPUT = "-";
 
-    /** @param name for messages */
     public record DataFile(String name, Path path) {
     }
 

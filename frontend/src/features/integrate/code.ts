@@ -47,7 +47,6 @@ export function javascriptOf(example: Example): string {
   ].join('\n')
 }
 
-/** For iPhone and iPad. */
 export function swiftOf(example: Example): string {
   const { address, parameters } = requestOf(example)
   return [

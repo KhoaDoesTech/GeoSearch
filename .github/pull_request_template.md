@@ -6,5 +6,5 @@
 
 - [ ] `./mvnw verify` in `backend/`, and `npm test` and `npm run build` in `frontend/` pass
 - [ ] New behaviour has a test
-- [ ] The documentation (`docs/src/`, rebuilt), `.env.example` and `CHANGELOG.md` still match
+- [ ] The documentation (`docs/src/`, rebuilt), `backend/.env.example` and `CHANGELOG.md` still match
 - [ ] No keys, passwords or real customer data

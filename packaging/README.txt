@@ -13,7 +13,7 @@ IF IT DOES NOT START
   Windows          The path of this folder needs English letters only, such as C:\GeoSearch.
   macOS            Open System Settings > Privacy & Security, press "Open Anyway" and start it again.
                    See https://support.apple.com/en-us/102445
-  Anything else    The command "check" says what is wrong: geosearch.cmd check or ./geosearch.sh check
+  Anything else    The command "check" says what is wrong: .\geosearch.cmd check or ./geosearch.sh check
 
 NEXT STEPS
   Your own data    Load your file on the page, or put it into the folder "import" and start GeoSearch again.
@@ -23,7 +23,8 @@ NEXT STEPS
                    GEOSEARCH_DATA_DIR= with nothing behind it into .env.
   PostgreSQL       Set GEOSEARCH_DATABASE_URL in .env. Places are then kept in your table only, not in a file.
                    The table is described in chapter 3 of the documentation.
-  VietMap only     Press "Xoá hết dữ liệu" on the page Dữ liệu, or run: geosearch.cmd delete --all --yes
+  VietMap only     Press "Xoá hết dữ liệu" on the page Dữ liệu, or run: .\geosearch.cmd delete --all --yes
+                   Places of files in the folder "import" stay: take the files out and start GeoSearch again.
   Settings         Copy .env.example to .env, edit it and start GeoSearch again.
   VietMap          Register for a key on https://maps.vietmap.vn/console-v2/register
                    Write the "Services" key into .env as VIETMAP_API_KEY.
@@ -34,6 +35,6 @@ NEXT STEPS
 DOCUMENTATION
   docs/GeoSearch-Documentation.pdf
                    One document for everyone: the web page, your data, installation, settings, commands,
-                   the API with code samples, architecture and acceptance. Chapter 1 says which part you need.
+                   the API with code samples, architecture and test results. Chapter 1 says which part you need.
 
 License: Apache License 2.0, see LICENSE and NOTICE.

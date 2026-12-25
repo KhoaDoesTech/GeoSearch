@@ -14,7 +14,7 @@ public record WeightOverrides(
         @Parameter(name = "phrase_weight", description = "Weight of the same word order",
                 schema = @Schema(type = "number", minimum = "0", maximum = "1000"))
         String phrase,
-        @Parameter(name = "distance_weight", description = "Weight of closeness to `focus`",
+        @Parameter(name = "distance_weight", description = "Weight of closeness to `focus`, half of it for a `partial` match",
                 schema = @Schema(type = "number", minimum = "0", maximum = "1000"))
         String distance,
         @Parameter(name = "region_weight", description = "Weight of the wanted city, district or ward",

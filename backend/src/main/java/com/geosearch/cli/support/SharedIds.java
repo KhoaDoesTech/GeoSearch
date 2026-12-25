@@ -13,7 +13,6 @@ public final class SharedIds {
     private final Set<String> seen = new HashSet<>();
     private final Set<String> shared = new TreeSet<>();
 
-    /** @param ids of one file, each once */
     public void add(Collection<String> ids) {
         for (String id : ids) {
             if (!seen.add(id)) {

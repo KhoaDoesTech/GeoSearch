@@ -12,11 +12,12 @@ import java.io.IOException;
 import java.net.http.HttpClient;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
@@ -50,8 +51,12 @@ public class VietmapClient {
     private final RestClient http;
     private final String apiKey;
     private final long pauseNanos;
+    private final long timeoutNanos;
     /** The last failure that every search would run into, null when there is none. */
-    private volatile Outage outage;
+    private final AtomicReference<Outage> outage = new AtomicReference<>();
+    private volatile long lastAnswer;
+    /** Whether a search has failed since then. */
+    private final AtomicBoolean hasFailed = new AtomicBoolean();
     private final AsyncCache<Search, Response> cache;
     private final MeterRegistry metrics;
 
@@ -73,6 +78,8 @@ public class VietmapClient {
         this.metrics = metrics;
         apiKey = config.apiKey().strip();
         pauseNanos = config.pauseAfterError().toNanos();
+        timeoutNanos = config.timeout().toNanos();
+        lastAnswer = System.nanoTime() - timeoutNanos;
         if (!config.enabled()) {
             log.warn("VietMap API key is missing, only your own places can be found. Set VIETMAP_API_KEY in "
                     + ".env or in the environment and restart.");
@@ -89,9 +96,10 @@ public class VietmapClient {
     }
 
     /**
-     * Runs in the background and never fails, so a VietMap failure cannot break the results of the dataset. The same search
-     * is sent to VietMap only once, also while the first one is still running, because every call uses up quota. After
-     * an outage VietMap is left alone for a moment, and searches get the same error without waiting.
+     * Sends the text as it was typed, so that VietMap answers as it does without GeoSearch. Runs in the background and
+     * never fails, so a VietMap failure cannot break the results of the dataset. The same search is sent to VietMap only
+     * once, also while the first one is still running, because every call uses up quota. After an outage VietMap is left
+     * alone for a moment, and searches get the same error without waiting. Then one search tries it again.
      *
      * @param focus null when unknown
      * @param filters further parameters of Autocomplete v4, by their VietMap name
@@ -103,11 +111,10 @@ public class VietmapClient {
         if (apiKey.isEmpty()) {
             return CompletableFuture.completedFuture(Response.failed(MISSING_KEY));
         }
-        Search search =
-                new Search(TextNormalizer.removeAccents(query).toLowerCase(Locale.ROOT), rounded(focus), filters);
+        Search search = new Search(TextNormalizer.normalize(query), rounded(focus), filters);
         CompletableFuture<Response> known = cache.getIfPresent(search);
-        Outage last = outage;
-        if (known == null && last != null && System.nanoTime() - last.time < pauseNanos) {
+        Outage last = outage.get();
+        if (known == null && last != null && isPaused(last)) {
             return CompletableFuture.completedFuture(last.response);
         }
         CompletableFuture<Response> call = cache.get(search, this::request);
@@ -118,6 +125,11 @@ public class VietmapClient {
             }
             return response;
         });
+    }
+
+    private boolean isPaused(Outage last) {
+        long now = System.nanoTime();
+        return now - last.time < pauseNanos || !outage.compareAndSet(last, new Outage(last.response, now));
     }
 
     private static GeoPoint rounded(GeoPoint focus) {
@@ -134,7 +146,7 @@ public class VietmapClient {
                 .tag("outcome", response.error() == null ? "success" : "error")
                 .register(metrics));
         if (response.error() == null) {
-            outage = null;
+            endOutage();
         } else {
             log.warn(response.error());
         }
@@ -151,14 +163,20 @@ public class VietmapClient {
         } catch (RestClientResponseException e) {
             int status = e.getStatusCode().value();
             Response failed = Response.failed(describe(status));
-            boolean affectsEverySearch = e.getStatusCode().is5xxServerError() || ACCOUNT_ERRORS.contains(status);
-            return affectsEverySearch ? startPause(failed) : failed;
+            if (ACCOUNT_ERRORS.contains(status)) {
+                return startPause(failed);
+            }
+            if (e.getStatusCode().is5xxServerError()) {
+                return pauseUnlessOthersWork(failed);
+            }
+            endOutage();
+            return failed;
         } catch (ResourceAccessException e) {
-            return startPause(Response.failed(UNREACHABLE));
+            return pauseUnlessOthersWork(Response.failed(UNREACHABLE));
         } catch (RestClientException e) {
             // The connection can also break, or time out, while the body is read.
             if (e.contains(IOException.class)) {
-                return startPause(Response.failed(UNREACHABLE));
+                return pauseUnlessOthersWork(Response.failed(UNREACHABLE));
             }
             return Response.failed("VietMap returned an unexpected response format.");
         } catch (RuntimeException e) {
@@ -168,8 +186,20 @@ public class VietmapClient {
         }
     }
 
+    private void endOutage() {
+        lastAnswer = System.nanoTime();
+        hasFailed.set(false);
+        outage.set(null);
+    }
+
+    /** One slow or failed answer is no outage, nor are more of them while VietMap answers other searches. */
+    private Response pauseUnlessOthersWork(Response response) {
+        boolean isFirst = !hasFailed.getAndSet(true);
+        return isFirst || System.nanoTime() - lastAnswer < timeoutNanos ? response : startPause(response);
+    }
+
     private Response startPause(Response response) {
-        outage = new Outage(response, System.nanoTime());
+        outage.set(new Outage(response, System.nanoTime()));
         return response;
     }
 

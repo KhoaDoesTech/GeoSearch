@@ -14,10 +14,11 @@ git config core.hooksPath .githooks      # once per clone: stops commits and pus
 ```
 
 The page is then on <http://localhost:5173> and the API on <http://localhost:8080>. No settings are needed, and
-[`.env.example`](.env.example) lists the ones there are. The server starts without places: load
+[`backend/.env.example`](backend/.env.example) lists the ones there are. The server starts without places: load
 `backend/import/samples/places-basic.xlsx` on the page.
 
 `./start.sh --database`, on Windows `start.ps1 -Database`, also starts a PostgreSQL with sample places. This needs Docker.
+`./start.sh --backend-only` and `start.ps1 -BackendOnly` start the server without the page and need no Node.js.
 
 ## Branches
 
@@ -39,12 +40,13 @@ Nobody commits or pushes to `main` and `dev` directly. The hooks in `.githooks/`
 3. Run the checks:
 
    ```bash
-   cd backend && ./mvnw verify                      # tests of the server
-   cd frontend && npm test && npm run build         # tests, type check and build of the page
-   cd docs/build && npm ci && npm run build         # the PDF, when docs/src changed
+   (cd backend && ./mvnw verify)                    # tests of the server
+   (cd frontend && npm test && npm run build)       # tests, type check and build of the page
+   (cd docs/build && npm ci && npm run build)       # the PDF, when docs/src changed
    ```
 
-4. Add a line under "Unreleased" in `CHANGELOG.md` when users notice the change.
+4. When users notice the change, add a line under `## Unreleased` at the top of `CHANGELOG.md`. Add this heading when it is
+   missing.
 5. Push the branch and open a pull request against `dev`. It is merged when all checks pass.
 
 ## Rules for the code
@@ -53,10 +55,11 @@ Nobody commits or pushes to `main` and `dev` directly. The hooks in `.githooks/`
 - Code, comments and documents are in English, the visible text of the page in Vietnamese.
 - Comments say why, not what. Prefer a clear name.
 - New behaviour comes with a test. Tests never call VietMap: use `VietmapStub`.
-- A new setting needs a default that works without it, a line in `.env.example` and its explanation in
+- A new setting needs a default that works without it, a line in `backend/.env.example` and its explanation in
   `docs/src/configuration-reference.md`.
 - For changes of the search, run the [load tests](load-tests/README.md) before and after.
-- Never commit keys, `.env` files or real customer data. All places in tests, samples and documents are made up.
+- Never commit keys, `.env` files or real customer data. The places in samples and documents are made up. Tests can also
+  name well-known public ones.
 - The administrative units in `backend/src/main/resources/vietnam-admin/` are an unmodified copy of
   [their source](https://github.com/vietmap-company/vietnam_administrative_address), with its `LICENSE`. To update them,
   copy the new files over.
@@ -69,8 +72,9 @@ Contributions are licensed under the [Apache License 2.0](LICENSE).
 Only maintainers release, and only on purpose: the hook refuses a version tag without `RELEASE`, and the workflow waits
 for the approval of the environment `release` when reviewers are set there.
 
-1. In a branch from `dev`, move the entries of `CHANGELOG.md` from "Unreleased" to the new version and update the
-   version of the documentation. Merge it into `dev`, then `dev` into `main`.
+1. In a branch from `dev`, move the entries of `CHANGELOG.md` from "Unreleased" to the new version, set it as `revision`
+   in `backend/pom.xml`, set the date in `docs/src/document.yml` and build the PDF. Merge it into `dev`, then `dev`
+   into `main`.
 2. Tag that commit of `main`:
 
    ```bash
@@ -79,7 +83,8 @@ for the approval of the environment `release` when reviewers are set there.
    RELEASE=v1.2.0 git push origin v1.2.0
    ```
 
-3. `.github/workflows/release.yml` tests it, then publishes the downloads and the Docker image.
+3. `.github/workflows/release.yml` tests it, then publishes the downloads and the Docker image. The text of the release has
+   the entries of that version from `CHANGELOG.md`.
 
 `packaging/bundle.sh 1.2.0 linux-x64` builds the download on your machine. The platform has to be the one you are on:
 `linux-x64`, `linux-arm64`, `macos-arm64`, `macos-x64`, or `windows-x64` in Git Bash. `packaging/smoke-test.sh` with the
