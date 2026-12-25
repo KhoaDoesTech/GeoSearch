@@ -34,7 +34,7 @@
 <text class="name light" x="393" y="91" text-anchor="middle">GeoSearch</text>
 <text class="small light" x="393" y="108" text-anchor="middle">scores both alike,</text>
 <text class="small light" x="393" y="122" text-anchor="middle">joins duplicates,</text>
-<text class="small light" x="393" y="136" text-anchor="middle">sorts by best match</text>
+<text class="small light" x="393" y="136" text-anchor="middle">keeps VietMap's order</text>
 <path class="line" d="M455 110H478" marker-end="url(#hybrid-head)"/>
 <text class="name" x="480" y="26">One list, 9 results</text>
 <rect class="vietmap" x="480" y="36" width="199" height="38" rx="4"/>

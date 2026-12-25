@@ -7,8 +7,7 @@ chapter. Never edit the PDF.
 
 This needs Node.js 22.12 or newer, and Chrome or Edge.
 
-1. Edit `src/<chapter>.md`. When the content changes for readers, raise `version`, set `date` and add an entry on top of
-   `revisions` in `src/document.yml`.
+1. Edit `src/<chapter>.md`, and set `date` in `src/document.yml`.
 2. Build the PDF and look at every page that changed:
 
    ```bash
@@ -26,15 +25,15 @@ program file. Building the same sources again with the same browser gives the sa
 
 | Part | Content |
 | --- | --- |
-| `src/document.yml` | Title page, version, revision history and the order of the chapters |
+| `src/document.yml` | Title page and the order of the chapters |
 | `src/*.md` | The chapters |
 | `src/values.json` | Values that several chapters use: test results, addresses. In a text: `{{tests}}` |
 | `src/images/` | Diagrams as SVG, screenshots as PNG |
 | `build/` | The generator, with the letterhead of VIETMAP |
 | `prompts/` | The [prompt for AI assistants](prompts/integrate-geosearch.md). `frontend/src/features/integrate/prompt.md` is a copy of it, change both |
 
-The version of the product comes from `backend/pom.xml`. The load test results are in `src/handover.md`
-and `load-tests/README.md`.
+The version of the product comes from `backend/pom.xml`. The test results are in `src/test-results.md`.
+`load-tests/README.md` tells how to run the load tests again.
 
 ## Writing
 
@@ -55,7 +54,7 @@ Normal Markdown, plus:
 | ` ```ini title=".env" ` | A code block with a caption |
 | `<!-- cols: 30 20 50 -->` above a table | Widths of its columns in percent |
 | A table with empty column names | A list of facts |
-| `![Caption](images/name.svg)`, or a PNG, alone in a paragraph | A numbered figure. The classes for SVG files are in `build/lib/style.css` |
+| `![Caption](images/name.svg)`, or a PNG, alone in a paragraph | A numbered figure. Copy the `<style>` of another SVG into a new one |
 | `[Limits](data-guide.md#limits)` | A link to another chapter |
 | `☐` | A check box |
 | `<!-- pagebreak -->` | A new page, for the rare case that the automatic breaks look bad |

@@ -46,8 +46,14 @@ export const measureHeights = (page) =>
 
 export const print = (page) => page.pdf({ preferCSSPageSize: true, printBackground: true, tagged: true, outline: true })
 
+/** Takes the heading directly above along, which would otherwise be alone at the end of the page. */
 export const startOnNewPage = (page, id) =>
-  page.evaluate((target) => document.getElementById(target).classList.add('newpage'), id)
+  page.evaluate((target) => {
+    const heading = document.getElementById(target)
+    const above = heading.previousElementSibling
+    const first = above?.matches('h2') ? above : heading
+    first.classList.add('newpage')
+  }, id)
 
 export const fillPageNumbers = (page, numbers) =>
   page.evaluate((pages) => {

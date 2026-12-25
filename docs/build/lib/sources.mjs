@@ -62,6 +62,7 @@ function hashOf(text, chapters, values) {
     text,
     values.version,
     values.support,
+    values.repository,
     ...chapters.flatMap(({ body, images }) => [body, ...images.map(({ content }) => content ?? '')]),
   )
 }

@@ -26,6 +26,13 @@ Prepare your places as a table, in Excel, CSV, JSON or PostgreSQL. The standard 
 - Ids are text: `007` and `7` are two places. In a database, the type of the column decides.
 - A place with several names has one row for each name, all with the same `Id`. It is found by each name and returned once. Load all its rows together, because a new upload of an `Id` replaces them.
 
+### Names
+
+Write a name as users search for it, with the brand: `Hoa Mai Trần Phú` instead of `SG001 - CN Trần Phú`. Codes and remarks belong into columns of their own, which are returned in `payload`.
+
+> [!TIP]
+> Fill `Name` and `Address` well. They also tell GeoSearch which results of VietMap are places that you have too. Without the brand or the address, such a place can be shown twice.
+
 ### Coordinates
 
 Use WGS 84 in decimal degrees, latitude first. Web maps show them like this.
@@ -34,6 +41,7 @@ Use WGS 84 in decimal degrees, latitude first. Web maps show them like this.
 |---|---|
 | `10.757,106.676` | Yes. With a decimal comma, write `10,757;106,676` |
 | `106.676,10.757` | Yes, longitude first. A latitude is never above 90, so it is read and returned as `10.757,106.676` |
+| `(10.757, 106.676)`, `[106.676; 10.757]` | Yes, spaces and brackets do not matter |
 | `10°45'25"N` | No, convert it to decimal degrees first |
 
 ### Addresses
@@ -45,7 +53,9 @@ Units from before and after the merger of July 2025 are both accepted, also mixe
 - 197 Trần Phú, Phường 4, Quận 5, TP.HCM
 - 197 Trần Phú, Phường Chợ Quán, Thành phố Hồ Chí Minh
 
-When the province is missing or the address could mean two areas, the place is still found by its name and street, but not by its area.
+When the address could mean two areas, such as `Phường 5` without its province, the place is still found by its name and street, but not by its area.
+
+Without any address, a place is found by its name. A search for a part of the name with a city, such as `cây bàng hà nội`, can then show other places in that city first.
 
 ## File formats
 
@@ -75,7 +85,7 @@ They are in the folder `import/samples` of a download and in [backend/import/sam
 |---|---|
 | `places-basic.xlsx` | Start: 100 places with the four standard columns. Copy it and replace the rows by your own |
 | `places-10000.xlsx`, `places-10000.csv` | Try a large file with `Lat`, `Lng` and more columns: phone, category, opening hours |
-| `places-with-errors.csv` | See how rows that cannot be used are reported: 4 of its 9 rows are loaded |
+| `places-with-errors.csv` | See how rows that cannot be used are reported: 5 of its 9 rows are loaded, one of them with its longitude first, which is corrected |
 
 ### Limits
 
@@ -92,26 +102,26 @@ They are in the folder `import/samples` of a download and in [backend/import/sam
 
 | Way | Use it when |
 |---|---|
-| Demo page | A person [maintains the places](user-guide.md#manage-your-data) |
+| Web page | A person [maintains the places](user-guide.md#manage-your-data) |
 | [Commands](command-line-reference.md) | A scheduled job loads an export: `validate`, then `import` |
 | Import folder | Another system can write its files to the server. GeoSearch never changes them |
 | API | Another system [sends every change](integration-guide.md#keep-your-data-up-to-date) |
 | PostgreSQL | The places are already in a database, or several servers share them |
 
-The ways can be combined. When an `Id` is in several sources, PostgreSQL or the places that were added on the page or through the API count, not the import folder. Inside the folder, the file whose name comes last counts.
+The ways can be combined. When the same `Id` comes from several of them, a place in PostgreSQL, or one that was added on the page or through the API, counts instead of the one in the import folder. Inside the folder, the file whose name comes last counts.
 
 ### Add or replace
 
 ![What happens to the places that are already loaded](images/add-or-replace.svg)
 
-- With a database, **Replace all** deletes rows. It has to be confirmed.
+- With a database, **Replace all** deletes rows of your table, so the API and the command `import` ask for a confirmation. The page always asks.
 - A place of the import folder can only be deleted in its file.
 - Changes in the import folder or directly in the database are not noticed by themselves. Use **Đọc lại dữ liệu** on the page or the command `sync` after them.
 - Searches continue while data is loaded. An upload that fails changes nothing.
 
 ### Delete all, or use VietMap only
 
-Without places of your own, GeoSearch searches VietMap only. Three ways lead there:
+Without places of your own, GeoSearch searches VietMap only:
 
 | To | Do this |
 |---|---|
@@ -119,7 +129,7 @@ Without places of your own, GeoSearch searches VietMap only. Three ways lead the
 | Disconnect the database and keep its table | Remove `GEOSEARCH_DATABASE_URL` and restart |
 | Leave your places out of one search | `sources=vietmap` in the request, or the source **VietMap** on the page |
 
-Files of the import folder stay in all cases. Take them out of the folder and use `sync`.
+Files of the import folder stay in all cases: take them out of the folder and use `sync`. After the database is disconnected, places from the time before it are read again from `data/places.json`. Delete this file if you do not want them.
 
 ## Database table
 
@@ -144,13 +154,14 @@ CREATE TABLE places (
 
 ## When data is refused
 
-The command `validate` shows every problem of a file and changes nothing. After an upload, the answer lists the first 100 rows that were skipped.
+The command `validate` checks a file and changes nothing. With `--all` it lists every row that cannot be used, otherwise the first 20. After an upload, the answer lists the first 100. These are the messages of the commands and the API. The page shows them in Vietnamese.
 
 **Single rows are skipped**, the others are loaded:
 
 | Message | What to do |
 |---|---|
 | `Id is empty`, `Name is empty` | Fill in the value |
+| `Name is longer than 500 characters` | Put only the name there. Other columns can have longer texts |
 | `Point is not "lat,lng" …`, `Lat must be a number …` | Write decimal degrees, see [Coordinates](#coordinates) |
 | `The row has more values than there are columns …` | Put values that contain the separator into double quotes |
 

@@ -5,7 +5,7 @@ const CALLOUTS = { NOTE: 'Note', TIP: 'Tip', IMPORTANT: 'Important', WARNING: 'W
 const SHORT_CODE_LINES = 30
 /** Code up to this length stays on one line. */
 const SHORT_CODE = 34
-const SHORT_TABLE_ROWS = 12
+const SHORT_TABLE_ROWS = 6
 /** A name such as places-10000.csv, which a browser would break after the hyphen. Not the "<wbr>" around it. */
 const HYPHENATED = /[\w.]+(?:-[\w.]+)+/g
 

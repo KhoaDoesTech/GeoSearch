@@ -32,7 +32,7 @@ A running server describes itself. The administrator can switch both addresses o
 
 ![Each request passes these checks from left to right, with the status codes of a refusal below](images/request-checks.svg)
 
-- **Requests:** parameters are encoded as UTF-8. Empty ones count as not sent, except `text`, and unknown ones are ignored. Their names are case-sensitive, fixed values such as `dataset` are not.
+- **Requests:** parameters are encoded as UTF-8. Empty ones count as not sent, except `text` and `id`, and unknown ones are ignored. Their names are case-sensitive, fixed values such as `dataset` are not.
 - **Positions** are `latitude,longitude` in decimal degrees, for example `10.7769,106.7009`.
 - **Answers** are JSON. Every field is always present. Without a value it is `null`, or `[]` for a list. Times are in UTC as ISO 8601, distances in kilometres.
 - **Length:** the URL can have about 8 KB. A longer one is refused with 414.
@@ -70,7 +70,7 @@ Pages on an allowed origin can send and read all these headers. Answers must not
 
 ### GET /autocomplete
 
-The hybrid search: searches your places and VietMap at the same time, joins duplicates and returns one list, the best first. It takes the [search parameters](#search-parameters).
+The hybrid search: searches your places and VietMap at the same time, joins duplicates and returns one list in the order to show. It takes the [search parameters](#search-parameters).
 
 <!-- cols: 20 80 -->
 
@@ -78,11 +78,11 @@ The hybrid search: searches your places and VietMap at the same time, joins dupl
 |---|---|
 | `query` | The text that was searched |
 | `results` | The [places](#fields-of-a-place) |
-| `total` | `dataset` and `vietmap`: results of each source before the list was cut to `limit`. For very common words, `dataset` counts only the best candidates |
-| `dataset_error` | Why your places are missing, or `null` |
+| `total` | `dataset` and `vietmap`: results of each source before the list was cut to `limit`. A place of both counts for `dataset`. For very common words, `dataset` counts only the best candidates |
+| `dataset_error` | Why your places are missing, for example while they are not loaded, or `null` |
 | `vietmap_error` | Why results of VietMap are missing, or `null` |
 
-The status is 200 also when one source or both have failed, so read the error fields. A server without a VietMap key answers with `VietMap is not configured on the server.` unless you send `sources=dataset` or the text is too short to be searched. After an outage VietMap is not asked for 10 seconds. The wording of these texts can change.
+The status is 200 also when one source or both have failed, so read the error fields. A server without a VietMap key answers with `VietMap is not configured on the server.` unless you send `sources=dataset` or a text of one letter, because VietMap is asked from 2 characters on. Your places are found from the first one on. After an outage VietMap is not asked for 10 seconds. The wording of these texts can change.
 
 ### Search parameters
 
@@ -92,20 +92,20 @@ The status is 200 also when one source or both have failed, so read the error fi
 
 | Parameter | Default | Meaning |
 |---|---|---|
-| `text` | | What the user typed, up to 200 characters. Accents, capitals and usual short forms do not matter. Empty text gives an empty list |
+| `text` | | What the user typed, up to 200 characters. Your places are found with or without accents, capitals and usual short forms. VietMap gets the text as it was typed. Empty text gives an empty list |
 | `focus` | | Position of the user or the centre of the map. Nearer places rank higher, and `distance` is filled in |
 | `limit` | `20` | Length of the list, 1 to 100 |
 | `display_type` | `3` | Form of the addresses: `1` with the units after the merger of July 2025, `2` before it, `3` your places as in your data and VietMap in the form of the typed text. `5` is `1` with the old form in `data_old`, `6` is `2` with the new form in `data_new` |
 | `sources` | Both | `dataset`, `vietmap`, or both separated by a comma |
 | `priority` | | `dataset` or `vietmap`: the favoured source |
-| `priority_mode` | `top` | `top`: the favoured source comes first. `tie`: only between equal scores |
+| `priority_mode` | `top` | `top`: the favoured source comes first. `tie`: only between equal scores. Your place that VietMap has too counts for both |
 | `cityId`, `distId`, `wardId` | | VietMap ids. Places elsewhere are left out. Your places without a known area stay, with a lower score |
 | `admin_new` | Detected | `true`: these ids are from after the merger, `false`: from before. Set it when you know it, because some ids changed their meaning |
 | `circle_center`, `circle_radius` | | Only places inside this circle. Radius in metres, 1 to 2,000,000. Send both |
 | `layers` | All | One or more of `POI`, `ADDRESS`, `STREET`, `VILLAGE`, `WARD`, `DIST`, `CITY`. Your places are `POI` |
 | `cats` | All | Ids of VietMap categories, up to 100 characters. Your places are not affected |
 
-When both sources have enough good matches, each keeps at least a quarter of the list.
+When both sources have enough good matches, each keeps a quarter of the list, rounded down: 2 of 10 results, and none with a `limit` below 4.
 
 ### Fields of a place
 
@@ -117,15 +117,15 @@ When both sources have enough good matches, each keeps at least a quarter of the
 |---|---|---|
 | `source` | text | `dataset` or `vietmap` |
 | `id` | text, `null` | Your id. `null` for VietMap |
-| `ref_id` | text, `null` | Id for the Place API of VietMap. Also set for a place of yours that VietMap knows |
+| `ref_id` | text, `null` | Id for the Place API of VietMap. Pass it on unchanged, its form can differ. Also set for a place of yours that VietMap returned too |
 | `name`, `address` | text | `address` is empty when unknown |
 | `display` | text | Both in one line, for the user |
-| `distance` | number, `null` | Kilometres from `focus`, `null` without it |
+| `distance` | number, `null` | Kilometres from `focus`, `null` without it. For a result of VietMap as VietMap returns it, which is up to 9% more than the real distance from east to west |
 | `point` | text, `null` | Position of your place. `null` for VietMap |
 | `boundaries` | list | Units of the address, the smallest first: `type` (`0` province, `1` district, `2` ward), `id`, `name`, `prefix`, `full_name`. Empty when the area is not certain |
 | `categories` | list of texts | From VietMap |
 | `entry_points` | list | Entrances of large places, from VietMap: `ref_id` (or `null`) and `name` |
-| `data_old`, `data_new` | object, `null` | The other address form for `display_type` `5` or `6`: the fields `ref_id`, `distance`, `name`, `address`, `display`, `boundaries`, `categories` and `entry_points`. `null` when it is not certain |
+| `data_old`, `data_new` | object, `null` | The other address form for `display_type` `5` or `6`: the fields `ref_id`, `distance`, `name`, `address`, `display`, `boundaries`, `categories` and `entry_points`. `null` when it is not certain. For a place of both sources whose address in your data names no area, it is the entry of VietMap |
 | `payload` | object, `null` | All columns of your row, always as text. `null` for VietMap |
 
 ### GET /search
@@ -138,7 +138,7 @@ Returns the same list as `/autocomplete` and shows how it was ranked. It also ta
 |---|---|---|
 | `text_weight` | `0.4` | Words of the query that were found. Above 0, up to 1,000 |
 | `phrase_weight` | `0.3` | Words that stand together and in order. 0 to 1,000 |
-| `distance_weight` | `0.5` | Closeness to `focus`. 0 to 1,000 |
+| `distance_weight` | `0.5` | Closeness to `focus`, half of it for a `partial` match. 0 to 1,000 |
 | `region_weight` | `0.2` | Lying in the wanted area. 0 to 1,000 |
 | `exact_weight` | `0.2` | A query that is the whole name. 0 to 1,000 |
 | `half_distance_km` | `10` | Kilometres at which closeness is worth one half. Above 0, up to 100,000 |
@@ -149,8 +149,8 @@ The answer also has the `weights` that were used, and each place has:
 
 | Field | Meaning |
 |---|---|
-| `match` | `exact`: the query is the whole name. `name`: all words are in the name. `full`: in name or address. `partial`: words are missing or were corrected |
-| `score` | 0 to 1. The list is ordered by `match`, with `exact` and `name` together, and then by `score` |
+| `match` | `exact`: the query is the whole name, with or without a start that many names share, or name and address. `name`: all words are in the name, or the query is a house number and street of the address, as in `12 lê lợi`. `full`: in name or address, where the kind of a business, such as `nhà thuốc`, and the word `đường` may be missing. `partial`: words are missing or were corrected |
+| `score` | 0 to 1. Your places are ordered by `match`, with `exact` and `name` together, and then by `score`. Results of VietMap keep the order of VietMap, so their scores can go up and down, and a place of yours that VietMap returned too never comes later than VietMap had it |
 | `signals` | `text`, `phrase`, `distance`, `region` and `exact`, each 0 to 1, or `null` when it does not count |
 
 [Architecture](architecture.md#scoring) explains the formula with an example.
@@ -190,16 +190,16 @@ The answer also has the `weights` that were used, and each place has:
 ]
 ```
 
-`Id`, `Name` and `Point`, or `Lat` and `Lng`, are required. All other columns are returned in `payload`. The [rules](data-guide.md#columns) are the same as for files. Without a database a place is replaced as a whole. With a database, columns that were not sent keep their value.
+`Id`, `Name` and `Point`, or `Lat` and `Lng`, are required. All other columns are returned in `payload`. The [rules](data-guide.md#columns) are the same as for files. Without a database a place is replaced as a whole. With a database, columns of the table that were not sent keep their value, but those in `payload` are replaced together, and a place with several names is written anew. So always send every column.
 
 > [!IMPORTANT]
 > With a database, `PUT` deletes rows only with the parameter `delete_missing=true`. Without it, a request that would delete rows is refused with 409 and `DELETIONS_NOT_CONFIRMED`.
 
 ### Delete places
 
-`DELETE /dataset/places/{id}` answers with 204, or with 404 when there is no such place. `DELETE /dataset/places` with `?id=SHOP-1&id=SHOP-2` ignores unknown ids and takes up to 1,000, as far as the URL allows. With 200 at a time you are on the safe side. Use this form for an id with a `/`, which cannot be part of a path.
+`DELETE /dataset/places/{id}` answers with 204, or with 404 when there is no such place. `DELETE /dataset/places` with `?id=SHOP-1&id=SHOP-2` ignores unknown ids and takes up to 1,000, as far as the URL allows. With 200 at a time you are on the safe side. Use this form for an id with `/`, `\`, `;` or `%`, which cannot be part of a path.
 
-A place of the import folder cannot be deleted here. The request is refused with 409 and `DATASET_READ_ONLY`, and nothing is deleted.
+A place of the import folder cannot be deleted here. The request is refused with 409 and `DATASET_READ_ONLY`, and nothing is deleted. A place that you added with the `Id` of one in the folder can be deleted. Then the one of the folder is found again.
 
 `DELETE /dataset?confirm=true` deletes all places, with a database all rows of the table. After that only VietMap is searched. Without `confirm=true` it is refused with 409 and `DELETIONS_NOT_CONFIRMED`. Places of the import folder stay and are counted in `places` of the answer.
 
@@ -258,15 +258,15 @@ All changes except the deletion of one place return this answer when the new dat
 
 `code` is for programs, `detail` for developers, and its wording can change. `parameter` is only there when a single parameter is wrong. [When something fails](integration-guide.md#when-something-fails) shows which errors are worth a new attempt.
 
-### Error codes
+## Error codes
 
 <!-- cols: 31 9 60 -->
 
 | Code | Status | Cause and remedy |
 |---|---|---|
 | `INVALID_PARAMETER` | 400 | A parameter is missing or wrong. `detail` says what is allowed |
-| `INVALID_REQUEST` | 400 | The body is not a JSON array in UTF-8, or the part `file` is missing |
-| `INVALID_FILE` | 400 | The file is damaged, has a password, a wrong quote or another format |
+| `INVALID_REQUEST` | 400 | The query or the path cannot be read, the body or a `.json` file is not a JSON array in UTF-8, or the part `file` is missing. `detail` says which |
+| `INVALID_FILE` | 400 | The `.xlsx` or `.csv` file is damaged, has a password, a wrong quote or another format |
 | `UNSUPPORTED_API_VERSION` | 400 | The path has another version than `v1` |
 | `UNAUTHORIZED` | 401 | The admin key is missing or wrong |
 | `FORBIDDEN` | 403 | A page of another site sent a change |
@@ -278,22 +278,24 @@ All changes except the deletion of one place return this answer when the new dat
 | `NO_DATA_SOURCE` | 409 | `sync` without an import folder and a database |
 | `PAYLOAD_TOO_LARGE` | 413 | Split the data, or raise the largest upload |
 | `UNSUPPORTED_MEDIA_TYPE` | 415 | The body is neither JSON nor a file in a form |
-| `INVALID_DATA` | 422 | A column is missing, no row can be used, or there are too many rows or columns |
+| `INVALID_DATA` | 422 | A column is missing or there twice, a value is a list or an object, no row can be used, the database refuses the data, or there are too many rows or columns. `detail` says which |
 | `DATA_TOO_LARGE` | 422 | The server has too little memory for these places |
 | `RATE_LIMITED` | 429 | Wait for the seconds in `Retry-After` |
 | `INTERNAL_ERROR` | 500 | Unexpected. Give the `request_id` to the administrator |
 | `SOURCE_UNAVAILABLE` | 502 | The database, the import files or the data folder cannot be used. Nothing was changed. Try again later |
 
-Some errors are not JSON: 403 with the text `Invalid CORS request` for an origin that is not allowed, 400 and 414 in HTML for a URL that is broken or too long, and whatever a reverse proxy sends.
+Some errors are not JSON: 403 with the text `Invalid CORS request` for an origin that is not allowed, 400 and 414 in HTML for a URL that is too long or has characters that must be encoded, and whatever a reverse proxy sends.
 
 ## Limits and compatibility
 
-<!-- cols: 34 16 34 16 -->
+<!-- cols: 34 66 -->
 
-| Limit | Value | Limit | Value |
-|---|---|---|---|
-| Length of `text` | 200 | Size of one upload | 50 MB, a setting |
-| Results of one search | 100 | Rows of one upload | 1,000,000 |
-| Of these from VietMap | 10 | Columns | 500 |
+| Limit | Value |
+|---|---|
+| Length of `text` | 200 characters |
+| Results of one search | 100, of these 10 from VietMap |
+| Size of one upload | 50 MB, a [setting](configuration-reference.md#data) |
+| Rows of one upload | 1,000,000 |
+| Columns | 500 |
 
 Within `v1`, a new version of GeoSearch can add endpoints, optional parameters, fields and error codes, and it can improve the ranking. So ignore fields that you do not know, treat an unknown `code` by its status, and do not test for an exact order of results. Removing or renaming a field needs a new version in the path. As long as the product version starts with `0.`, read the release notes before an update.

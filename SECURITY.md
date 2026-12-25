@@ -13,6 +13,8 @@ Only the latest release gets security fixes.
   it, everyone who reaches the server can change the places. Web pages of other sites are refused, except those in
   `GEOSEARCH_ALLOWED_ORIGINS`.
 - Searching needs no key, and results contain every column of your data. Do not load columns that users must not see.
+  Everyone who can search also uses up your VietMap quota: let only your own backend reach the server, or lower
+  `GEOSEARCH_API_REQUESTS_PER_MINUTE`.
 - Never put the admin key or the VietMap key into a web page or an app for iOS or Android: everyone can read it there.
 - Put a reverse proxy with HTTPS in front, and set `SERVER_FORWARD_HEADERS_STRATEGY=native` so that the request limit
   counts the real clients. The proxy must overwrite `X-Forwarded-For`.

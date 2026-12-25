@@ -55,7 +55,7 @@
             {
               "key": "cityId",
               "value": "12",
-              "description": "Only places of this VietMap province id, a new one unless `admin_new` is false",
+              "description": "Only places of this VietMap province id. Without `admin_new`, an id that exists before and after the merger is a new one",
               "disabled": true
             },
             {
@@ -115,7 +115,7 @@
             {
               "key": "priority_mode",
               "value": "top",
-              "description": "`top` (default): all results of the preferred source first. `tie`: only between equal scores",
+              "description": "`top` (default): all results of the preferred source first. `tie`: only between equal scores. Your place that VietMap has too counts for both",
               "disabled": true
             },
             {
@@ -163,7 +163,7 @@
                 {
                   "key": "cityId",
                   "value": "12",
-                  "description": "Only places of this VietMap province id, a new one unless `admin_new` is false",
+                  "description": "Only places of this VietMap province id. Without `admin_new`, an id that exists before and after the merger is a new one",
                   "disabled": true
                 },
                 {
@@ -223,7 +223,7 @@
                 {
                   "key": "priority_mode",
                   "value": "top",
-                  "description": "`top` (default): all results of the preferred source first. `tie`: only between equal scores",
+                  "description": "`top` (default): all results of the preferred source first. `tie`: only between equal scores. Your place that VietMap has too counts for both",
                   "disabled": true
                 },
                 {
@@ -252,7 +252,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/autocomplete?text=tran phu&focus=10.7769,106.7009&limit=3",
+              "raw": "{{baseUrl}}/api/v1/autocomplete?text=tran phu&focus=10.7769,106.7009&display_type=5&limit=3",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -274,14 +274,13 @@
                 },
                 {
                   "key": "display_type",
-                  "value": "3",
-                  "description": "Address format: `1` units after the 2025 merger, `2` units before it, `3` as typed (VietMap) and as in your data (default), `5` new with old in `data_old`, `6` old with new in `data_new`",
-                  "disabled": true
+                  "value": "5",
+                  "description": "Address format: `1` units after the 2025 merger, `2` units before it, `3` as typed (VietMap) and as in your data (default), `5` new with old in `data_old`, `6` old with new in `data_new`"
                 },
                 {
                   "key": "cityId",
                   "value": "12",
-                  "description": "Only places of this VietMap province id, a new one unless `admin_new` is false",
+                  "description": "Only places of this VietMap province id. Without `admin_new`, an id that exists before and after the merger is a new one",
                   "disabled": true
                 },
                 {
@@ -341,7 +340,7 @@
                 {
                   "key": "priority_mode",
                   "value": "top",
-                  "description": "`top` (default): all results of the preferred source first. `tie`: only between equal scores",
+                  "description": "`top` (default): all results of the preferred source first. `tie`: only between equal scores. Your place that VietMap has too counts for both",
                   "disabled": true
                 },
                 {
@@ -370,7 +369,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/autocomplete?text=tran phu&focus=10.7769,106.7009&limit=3",
+              "raw": "{{baseUrl}}/api/v1/autocomplete?focus=10.7769,106.7009&limit=3",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -380,11 +379,6 @@
                 "autocomplete"
               ],
               "query": [
-                {
-                  "key": "text",
-                  "value": "tran phu",
-                  "description": "What the user typed: a name, an address or a part of one. Accents are optional, abbreviations such as `q5` and `tphcm` work. At most 200 characters"
-                },
                 {
                   "key": "focus",
                   "value": "10.7769,106.7009",
@@ -399,7 +393,7 @@
                 {
                   "key": "cityId",
                   "value": "12",
-                  "description": "Only places of this VietMap province id, a new one unless `admin_new` is false",
+                  "description": "Only places of this VietMap province id. Without `admin_new`, an id that exists before and after the merger is a new one",
                   "disabled": true
                 },
                 {
@@ -459,7 +453,7 @@
                 {
                   "key": "priority_mode",
                   "value": "top",
-                  "description": "`top` (default): all results of the preferred source first. `tie`: only between equal scores",
+                  "description": "`top` (default): all results of the preferred source first. `tie`: only between equal scores. Your place that VietMap has too counts for both",
                   "disabled": true
                 },
                 {
@@ -519,7 +513,7 @@
             {
               "key": "cityId",
               "value": "12",
-              "description": "Only places of this VietMap province id, a new one unless `admin_new` is false",
+              "description": "Only places of this VietMap province id. Without `admin_new`, an id that exists before and after the merger is a new one",
               "disabled": true
             },
             {
@@ -579,7 +573,7 @@
             {
               "key": "priority_mode",
               "value": "top",
-              "description": "`top` (default): all results of the preferred source first. `tie`: only between equal scores",
+              "description": "`top` (default): all results of the preferred source first. `tie`: only between equal scores. Your place that VietMap has too counts for both",
               "disabled": true
             },
             {
@@ -602,7 +596,7 @@
             {
               "key": "distance_weight",
               "value": "0.5",
-              "description": "Weight of closeness to `focus`",
+              "description": "Weight of closeness to `focus`, half of it for a `partial` match",
               "disabled": true
             },
             {
@@ -663,7 +657,7 @@
                 {
                   "key": "cityId",
                   "value": "12",
-                  "description": "Only places of this VietMap province id, a new one unless `admin_new` is false",
+                  "description": "Only places of this VietMap province id. Without `admin_new`, an id that exists before and after the merger is a new one",
                   "disabled": true
                 },
                 {
@@ -723,7 +717,7 @@
                 {
                   "key": "priority_mode",
                   "value": "top",
-                  "description": "`top` (default): all results of the preferred source first. `tie`: only between equal scores",
+                  "description": "`top` (default): all results of the preferred source first. `tie`: only between equal scores. Your place that VietMap has too counts for both",
                   "disabled": true
                 },
                 {
@@ -746,7 +740,7 @@
                 {
                   "key": "distance_weight",
                   "value": "0.5",
-                  "description": "Weight of closeness to `focus`",
+                  "description": "Weight of closeness to `focus`, half of it for a `partial` match",
                   "disabled": true
                 },
                 {
@@ -882,7 +876,7 @@
             }
           ],
           "cookie": [],
-          "body": "{\n  \"version\": \"0.2.1\",\n  \"vietmap_enabled\": true,\n  \"admin_key_required\": true,\n  \"api_docs_enabled\": true\n}"
+          "body": "{\n  \"version\": \"0.3.0\",\n  \"vietmap_enabled\": true,\n  \"admin_key_required\": true,\n  \"api_docs_enabled\": true\n}"
         }
       ]
     },
@@ -959,7 +953,7 @@
             "places"
           ]
         },
-        "description": "Adds new places and replaces those with the same `Id`. Rows with the same `Id` are one place with several names. With a database, rows are updated or inserted in one transaction, and columns that are not sent keep their value; the extra fields kept in a `payload` column are replaced together.\n\nColumns: `Id`, `Name` and `Point` (`\"lat,lng\"`) or `Lat` and `Lng` are required, `Address` is optional. Every other column is kept and returned in `payload`. Column names ignore case, accents, spaces and `_`, and the Vietnamese `Mã`, `Tên`, `Địa chỉ`, `Tọa độ`, `Vĩ độ`, `Kinh độ` work too. Rows that cannot be used are skipped and listed in the response.",
+        "description": "Adds new places and replaces those with the same `Id`. Rows with the same `Id` are one place with several names. With a database, rows are updated or inserted in one transaction, and columns that are not sent keep their value; the extra fields kept in a `payload` column are replaced together. A place that has or gets several names is written anew, so send every column of it.\n\nColumns: `Id`, `Name` and `Point` (`\"lat,lng\"`) or `Lat` and `Lng` are required, `Address` is optional. Every other column is kept and returned in `payload`. Column names ignore case, accents, spaces and `_`, and the Vietnamese `Mã`, `Tên`, `Địa chỉ`, `Tọa độ`, `Vĩ độ`, `Kinh độ` work too. Rows that cannot be used are skipped and listed in the response.",
         "body": {
           "mode": "raw",
           "raw": "[\n  {\n    \"Id\": \"DEMO-1\",\n    \"Name\": \"Nhà Thuốc Hoa Mai Trần Phú\",\n    \"Address\": \"197 Trần Phú, Phường 4, Quận 5, TP.HCM\",\n    \"Point\": \"10.757,106.676\",\n    \"Phone\": \"028 0000 1234\"\n  }\n]",
@@ -1086,7 +1080,7 @@
             "places"
           ]
         },
-        "description": "Adds new places and replaces those with the same `Id`. Rows with the same `Id` are one place with several names. With a database, rows are updated or inserted in one transaction, and columns that are not sent keep their value; the extra fields kept in a `payload` column are replaced together.\n\nColumns: `Id`, `Name` and `Point` (`\"lat,lng\"`) or `Lat` and `Lng` are required, `Address` is optional. Every other column is kept and returned in `payload`. Column names ignore case, accents, spaces and `_`, and the Vietnamese `Mã`, `Tên`, `Địa chỉ`, `Tọa độ`, `Vĩ độ`, `Kinh độ` work too. Rows that cannot be used are skipped and listed in the response.",
+        "description": "Adds new places and replaces those with the same `Id`. Rows with the same `Id` are one place with several names. With a database, rows are updated or inserted in one transaction, and columns that are not sent keep their value; the extra fields kept in a `payload` column are replaced together. A place that has or gets several names is written anew, so send every column of it.\n\nColumns: `Id`, `Name` and `Point` (`\"lat,lng\"`) or `Lat` and `Lng` are required, `Address` is optional. Every other column is kept and returned in `payload`. Column names ignore case, accents, spaces and `_`, and the Vietnamese `Mã`, `Tên`, `Địa chỉ`, `Tọa độ`, `Vĩ độ`, `Kinh độ` work too. Rows that cannot be used are skipped and listed in the response.",
         "body": {
           "mode": "formdata",
           "formdata": [
@@ -1210,7 +1204,7 @@
             "{{placeId}}"
           ]
         },
-        "description": "Removes a place with all its names. Places of the import files are removed in their file instead. An id with `/` is removed with `DELETE /dataset/places?id=`."
+        "description": "Removes a place with all its names. Places of the import files are removed in their file instead. An id with `/`, `\\`, `;` or `%` is removed with `DELETE /dataset/places?id=`."
       },
       "response": [
         {
