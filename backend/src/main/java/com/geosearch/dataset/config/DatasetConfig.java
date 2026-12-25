@@ -12,7 +12,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
-/** The importer with the limits of the configuration, the store of the places, and the scheduler of the first load. */
 @Configuration
 @EnableScheduling
 public class DatasetConfig {

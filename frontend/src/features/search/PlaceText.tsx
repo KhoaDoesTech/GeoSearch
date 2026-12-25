@@ -10,7 +10,6 @@ interface Props {
   children?: ReactNode
 }
 
-/** The name and the address of a place, with what was searched for marked. */
 export function PlaceText({ place, highlighter, children }: Props) {
   return (
     <span className="place-text">

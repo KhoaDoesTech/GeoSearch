@@ -13,7 +13,7 @@ GeoSearch is a **hybrid autocomplete** for places and addresses in Vietnam. Whil
 | Returns | Coordinates and all columns of your row | The id for the Place API of VietMap |
 | Comes from | Excel, CSV, JSON or PostgreSQL, kept in memory | VietMap Autocomplete v4, with your key |
 
-Your application asks one API and gets both. It does not have to call two services, compare their results or remove duplicates.
+Your application asks one API and gets both. It does not have to call two services and merge their results.
 
 ## How the hybrid search works
 
@@ -21,14 +21,14 @@ Your application asks one API and gets both. It does not have to call two servic
 
 1. **Search both at once.** Your places are searched while VietMap is still answering.
 2. **Score both alike.** VietMap sends no scores, so GeoSearch rates the results of both sources by the same rules: the words that match, their order, and the distance to the user.
-3. **Join duplicates.** A place that both know appears once. It stays yours, with all your columns, and gets the `ref_id` of VietMap. When it is not certain that two results are the same place, both stay.
-4. **Return one list.** The best match comes first, whichever source it is from. When both have enough good matches, each keeps at least a quarter of the list.
+3. **Join duplicates.** When name, street and location show that both sources have the same place, it appears once, also when the names are written differently: without accents, with short forms, or with the street in the name. It stays yours, with all your columns, and gets the `ref_id` of VietMap. When this is not certain, both stay.
+4. **Return one list.** The results of VietMap keep the order in which VietMap returned them, and your places are put between them by their scores. Where you have no matching place, the list is exactly the answer of VietMap. When both have enough good matches, each keeps a quarter of the list, rounded down.
 
 <!-- cols: 46 54 -->
 
 | When | The list has |
 |---|---|
-| VietMap is slow, fails, or has no key | Your places alone, and the reason in `vietmap_error` |
+| VietMap fails, has no key, or does not answer within 3 seconds | Your places alone, and the reason in `vietmap_error` |
 | You have no places of your own | The results of VietMap alone |
 | The application sends `sources=dataset` or `sources=vietmap` | Only this source |
 | The application sends `priority=dataset` | Your places first, then those of VietMap |
@@ -52,11 +52,11 @@ GeoSearch runs on your own computers, and your places stay there. VietMap receiv
 | Install and run the server | [Installation and operation](deployment-guide.md), [Settings](configuration-reference.md), [Commands](command-line-reference.md) |
 | Build an application with it | [Integration](integration-guide.md), [API reference](api-reference.md) |
 | Change GeoSearch itself | [Architecture](architecture.md) |
-| Accept the delivery | [Delivery and acceptance](handover.md) |
+| See how it was tested | [Test results](test-results.md) |
 
 Addresses such as <http://localhost:8080> are for a browser on the computer that runs GeoSearch. From elsewhere, use the host name and the port of your server.
 
-## Security and limits
+## Security
 
 - **Changes** need the admin key when one is set. Pages of other web sites cannot change data unless you allow them.
 - **Requests** of each client are limited, and so is the size of uploads.
@@ -66,8 +66,9 @@ Addresses such as <http://localhost:8080> are for a browser on the computer that
 > [!IMPORTANT]
 > After the installation no admin key is set, so that the program can be tried at once. Before other people can reach the server, work through [Going live](deployment-guide.md#going-live).
 
-### Known limits
+## Known limits
 
+- A place that both sources have can still be listed twice, most often when its [name](data-guide.md#names) in your data has no brand or its address is missing. The [test results](test-results.md#search-quality) show how often.
 - All places are kept in memory, which sets how many there can be. One file or table can have 1,000,000 rows.
 - Files and database rows that are changed outside GeoSearch are read at a restart or on request, not by themselves.
 - VietMap returns at most 10 results for one search, without coordinates.

@@ -96,13 +96,26 @@ public final class ExcelReader implements TableReader {
         String raw = cell.getRawValue() == null ? "" : cell.getRawValue().strip();
         return switch (cell.getType()) {
             case NUMBER -> isDate(cell) ? date(cell, raw) : number(raw);
-            case FORMULA -> !isNumber(raw)
-                    ? ERROR_VALUE.matcher(raw).matches() ? "" : raw
-                    : isDate(cell) ? date(cell, raw) : number(raw);
-            case BOOLEAN -> Boolean.TRUE.equals(cell.asBoolean()) ? "TRUE" : "FALSE";
+            case FORMULA -> resultOfFormula(cell, raw);
+            case BOOLEAN -> text(cell.asBoolean());
             case ERROR -> "";
             case STRING, EMPTY -> cell.getText() == null ? raw : cell.getText().strip();
         };
+    }
+
+    private static String resultOfFormula(Cell cell, String raw) {
+        if (cell.getValue() instanceof Boolean value) {
+            return text(value);
+        }
+        // Text that a formula or another program wrote, such as the Id "007", is no number.
+        if (cell.getValue() instanceof String || !isNumber(raw)) {
+            return ERROR_VALUE.matcher(raw).matches() ? "" : raw;
+        }
+        return isDate(cell) ? date(cell, raw) : number(raw);
+    }
+
+    private static String text(Boolean value) {
+        return Boolean.TRUE.equals(value) ? "TRUE" : "FALSE";
     }
 
     private static boolean isDate(Cell cell) {

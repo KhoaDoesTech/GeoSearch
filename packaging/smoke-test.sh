@@ -16,7 +16,7 @@ case "$archive" in
     *) tar -xzf "$archive" -C "$work/my files" ;;
 esac
 cd "$work/my files"/geosearch-*
-# The names of customers' files have accents too.
+# The names of users' files can have accents.
 cp import/samples/places-basic.xlsx "../cửa hàng.xlsx"
 
 export GEOSEARCH_PORT="$port" SERVER_ADDRESS=127.0.0.1 VIETMAP_API_KEY=

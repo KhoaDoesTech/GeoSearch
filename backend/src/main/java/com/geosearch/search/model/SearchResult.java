@@ -18,7 +18,6 @@ import java.util.Map;
 public record SearchResult(
         Source source, String id, PlaceInfo info, String point, Map<String, String> payload) {
 
-    /** Where a result comes from. */
     public enum Source {
         DATASET, VIETMAP;
 
@@ -28,7 +27,6 @@ public record SearchResult(
         }
     }
 
-    /** A result with how it was ranked. */
     public record Ranked(SearchResult result, Score score) {
     }
 

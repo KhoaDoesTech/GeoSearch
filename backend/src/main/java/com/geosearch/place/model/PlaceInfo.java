@@ -28,11 +28,15 @@ public record PlaceInfo(
                 refId, distance, address, name, display, boundaries, categories, entryPoints, dataOld, dataNew);
     }
 
-    /** This place of the dataset, with the fields that only its VietMap twin has. */
+    /** This place of the dataset, with the fields that only its VietMap twin has. The twin can lack a variant. */
     public PlaceInfo completedBy(PlaceInfo twin) {
+        if (twin == null) {
+            return this;
+        }
         return new PlaceInfo(twin.refId, distance, address, name, display,
                 boundaries.isEmpty() ? twin.boundaries : boundaries, twin.categories, twin.entryPoints,
-                dataOld == null ? twin.dataOld : dataOld, dataNew == null ? twin.dataNew : dataNew);
+                dataOld == null ? twin.dataOld : dataOld.completedBy(twin.dataOld),
+                dataNew == null ? twin.dataNew : dataNew.completedBy(twin.dataNew));
     }
 
     /** Only the name without an address. A text that the other one already has is not repeated. */

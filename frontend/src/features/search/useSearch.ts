@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { problemOf, type Problem } from '../../shared/api/errors'
 import { autocomplete, type SearchOptions } from '../../shared/api/search'
 import type { Place, PlaceResponse } from '../../shared/api/types'
@@ -30,25 +30,37 @@ export function useSearch() {
   const [loading, setLoading] = useState(false)
   const [chosen, setChosen] = useState<Place | null>(null)
   const { options, request } = form
+  /** What is in the search field. Not a state, so that typing does not redraw the results. */
+  const typed = useRef('')
+  const type = useCallback((text: string) => {
+    typed.current = text
+  }, [])
 
   /** @param place the suggestion that was chosen, selected as soon as the list has it */
-  const submit = useCallback((typed: string, place?: Place) => {
-    const text = typed.trim()
+  const submit = useCallback((entered: string, place?: Place) => {
+    const text = entered.trim()
     if (!text) return
+    typed.current = text
     setForm((current) => ({ ...current, request: { text, options: current.options } }))
     setChosen(place ?? null)
   }, [])
 
-  /** Changes options and, when there was a search, searches again with them. */
-  const choose = useCallback((changed: Partial<SearchOptions>) => {
+  /** Changes how the list that is shown is searched for, whatever was typed since. */
+  const refine = useCallback((changed: Partial<SearchOptions>, text = '') => {
     setForm(({ options, request }) => {
       const next = { ...options, ...changed }
-      return { options: next, request: request && { ...request, options: next } }
+      return { options: next, request: request && { text: text || request.text, options: next } }
     })
   }, [])
 
+  /** Chooses a filter. When there was a search, it searches again for what the search field shows now. */
+  const choose = useCallback(
+    (changed: Partial<SearchOptions>) => refine(changed, typed.current.trim()),
+    [refine],
+  )
+
   /** Runs the last search once more, for example after an error or new data. */
-  const repeat = useCallback(() => choose({}), [choose])
+  const repeat = useCallback(() => refine({}), [refine])
 
   useEffect(() => {
     if (!request) return
@@ -77,6 +89,7 @@ export function useSearch() {
 
   /** Back to the start, as the page opens. */
   const reset = useCallback(() => {
+    typed.current = ''
     setForm({ options: DEFAULT_OPTIONS, request: null })
     setShown(null)
     setError(null)
@@ -86,7 +99,7 @@ export function useSearch() {
 
   const picked = shown && chosen ? samePlace(shown.response.results, chosen) : undefined
 
-  return { options, text: request?.text ?? '', shown, error, loading, picked, submit, choose, repeat, reset, setChosen }
+  return { options, text: request?.text ?? '', shown, error, loading, picked, type, submit, choose, refine, repeat, reset, setChosen }
 }
 
 export type Search = ReturnType<typeof useSearch>

@@ -2,7 +2,6 @@ package com.geosearch.common.util;
 
 import java.math.BigDecimal;
 
-/** Numbers as text. */
 public final class Decimals {
 
     private static final int MAX_ZEROS = 100;

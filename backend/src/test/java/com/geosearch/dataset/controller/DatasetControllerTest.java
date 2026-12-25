@@ -100,7 +100,7 @@ class DatasetControllerTest {
                 .andExpect(jsonPath("$.skipped_rows", hasSize(0)));
 
         mvc.perform(get("/api/v1/dataset")).andExpect(jsonPath("$.places").value(108));
-        search("cho phuong").andExpect(jsonPath("$.results[0].name").value("Nhà Thuốc Hoa Mai Chợ Phượng"))
+        search("cho phuong").andExpect(jsonPath("$.results[0].name").value("Nhà Thuốc Hoa Mai Chợ Phượng Vĩ"))
                 .andExpect(jsonPath("$.results[0].source").value("dataset"))
                 .andExpect(jsonPath("$.results[0].id").value("HM-001"))
                 .andExpect(jsonPath("$.results[0].ref_id").isEmpty());

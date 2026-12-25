@@ -1,4 +1,3 @@
-backend/target/
 node_modules/
 frontend/dist/
 # Downloads made by packaging/bundle.sh.
@@ -11,13 +10,6 @@ frontend/dist/
 .env
 .env.*
 !.env.example
-
-# Logs, saved places and files to import stay out of git, their folders and the samples stay in it.
-backend/logs/
-backend/data/
-backend/import/*
-!backend/import/.gitkeep
-!backend/import/samples/
 
 # Lock files that Excel keeps while a file is open.
 ~$*

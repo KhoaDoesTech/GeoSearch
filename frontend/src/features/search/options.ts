@@ -67,7 +67,6 @@ export function orderChange(value: string): Pick<SearchOptions, 'priority' | 'pr
   return { priority, priorityMode }
 }
 
-/** The values of display_type, with what an address looks like. VietMap has no 4. */
 export const DISPLAY_TYPES: DropdownOption<DisplayType>[] = [
   { value: '3', label: 'Địa chỉ gốc', hint: 'Như trong dữ liệu của bạn, VietMap theo câu tìm' },
   { value: '1', label: 'Địa chỉ mới', hint: '1 Lê Lợi, Phường Sài Gòn, Thành phố Hồ Chí Minh' },

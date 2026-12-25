@@ -52,7 +52,7 @@ class SearchControllerTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"tphcm", "HCM", "tp. hcm", "phan huy ich tp hcm"})
+    @ValueSource(strings = {"tphcm", "HCM", "tp. hcm", "le quang dinh tp hcm"})
     void findsPlacesByTheShortNamesOfCities(String text) throws Exception {
         mvc.perform(get("/api/v1/autocomplete").param("text", text))
                 .andExpect(jsonPath("$.results[0].address", containsString("Hồ Chí Minh")));
@@ -65,9 +65,9 @@ class SearchControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.query").value("CHỢ PHƯỢNG"))
                 .andExpect(jsonPath("$.results[0].source").value("dataset"))
-                .andExpect(jsonPath("$.results[0].name").value("Nhà Thuốc Hoa Mai Chợ Phượng"))
+                .andExpect(jsonPath("$.results[0].name").value("Nhà Thuốc Hoa Mai Chợ Phượng Vĩ"))
                 .andExpect(jsonPath("$.results[0].point").value("20.9012,105.7634"))
-                .andExpect(jsonPath("$.results[0].display").value("Nhà Thuốc Hoa Mai Chợ Phượng"))
+                .andExpect(jsonPath("$.results[0].display").value("Nhà Thuốc Hoa Mai Chợ Phượng Vĩ"))
                 .andExpect(jsonPath("$.results[0].address").value(""))
                 .andExpect(jsonPath("$.results[0].distance").value(lessThan(2.0)))
                 .andExpect(jsonPath("$.results[0].ref_id").value(nullValue()))
@@ -86,12 +86,12 @@ class SearchControllerTest {
 
     @Test
     void onlySearchExplainsTheRanking() throws Exception {
-        mvc.perform(get("/api/v1/search").param("text", "cho phuong"))
+        mvc.perform(get("/api/v1/search").param("text", "cho phuong vi"))
                 .andExpect(jsonPath("$.results[0].score").value(1.0))
                 .andExpect(jsonPath("$.results[0].match").value("exact"))
                 .andExpect(jsonPath("$.results[0].signals.text").value(1.0))
                 .andExpect(jsonPath("$.weights.distance").value(0.5));
-        mvc.perform(get("/api/v1/autocomplete").param("text", "cho phuong"))
+        mvc.perform(get("/api/v1/autocomplete").param("text", "cho phuong vi"))
                 .andExpect(jsonPath("$.results[0].score").doesNotExist())
                 .andExpect(jsonPath("$.results[0].match").doesNotExist())
                 .andExpect(jsonPath("$.results[0].signals").doesNotExist())
@@ -113,7 +113,7 @@ class SearchControllerTest {
     void sendsTheVietmapParametersUnderTheirOwnNames() throws Exception {
         try (VietmapStub stub = VietmapStub.ok("[]")) {
             SearchProperties properties = VietmapStub.searchProperties();
-            SearchService service = new SearchService(engine, stub.client("test-key"));
+            SearchService service = new SearchService(engine, stub.client("test-key"), SampleData.DIRECTORY);
 
             List<HandlerMethodArgumentResolver> resolvers = new ArrayList<>();
             new WebConfig(false).addArgumentResolvers(resolvers);
@@ -141,7 +141,7 @@ class SearchControllerTest {
 
             assertThat(stub.requests()).singleElement().satisfies(uri ->
                     assertThat(uri.getRawQuery().split("&")).containsExactlyInAnyOrder(
-                            "apikey=test-key", "text=cho%20%26%20phuong", "display_type=5", "focus=10.5%2C106.25",
+                            "apikey=test-key", "text=Ch%E1%BB%A3%20%26%20Ph%C6%B0%E1%BB%A3ng", "display_type=5", "focus=10.5%2C106.25",
                             "cityId=12", "distId=1292", "wardId=984332", "circle_center=10.5%2C106.25",
                             "circle_radius=200", "cats=1002-1", "layers=POI%2CADDRESS", "admin_new=false"));
         }

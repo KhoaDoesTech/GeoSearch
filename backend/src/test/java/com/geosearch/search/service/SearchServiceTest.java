@@ -2,6 +2,7 @@ package com.geosearch.search.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
+import static org.assertj.core.api.Assertions.within;
 
 import com.geosearch.geography.model.Address;
 import com.geosearch.geography.model.Boundary;
@@ -23,9 +24,13 @@ import com.geosearch.support.VietmapStub;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class SearchServiceTest {
 
@@ -35,8 +40,8 @@ class SearchServiceTest {
     private static final String REORDERED = "Nhà Thuốc Hoa Mai Cổ Phượng Chợ";
     private static final String VIETMAP_BODY = """
             [
-              {"ref_id": "weak", "name": "Chợ Lớn", "address": "Quận 5,Thành Phố Hồ Chí Minh", "distance": 0.5},
               {"ref_id": "exact", "name": "Chợ Phượng", "address": "Hà Nội", "distance": 30.0},
+              {"ref_id": "weak", "name": "Chợ Lớn", "address": "Quận 5,Thành Phố Hồ Chí Minh", "distance": 0.5},
               {"ref_id": "broken", "name": null}
             ]""";
 
@@ -58,7 +63,7 @@ class SearchServiceTest {
             Map<String, String> params) throws Exception {
         PlaceSearchEngine engine = new PlaceSearchEngine();
         engine.replace(places);
-        SearchService service = new SearchService(engine, stub.client("test-key"));
+        SearchService service = new SearchService(engine, stub.client("test-key"), SampleData.DIRECTORY);
         return service.search(Params.query(params, properties));
     }
 
@@ -151,6 +156,138 @@ class SearchServiceTest {
         }
     }
 
+    /** The place is 10.38 km to the east, for VietMap 0.1 degrees of 111.352 km. */
+    @Test
+    void theDistanceOfVietmapIsNotTheOneOnTheEarth() throws Exception {
+        String body = """
+                [{"ref_id": "v", "name": "Chợ Phượng", "address": "Xã A", "distance": 11.1352}]""";
+        List<Place> places = List.of(new Place("c1", "Chợ Phượng", Address.of(""), new GeoPoint(21, 105.9), Map.of()));
+        try (VietmapStub stub = VietmapStub.ok(body)) {
+            assertThat(search(stub, VietmapStub.searchProperties(), places,
+                    Map.of("text", "cho phuong", "focus", "21,105.8")).results())
+                    .singleElement()
+                    .satisfies(r -> {
+                        assertThat(r.result().info().refId()).isEqualTo("v");
+                        assertThat(r.result().info().distance()).isCloseTo(10.38, within(0.01));
+                    });
+        }
+    }
+
+    /** Many places of one kind are no chain, and the same place must not depend on the name that was typed. */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "Nhà Thuốc Sao Mai | Nhà Thuốc Sao Mai | Nhà Thuốc Abc Sao Mai | sao mai     | v",
+            "Nhà Thuốc Sao Mai | Nhà Thuốc Sao Mai | Nhà Thuốc Abc Sao Mai | abc sao mai | v",
+            "Nhà Thuốc           | Nhà Thuốc Sao Mai | Nhà Thuốc Abc Sao Mai | sao mai     | v",
+            "Villa               | Villa Hoa Hồng      | Villa Anna Hoa Hồng     | hoa hong      | ",
+            "Mầm Non             | Mầm Non Hoa Mai     | Mầm Non Kidzone Hoa Mai | hoa mai       | "})
+    void theOwnPlacesTellWhatABrandIs(String start, String name, String other, String text, String refId)
+            throws Exception {
+        GeoPoint point = new GeoPoint(21, 105.9);
+        List<Place> places = Stream.concat(IntStream.range(0, 25).mapToObj(i -> new Place("b" + i, start + " K" + i,
+                        Address.of(""), HANOI, Map.of())),
+                Stream.of(name + " Trần Phú", "ABC Sao Mai 2")
+                        .map(one -> new Place("c1", one, Address.of(""), point, Map.of())))
+                .toList();
+        String body = """
+                [{"ref_id": "v", "name": "%s Trần Phú", "distance": 11.1352, "boundaries": [{"type": 2, "id": %d}]},
+                 {"ref_id": "w", "name": "Nhà Thuốc Abc Sao Mai", "distance": 5,
+                  "boundaries": [{"type": 2, "id": %d}]}]""".formatted(other, wardId("Phường Ba Đình"),
+                wardId("Phường Hoàn Kiếm"));
+        try (VietmapStub stub = VietmapStub.ok(body)) {
+            assertThat(search(stub, VietmapStub.searchProperties(), places,
+                    Map.of("text", text, "focus", "21,105.8")).results())
+                    .filteredOn(r -> "c1".equals(r.result().id())).singleElement()
+                    .extracting(r -> r.result().info().refId()).isEqualTo(refId);
+        }
+    }
+
+    private static long wardId(String name) {
+        return SampleData.DIRECTORY.read(name + ", Thành phố Hà Nội", null, null, null).writtenUnits().getFirst().id();
+    }
+
+    /** Shops on a street do not come before the street or the house itself. */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "tran phu hoi an         | Đường Trần Phú     | v c1 c2", "trần phú              | Đường Trần Phú     | v c2 c1",
+            "tran phu tp da nang     | Đường Trần Phú     | v c2",
+            "duong tran phu hoi an   | Đường Trần Phú     | v c1 c2", "12 tran phu           | 12 Đường Trần Phú  | v c1 c2",
+            "12 tran phu hoi an      | 12 Đường Trần Phú  | v c1 c2", "72a tran phu quang nam | 72A Phố Trần Phú   | v c1",
+            "faifo coffee tran phu   | Đường Trần Phú     | c1 v",
+            "pho tran phu            | Phố Trần Phú       | v c2", "12 pho tran phu     | 12 Phố Trần Phú    | v c1 c2"})
+    void aTypedAddressIsTheAddress(String text, String name, String expected) throws Exception {
+        List<Place> places = List.of(
+                new Place("c1", "Faifo Coffee", Address.of("12 Trần Phú, Hội An, Quảng Nam"), HANOI, Map.of()),
+                new Place("c2", "Bánh Mì Trần Phú", Address.of("12 Trần Phú, Phường Hội An, TP. Đà Nẵng"), HANOI, Map.of()));
+        String body = """
+                [{"ref_id": "v", "name": "%s", "address": "Phường Hội An, Thành phố Đà Nẵng",
+                  "boundaries": [{"type": 2, "id": %d}]}]""".formatted(name, SampleData.DIRECTORY
+                .read("Phường Hội An, Thành phố Đà Nẵng", null, null, null).writtenUnits().getFirst().id());
+        try (VietmapStub stub = VietmapStub.ok(body)) {
+            assertThat(search(stub, VietmapStub.searchProperties(), places, Map.of("text", text)).results())
+                    .extracting(r -> r.result().id() == null ? r.result().info().refId() : r.result().id())
+                    .containsExactly(expected.split(" "));
+        }
+    }
+
+    /** "sb" is the "sân bay" to VietMap. */
+    @Test
+    void aLineOfVietmapComesBeforeOwnPlacesThatMissAsManyWords() throws Exception {
+        List<Place> places = List.of(new Place("c1", "Chợ Đêm Phú Quốc", Address.of("Phú Quốc"), HANOI, Map.of()),
+                new Place("c2", "Chợ Hôm", Address.of("Phố Huế"), HANOI, Map.of()));
+        String body = """
+                [{"ref_id": "v", "name": "Cảng Hàng Không Quốc Tế Phú Quốc", "address": "Đặc khu Phú Quốc"}]""";
+        try (VietmapStub stub = VietmapStub.ok(body)) {
+            assertThat(search(stub, VietmapStub.searchProperties(), places, Map.of("text", "sb phu quoc")).results())
+                    .extracting(r -> r.result().source())
+                    .containsExactly(SearchResult.Source.VIETMAP, SearchResult.Source.DATASET);
+            assertThat(search(stub, VietmapStub.searchProperties(), places, Map.of("text", "phu quoc")).results())
+                    .extracting(r -> r.result().source()).as("all words")
+                    .containsExactly(SearchResult.Source.DATASET, SearchResult.Source.VIETMAP);
+        }
+    }
+
+    /** Not after the same house in another city, although VietMap has it by its name. */
+    @Test
+    void anOwnPlaceAtTheTypedHouseIsWhereItIsNear() throws Exception {
+        List<Place> places = List.of(new Place("c1", "Hoa Mai", Address.of("42 Trần Phú, Hà Nội"), HANOI, Map.of()));
+        String body = """
+                [{"ref_id": "v", "name": "42 Đường Trần Phú", "address": "Thành phố Đà Nẵng", "distance": 600}]""";
+        try (VietmapStub stub = VietmapStub.ok(body)) {
+            assertThat(search(stub, VietmapStub.searchProperties(), places,
+                    Map.of("text", "42 tran phu", "focus", HANOI.lat() + "," + HANOI.lng())).results())
+                    .extracting(r -> r.result().source())
+                    .containsExactly(SearchResult.Source.DATASET, SearchResult.Source.VIETMAP);
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "nha thuoc hoa mai  | NT Hoa Mai 01     | FULL",    "nhà hàng hoa mai | NH Hoa Mai  | FULL",
+            "nha thuoc hoa mai  | NK Hoa Mai 01     | ",        "nha thuoc hoa mai | NT Hoa Lan  | ",
+            "s102 smart city    | S1.02 Smart City  | NAME",    "s1.02 smart city  | S1.02 Smart City | EXACT",
+            "s1 02 smart        | S1.02 Smart City  | NAME"})
+    void aListCanHaveShortForms(String text, String name, MatchType match) throws Exception {
+        List<Place> places = List.of(new Place("c1", name, Address.of("12 Trần Phú"), HANOI, Map.of()));
+        try (VietmapStub stub = VietmapStub.ok("[]")) {
+            assertThat(search(stub, places, Map.of("text", text)).results())
+                    .extracting(r -> r.score().match()).isEqualTo(Stream.ofNullable(match).toList());
+        }
+    }
+
+    @Test
+    void farAwayTheDistanceIsAsExactAsNearTheFocus() throws Exception {
+        String body = """
+                [{"ref_id": "v", "name": "Chợ Phượng Đường Trần Phú", "address": "Xã A", "distance": 556.76}]""";
+        List<Place> places = List.of(
+                new Place("c1", "Chợ Phượng", Address.of("12 Trần Phú"), new GeoPoint(16, 105.8), Map.of()));
+        try (VietmapStub stub = VietmapStub.ok(body)) {
+            assertThat(search(stub, VietmapStub.searchProperties(), places,
+                    Map.of("text", "cho phuong", "focus", "21,105.8")).results())
+                    .extracting(r -> r.result().info().refId()).containsExactly("v");
+        }
+    }
+
     @Test
     void theSamePlaceFromBothSourcesAppearsOnce() throws Exception {
         String body = """
@@ -164,7 +301,7 @@ class SearchServiceTest {
             List<Ranked> results = results(stub, Map.of("text", "cho phuong", "focus", "20.95,105.7"));
 
             assertThat(results).extracting(r -> r.result().info().refId())
-                    .containsExactlyInAnyOrder("v1", "v2", "v4", null);
+                    .containsExactly("v1", "v2", "v3", null, "v4");
             assertThat(results).filteredOn(r -> "v1".equals(r.result().info().refId()))
                     .singleElement()
                     .satisfies(r -> {
@@ -176,21 +313,24 @@ class SearchServiceTest {
 
     @Test
     void withoutAFocusAddressesDecideWhetherPlacesAreTheSame() throws Exception {
+        Address cuaNam = SampleData.DIRECTORY.read("Phường Cửa Nam, Hà Nội", null, null, null);
         String body = """
                 [
-                  {"ref_id": "v1", "name": "12 Chợ Phượng", "address": "Phường 1"},
-                  {"ref_id": "v2", "name": "Chợ Mới", "address": "Xã A,Tỉnh B"}
-                ]""";
+                  {"ref_id": "v1", "name": "Chợ Phượng", "address": "Phường Bến Thành,Thành phố Hồ Chí Minh"},
+                  {"ref_id": "v2", "name": "Chợ Mới", "address": "Phường Cửa Nam,Thành phố Hà Nội",
+                   "boundaries": [{"type": 2, "id": %d}, {"type": 0, "id": %d}]}
+                ]"""
+                .formatted(cuaNam.areas().current().getFirst().id(), cuaNam.areas().current().getLast().id());
         List<Place> places = List.of(
-                new Place("c1", "Chợ Mới", Address.of("Xã A"), HANOI, Map.of()),
-                new Place("c2", "12 Chợ Phượng", Address.of(""), HANOI, Map.of()));
+                new Place("c1", "Chợ Mới", cuaNam, HANOI, Map.of()),
+                new Place("c2", "Chợ Phượng", Address.of(""), HANOI, Map.of()));
         try (VietmapStub stub = VietmapStub.ok(body)) {
             assertThat(search(stub, places, Map.of("text", "cho")).results())
                     .extracting(r -> r.result().info().name(), r -> r.result().source(), r -> r.result().info().refId())
                     .containsExactlyInAnyOrder(
                             tuple("Chợ Mới", SearchResult.Source.DATASET, "v2"),
-                            tuple("12 Chợ Phượng", SearchResult.Source.DATASET, null),
-                            tuple("12 Chợ Phượng", SearchResult.Source.VIETMAP, "v1"));
+                            tuple("Chợ Phượng", SearchResult.Source.DATASET, null),
+                            tuple("Chợ Phượng", SearchResult.Source.VIETMAP, "v1"));
         }
     }
 
@@ -250,6 +390,68 @@ class SearchServiceTest {
     }
 
     @Test
+    void ownPlacesThatMatchFarLessThanVietmapAreLeftOut() throws Exception {
+        String body = """
+                [{"ref_id": "v", "name": "197 Đường Trần Phú", "address": "Phường 4, Quận 5, Thành phố Hồ Chí Minh"}]""";
+        List<Place> places = List.of(
+                new Place("noDistrict", "Tiệm Lan", Address.of("197 Trần Phú"), HANOI, Map.of()),
+                new Place("typo", "Tiệm Cúc", Address.of("197 Trần Phi, Quận 5"), HANOI, Map.of()),
+                new Place("wholeName", "Trần Phú", Address.of(""), HANOI, Map.of()),
+                new Place("noise", "Tiệm Huệ", Address.of("12 Trần Hưng Đạo, Quận 5"), HANOI, Map.of()));
+        Map<String, String> params = Map.of("text", "197 tran phu quan 5");
+
+        try (VietmapStub stub = VietmapStub.ok(body)) {
+            SearchOutcome outcome = search(stub, places, params);
+            assertThat(outcome.results()).extracting(r -> r.result().id())
+                    .contains("noDistrict", "typo").doesNotContain("noise");
+            assertThat(outcome.total().dataset()).isEqualTo(outcome.results().size() - 1);
+        }
+        try (VietmapStub stub = VietmapStub.ok("[]")) {
+            assertThat(search(stub, places, params).results()).extracting(r -> r.result().id())
+                    .as("the others miss words too").contains("noise");
+        }
+    }
+
+    @Test
+    void ownPlacesThatMatchFarLessThanAnotherOneAreLeftOut() throws Exception {
+        List<Place> places = List.of(
+                new Place("typed", "Bệnh Viện Từ Dũ", Address.of("284 Cống Quỳnh"), HANOI, Map.of()),
+                new Place("noise", "Tiệm Lan", Address.of("12 Nguyễn Du"), HANOI, Map.of()));
+        try (VietmapStub stub = VietmapStub.ok("[]")) {
+            assertThat(search(stub, places, Map.of("text", "bnhh vien tu du")).results())
+                    .extracting(r -> r.result().id()).containsExactly("typed");
+        }
+    }
+
+    @Test
+    void anOwnPlaceWhoseWholeNameWasTypedStaysWithoutAnAddress() throws Exception {
+        String body = """
+                [{"ref_id": "v", "name": "Chợ Phượng Phố Huế", "address": "Phường Hai Bà Trưng, Thành phố Hà Nội"}]""";
+        List<Place> places = List.of(
+                new Place("c", "Chợ Phượng", Address.of(""), HANOI, Map.of()),
+                new Place("other", "Quán Hà Nội", Address.of("12 Lê Lợi"), HANOI, Map.of()));
+        try (VietmapStub stub = VietmapStub.ok(body)) {
+            assertThat(search(stub, places, Map.of("text", "cho phuong ha noi")).results())
+                    .extracting(r -> r.result().id()).contains("c").doesNotContain("other");
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({"nhà thuốc greenmed, Greenmed Lê Lợi, Nhà Thuốc Greenmed",
+            "nhà thuốc tây sao mai, Nhà Thuốc ABC Sao Mai, Nhà Thuốc Sao Mai"})
+    void aNewShopIsInAShortListAlsoWhenTheKindIsTypedBeforeItsName(String query, String name, String vietmap)
+            throws Exception {
+        String body = IntStream.range(0, 10).mapToObj(i -> """
+                {"ref_id": "v%d", "name": "%s Đường Số %d", "address": "Phường Sài Gòn, Thành phố Hồ Chí Minh"}"""
+                .formatted(i, vietmap, i)).collect(Collectors.joining(",", "[", "]"));
+        List<Place> places = List.of(new Place("new", name, Address.of("12 Lê Lợi"), HANOI, Map.of()));
+        try (VietmapStub stub = VietmapStub.ok(body)) {
+            assertThat(search(stub, places, Map.of("text", query, "limit", "5")).results())
+                    .extracting(r -> r.result().id()).contains("new");
+        }
+    }
+
+    @Test
     void branchesOfAChainAtTheSameDistanceAreDifferentPlaces() throws Exception {
         String body = """
                 [
@@ -297,6 +499,59 @@ class SearchServiceTest {
         }
     }
 
+    /** VietMap knows its own order best, also where the first results miss a word of the query. */
+    @Test
+    void withoutOwnPlacesTheLimitOnlyCutsTheAnswerOfVietmap() throws Exception {
+        String body = IntStream.rangeClosed(1, 10)
+                .mapToObj(i -> "{\"ref_id\": \"v%d\", \"name\": \"Bệnh Viện Chợ Rẫy%s\", \"distance\": %d}"
+                        .formatted(i, i == 5 || i > 8 ? " Cổng 3" : " Khoa " + i, i))
+                .collect(Collectors.joining(", ", "[", "]"));
+        try (VietmapStub stub = VietmapStub.ok(body)) {
+            for (int limit : new int[] {1, 4, 8, 10}) {
+                assertThat(search(stub, List.of(), Map.of("text", "bv cho ray cong 3", "limit", "" + limit)).results())
+                        .extracting(r -> r.result().info().refId())
+                        .containsExactlyElementsOf(IntStream.rangeClosed(1, limit).mapToObj(i -> "v" + i).toList());
+            }
+        }
+    }
+
+    @Test
+    void aTwinBehindTheLimitCanBeginWithAnotherWord() throws Exception {
+        List<Place> places = IntStream.range(0, 12).mapToObj(i -> new Place("c" + i, "Lo.op Mart",
+                SampleData.DIRECTORY.read(i + " Lê Lợi, Phường 4, Quận " + (i < 11 ? "Gò Vấp" : "5") + ", TP.HCM",
+                        null, null, null),
+                HANOI, Map.of())).toList();
+        List<Boundary> ward = places.getLast().address().areas().current();
+        String body = """
+                [{"ref_id": "v", "name": "Siêu Thị Loopmart Đường Lê Lợi", "address": "%s",
+                  "boundaries": [{"type": 2, "id": %d}, {"type": 0, "id": %d}]}]"""
+                .formatted(ward.getFirst().fullName(), ward.getFirst().id(), ward.getLast().id());
+        try (VietmapStub stub = VietmapStub.ok(body)) {
+            assertThat(search(stub, places, Map.of("text", "lo.op mart", "limit", "2")).total().vietmap()).isZero();
+        }
+    }
+
+    /** The wards along a street are often confused, so another ward does not rule it out. */
+    @Test
+    void aTwinBehindTheLimitCanBeInTheNextWard() throws Exception {
+        Address ownWard = SampleData.DIRECTORY.read("120 Lê Duẩn, Phường Cửa Nam, Quận Hoàn Kiếm, Hà Nội", null, null, null);
+        List<Boundary> nextWard =
+                SampleData.DIRECTORY.read("Phường Văn Miếu-Quốc Tử Giám, Hà Nội", null, null, null).areas().current();
+        List<Place> places = List.of(
+                new Place("near", "Chợ Phượng", Address.of(""), new GeoPoint(20.951, 105.7), Map.of()),
+                new Place("twin", "Chợ Phượng", ownWard, new GeoPoint(20.965, 105.7), Map.of()));
+        String body = """
+                [{"ref_id": "v1", "name": "Chợ Phượng Đường Lê Duẩn", "address": "Phường Văn Miếu-Quốc Tử Giám, Hà Nội",
+                  "distance": 1.67, "boundaries": [{"type": 2, "id": %d}, {"type": 0, "id": %d}]}]"""
+                .formatted(nextWard.getFirst().id(), nextWard.getLast().id());
+        try (VietmapStub stub = VietmapStub.ok(body)) {
+            SearchOutcome outcome = search(stub, places,
+                    Map.of("text", "cho phuong", "focus", "20.95,105.7", "limit", "1"));
+
+            assertThat(outcome.total().vietmap()).as("joined with the twin").isZero();
+        }
+    }
+
     @Test
     void limitAppliesToTheMergedList() throws Exception {
         try (VietmapStub stub = VietmapStub.ok(VIETMAP_BODY)) {
@@ -327,11 +582,29 @@ class SearchServiceTest {
                     throw new IllegalStateException("index is broken");
                 }
             };
-            SearchOutcome outcome = new SearchService(broken, stub.client("test-key"))
+            SearchOutcome outcome = new SearchService(broken, stub.client("test-key"), SampleData.DIRECTORY)
                     .search(Params.query(Map.of("text", "cho phuong"), properties));
 
             assertThat(outcome.datasetError()).isEqualTo("Dataset search failed.");
             assertThat(names(outcome.results())).containsExactly("Chợ Phượng", "Chợ Lớn");
+        }
+    }
+
+    @Test
+    void placesThatAreNotLoadedAreReportedWithTheResultsOfVietmap() throws Exception {
+        try (VietmapStub stub = VietmapStub.ok(VIETMAP_BODY)) {
+            PlaceSearchEngine empty = new PlaceSearchEngine();
+            SearchService service = new SearchService(empty, stub.client("test-key"), SampleData.DIRECTORY);
+            Function<String, SearchOutcome> search = sources -> service.search(
+                    Params.query(Map.of("text", "cho phuong", "sources", sources), VietmapStub.searchProperties()));
+
+            assertThat(search.apply("").datasetError()).as("there are none").isNull();
+            empty.expectPlaces(true);
+            assertThat(search.apply("").datasetError()).contains("not loaded");
+            assertThat(search.apply("").results()).hasSize(2);
+            assertThat(search.apply("vietmap").datasetError()).as("not asked for").isNull();
+            empty.upsert(PLACES);
+            assertThat(search.apply("").datasetError()).isNull();
         }
     }
 
@@ -378,6 +651,30 @@ class SearchServiceTest {
         }
     }
 
+    @ParameterizedTest
+    @CsvSource({"5, data_old", "6, data_new"})
+    void theOtherAddressOfBothSourcesHasTheFieldsOfVietmapToo(String type, String other) throws Exception {
+        String body = """
+                [{"ref_id": "main", "name": "Chợ Phượng Đường Trần Phú", "address": "Phường Chợ Quán, Thành phố Hồ Chí Minh",
+                  "distance": 0.01, "boundaries": [],
+                  "%s": {"ref_id": "other", "name": "Chợ Phượng Đường Trần Phú", "address": "Phường 4, Quận 5",
+                         "categories": ["1002-1"], "entry_points": [{"ref_id": "gate", "name": "Cổng 1"}]}}]"""
+                .formatted(other);
+        Address address = SampleData.DIRECTORY.read("197 Trần Phú, P.4, Q.5, TP.HCM", null, null, null);
+        List<Place> places = List.of(new Place("c", "Chợ Phượng", address, HANOI, Map.of()));
+        try (VietmapStub stub = VietmapStub.ok(body)) {
+            PlaceInfo info = search(stub, places, Map.of("text", "cho phuong", "focus", "20.95,105.7", "display_type", type))
+                    .results().getFirst().result().info();
+
+            PlaceInfo variant = type.equals("5") ? info.dataOld() : info.dataNew();
+            assertThat(info.refId()).isEqualTo("main");
+            assertThat(variant.refId()).isEqualTo("other");
+            assertThat(variant.categories()).containsExactly("1002-1");
+            assertThat(variant.entryPoints()).containsExactly(new PlaceInfo.EntryPoint("gate", "Cổng 1"));
+            assertThat(variant.address()).startsWith("197 Trần Phú, ");
+        }
+    }
+
     @Test
     void theDisplayTypeAlsoFormatsOwnPlaces() throws Exception {
         Address address = SampleData.DIRECTORY.read("197 Trần Phú, P.4, Q.5, TP.HCM", null, null, null);
@@ -419,6 +716,41 @@ class SearchServiceTest {
     }
 
     @Test
+    void vietmapPlacesAreFoundByTheOldNamesOfTheirAreaToo() throws Exception {
+        Address address = SampleData.DIRECTORY.read("Phường 4, Quận 5, TP.HCM", null, null, null);
+        Boundary ward = address.areas().current().getFirst();
+        Boundary province = address.areas().current().getLast();
+        String body = """
+                [{"ref_id": "v", "name": "Orbit K Đường Trần Phú", "address": "%s, %s", "distance": 1.0, "boundaries": [
+                  {"type": 2, "id": %d, "name": "", "prefix": "", "full_name": "%s"},
+                  {"type": 0, "id": %d, "name": "", "prefix": "", "full_name": "%s"}]}]""".formatted(
+                ward.fullName(), province.fullName(), ward.id(), ward.fullName(), province.id(), province.fullName());
+        try (VietmapStub stub = VietmapStub.ok(body)) {
+            for (String text : List.of("orbit k quan 5", "orbit k q5", "orbit k " + ward.fullName())) {
+                assertThat(results(stub, Map.of("text", text, "focus", "10.77,106.7"))).as(text)
+                        .extracting(r -> r.score().match()).containsExactly(MatchType.FULL);
+            }
+            assertThat(results(stub, Map.of("text", "orbit k quan 8", "focus", "10.77,106.7")))
+                    .extracting(r -> r.score().match()).containsExactly(MatchType.PARTIAL);
+        }
+    }
+
+    /** VietMap has the street in the name, which can fit the query better than the own name. */
+    @Test
+    void aPlaceOfBothSourcesRanksByItsBetterScore() throws Exception {
+        String body = """
+                [
+                  {"ref_id": "v1", "name": "Landmark 81 Đường Điện Biên Phủ", "address": "Hồ Chí Minh", "distance": 0.01},
+                  {"ref_id": "v2", "name": "Trái Cây Landmark 81 Đường Điện Biên Phủ", "address": "", "distance": 0.01}
+                ]""";
+        List<Place> places = List.of(new Place("c", "Landmark 81", Address.of("720A Điện Biên Phủ"), HANOI, Map.of()));
+        try (VietmapStub stub = VietmapStub.ok(body)) {
+            assertThat(search(stub, places, Map.of("text", "landmark 81 dien bien phu", "focus", "20.95,105.7"))
+                    .results()).extracting(r -> r.result().info().refId()).containsExactly("v1", "v2");
+        }
+    }
+
+    @Test
     void anIdMeansAnotherProvinceBeforeAndAfterTheMerger() throws Exception {
         List<Place> places = List.of(
                 new Place("dn", "Chợ Cá", SampleData.DIRECTORY.read("Quận Hải Châu, Đà Nẵng", null, null, null), HANOI, Map.of()),
@@ -440,6 +772,35 @@ class SearchServiceTest {
     void blankTextReturnsNothing() throws Exception {
         try (VietmapStub stub = VietmapStub.ok(VIETMAP_BODY)) {
             assertThat(results(stub, Map.of("text", " -- "))).isEmpty();
+        }
+    }
+
+    /** Gates and shops of a place can be closer than the place itself. VietMap puts the place first. */
+    @Test
+    void withoutOwnPlacesTheAnswerOfVietmapStaysAsItIs() throws Exception {
+        String body = """
+                [
+                  {"ref_id": "place", "name": "Mien Dong Bus Station", "address": "Xã A", "distance": 4.3},
+                  {"ref_id": "new", "name": "Bến Xe Miền Đông Mới", "address": "Xã B", "distance": 17.2},
+                  {"ref_id": "gate", "name": "Bến Xe Miền Đông", "address": "Xã A", "distance": 4.2},
+                  {"ref_id": "same", "name": "Bến Xe Miền Đông", "address": "Xã A", "distance": 4.2}
+                ]""";
+        List<Place> places = List.of(
+                new Place("bus", "Bến Xe Miền Đông", Address.of("Xã A"), new GeoPoint(20.9877, 105.7), PAYLOAD),
+                new Place("far", "Bãi Xe Miền Đông", Address.of("Xã C"), HANOI, PAYLOAD));
+        try (VietmapStub stub = VietmapStub.ok(body)) {
+            Map<String, String> params = Map.of("text", "Bến xe miền Đông", "focus", "20.95,105.7");
+            for (SearchOutcome outcome : List.of(search(stub, List.of(), params), search(stub, PLACES, params),
+                    search(stub, places, Map.of("text", "Bến xe miền Đông", "focus", "20.95,105.7", "sources", "vietmap")))) {
+                assertThat(outcome.results()).extracting(r -> r.result().info().refId())
+                        .containsExactly("place", "new", "gate", "same");
+                assertThat(outcome.total()).isEqualTo(new SearchOutcome.Total(0, 4));
+            }
+            assertThat(stub.requests()).allSatisfy(uri -> assertThat(uri.getQuery()).contains("text=Bến xe miền Đông"));
+
+            assertThat(search(stub, places, params).results())
+                    .extracting(r -> r.result().id() == null ? r.result().info().refId() : r.result().id())
+                    .startsWith("bus", "new").doesNotContain("place", "gate", "same");
         }
     }
 }

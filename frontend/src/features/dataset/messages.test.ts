@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError } from '../../shared/api/errors'
-import { describeChange, describeCleared, describeUploadFailure, explainSkipped, rejection } from './messages'
+import { describeChange, describeCleared, describeSaveFailure, describeUploadFailure, explainSkipped, rejection } from './messages'
 
 const MAX = 1024
 const file = new File(['x'], 'kho.csv')
@@ -14,6 +14,21 @@ describe('rejection', () => {
     expect(rejection(new File(['x'], 'anh.png'), MAX)).toMatch(/Hãy chọn file/)
     expect(rejection(new File([], 'a.csv'), MAX)).toBe('a.csv là file trống.')
     expect(rejection(new File(['x'.repeat(MAX + 1)], 'a.csv'), MAX)).toMatch(/lớn hơn 1 KB/)
+  })
+})
+
+describe('describeSaveFailure', () => {
+  it.each([
+    ['Id CH-001 is not a number, as the id column of places needs', /Mã \(Id\) phải là số/],
+    ['The table places has no column Phone, Fax. Add them, or a column payload of type jsonb', /không có cột Phone, Fax\.$/],
+    ['There is more than one column named phone', /Có hai cột cùng tên phone\./],
+    ['No row can be used. Row 1: Name is empty', /Thiếu tên \(Name\)\.$/],
+    ['Something new', /^Chưa lưu được địa điểm này\.$/],
+  ])('explains "%s" without speaking of a file', (reason, message) => {
+    const problem = describeSaveFailure(new ApiError('INVALID_DATA', { status: 422 }, reason))
+    expect(problem.message).toMatch(message)
+    expect(problem.message).not.toMatch(/[Ff]ile/)
+    expect(problem.detail).toBe(reason)
   })
 })
 
@@ -71,6 +86,7 @@ describe('explainSkipped', () => {
   it.each([
     ['Id is empty', 'Thiếu mã (Id).'],
     ['kho.xlsx: Name is empty', 'kho.xlsx: Thiếu tên (Name).'],
+    ['Name is longer than 500 characters', 'Tên (Name) dài quá 500 ký tự.'],
     ['A new reason', 'A new reason'],
   ])('"%s"', (reason, text) => expect(explainSkipped(reason)).toBe(text))
 })

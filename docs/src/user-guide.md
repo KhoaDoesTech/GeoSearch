@@ -16,7 +16,7 @@ A new server has no places. The start page shows under **Kết quả lấy từ 
 
 ![The start page of a new server](images/page-start.png)
 
-- **Dữ liệu riêng:** press **Nạp file** and choose your file, or the sample `places-basic.xlsx` in the folder `import/samples` of GeoSearch. **Tải file mẫu** gives you a small file to fill in. When the file is loaded, press **Tìm thử**.
+- **Dữ liệu riêng:** press **Nạp file** and choose your file, or the sample `places-basic.xlsx` in the folder `import/samples` of GeoSearch. **Tải file mẫu** gives you a small file to fill in. After that, press one of the examples under **Tìm thử trong dữ liệu của bạn**.
 - **VietMap:** the link **Đăng ký khoá VietMap** opens the registration at VietMap. Your administrator enters the [key](deployment-guide.md#vietmap-key) on the server. Without it, the page searches only your own data.
 
 ## Find a place
@@ -99,14 +99,14 @@ GeoSearch reads `.xlsx`, `.csv` and `.json` files. Each row is one place and nee
    | Choice | Effect |
    |---|---|
    | **Thêm và cập nhật** | Adds new places. A place with the same `Id` is replaced by the row of the file |
-   | **Thay toàn bộ** | Deletes the places that were loaded or added before. Only the rows of the file remain |
+   | **Thay toàn bộ** | Deletes the places that were loaded or added before, and keeps the rows of the file |
 
 2. Drag the file onto the page, or press **Chọn file**. It is loaded at once. Only **Thay toàn bộ** asks first: press **Xoá và thay bằng file này**.
 3. Read the summary. It says how many places were added and replaced. **Tìm thử** takes you to the search.
 
 ![A file was loaded, two rows were skipped](images/page-file-loaded.png)
 
-Rows that cannot be used are skipped, the others are loaded. Open **dòng bị bỏ qua** to see the number of each row and the reason. Correct these rows in your file and load it again with **Thêm và cập nhật**.
+Rows that cannot be used are skipped, the others are loaded. Under **dòng bị bỏ qua** you see the number of each row and the reason. Correct these rows in your file and load it again with **Thêm và cập nhật**.
 
 > [!WARNING]
 > **Thay toàn bộ** cannot be undone on the page. Keep the file you loaded before, or ask your administrator for a backup.
@@ -118,13 +118,13 @@ Rows that cannot be used are skipped, the others are loaded. Open **dòng bị b
 | Add a place | In **Dữ liệu** press **Thêm một địa điểm**. Fill in the form and press **Thêm địa điểm**. **Thêm cột khác** adds a column of your own |
 | Change a place | Find it in **Tìm kiếm**, press **Sửa**, then **Lưu thay đổi**. The id cannot be changed |
 | Delete a place | Find it, press **Xoá**, then confirm with **Xoá địa điểm**. **Giữ lại** keeps it |
-| Delete all places | In **Dữ liệu** press **Xoá hết dữ liệu**, then confirm with **Xoá hết**. Searches then use VietMap only |
+| Delete all places | In **Dữ liệu** press **Xoá hết dữ liệu**, then confirm with **Xoá hết**. Without other places, searches then use VietMap only |
 
 The next search already shows the change.
 
 ### Read the files on the server again
 
-Your administrator can put files into a folder of the server or connect a database. After a change there, press **Đọc lại dữ liệu**. Nothing has to be restarted. Places that come from such a file can only be changed in that file.
+Your administrator can put files into a folder of the server or connect a database. After a change there, press **Đọc lại dữ liệu**. Nothing has to be restarted. Places that come from such a file can only be deleted in that file: **Thay toàn bộ** and **Xoá hết dữ liệu** keep them. A change that you make with **Sửa** is kept on the server and counts instead of the file.
 
 ### The admin key
 
@@ -142,7 +142,7 @@ The area **Tích hợp** has three tabs. The chapter [Integration](integration-g
 
 ## If something does not work
 
-When you report a problem, send the text under **Chi tiết kỹ thuật**. It has a number with which the administrator finds the request in the log. Never send the admin key.
+When you report a problem, send the whole message and the text under **Chi tiết kỹ thuật**. After an error of the server, the message has a number (**Mã để báo người quản trị**) with which the administrator finds the request in the log. Never send the admin key.
 
 | What you see | What to do |
 |---|---|

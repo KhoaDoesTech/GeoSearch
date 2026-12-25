@@ -29,6 +29,8 @@ public final class DataCheck {
     private static final String STORAGE = "Storage";
     private static final String MEMORY = "Memory";
     private static final String DEFAULT_IMPORT_PATH = "import";
+    /** The data can be fine: the server may have more memory than this command. */
+    private static final String MORE_MEMORY = "Run the check with more memory, such as JAVA_TOOL_OPTIONS=-Xmx2g";
     private static final int SHOWN_ROWS = 5;
     private static final int SHOWN_FILES = 5;
 
@@ -36,6 +38,9 @@ public final class DataCheck {
     private final Report report;
     private final PlaceImporter importer;
     private final List<Place> places = new ArrayList<>();
+    private boolean running;
+    /** Whether some data did not fit into the memory, so that the rest says nothing. */
+    private boolean incomplete;
 
     public DataCheck(Settings settings, Report report) {
         this.settings = settings;
@@ -45,6 +50,7 @@ public final class DataCheck {
 
     /** @param running whether the server has already loaded the data, so that there was enough memory */
     public void run(boolean running) throws IOException {
+        this.running = running;
         DatasetProperties properties = settings.dataset().orElseThrow();
         if (properties.importPath().isBlank()) {
             report.ok(IMPORT, "No import folder is set");
@@ -59,7 +65,7 @@ public final class DataCheck {
                     file + " is not read, because there is a database",
                     "Import it once to keep its places, then delete it"));
         }
-        if (!running && !places.isEmpty()) {
+        if (!running && !incomplete && !places.isEmpty()) {
             checkMemory();
         }
     }
@@ -107,7 +113,11 @@ public final class DataCheck {
                         read.skipped().size()), rows(read.skipped()));
             }
         } catch (ApiException e) {
-            report.problem(IMPORT, e.getMessage(), "Repair the file or take it out of the folder");
+            if (e.code() == ErrorCode.DATA_TOO_LARGE) {
+                tooLarge(IMPORT, file.getFileName().toString(), e);
+            } else {
+                report.problem(IMPORT, e.getMessage(), "Repair the file or take it out of the folder");
+            }
         }
     }
 
@@ -149,11 +159,15 @@ public final class DataCheck {
                     ? "Changes are written to it"
                     : "Read only: its user may search but not change places");
         } catch (ApiException e) {
-            report.problem(DATABASE, e.getMessage().replace(", see the server log", ""),
-                    e.code() == ErrorCode.SOURCE_UNAVAILABLE
-                            ? "Check GEOSEARCH_DATABASE_URL. From Docker, a database on this machine is "
-                                    + "host.docker.internal"
-                            : "The documentation describes the table");
+            if (e.code() == ErrorCode.DATA_TOO_LARGE) {
+                tooLarge(DATABASE, "Table " + properties.database().table(), e);
+            } else {
+                report.problem(DATABASE, e.getMessage().replace(", see the server log", ""),
+                        e.code() == ErrorCode.SOURCE_UNAVAILABLE
+                                ? "Check GEOSEARCH_DATABASE_URL. From Docker, a database on this machine is "
+                                        + "host.docker.internal"
+                                : "The documentation describes the table");
+            }
         } catch (InvalidSettingException e) {
             report.problem(DATABASE, e.variable() + ": " + e.getMessage(), null);
         }
@@ -194,7 +208,11 @@ public final class DataCheck {
                         saved.skipped().size()), restore);
             }
         } catch (ApiException e) {
-            report.problem(STORAGE, file + " is damaged: " + e.getMessage(), restore);
+            if (e.code() == ErrorCode.DATA_TOO_LARGE) {
+                tooLarge(STORAGE, file.toString(), e);
+            } else {
+                report.problem(STORAGE, file + " is damaged: " + e.getMessage(), restore);
+            }
         } catch (IOException e) {
             report.problem(STORAGE, file + " cannot be read", "Give the user of the server the permission");
         }
@@ -211,6 +229,17 @@ public final class DataCheck {
             return true;
         } catch (IOException | RuntimeException e) {
             return false;
+        }
+    }
+
+    /** A running server can have more memory than this command. When it had too little, it says so itself. */
+    private void tooLarge(String topic, String source, ApiException e) {
+        incomplete = true;
+        String found = source + " was not checked: " + e.getMessage();
+        if (running) {
+            report.warning(topic, found, MORE_MEMORY);
+        } else {
+            report.problem(topic, found, "The server needs more memory for it as well, or less data");
         }
     }
 

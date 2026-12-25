@@ -15,7 +15,7 @@ public record Score(MatchType match, double value, Signals signals) implements C
     public enum MatchType {
         /** The query is the whole name, the name without the common prefix, or name and address. */
         EXACT,
-        /** Every query word is in the name. */
+        /** Every query word is in the name, or it is a house and its street that was typed. */
         NAME,
         /** Every query word is in the name or the address. */
         FULL,

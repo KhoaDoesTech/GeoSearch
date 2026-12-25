@@ -23,6 +23,13 @@ class GeoPointTest {
         assertThat(GeoPoint.isSwapped("10.5,105.25")).isFalse();
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"10,5;105,25", "10.5;105.25", " 105,25 ; 10,5 ", "(10.5,105.25)", " ( 105.25, 10.5 ) ", "[105.25; 10.5]",
+            "\u00a010.5,\u00a0105.25", "+10.50,105.250"})
+    void readsDecimalCommasBracketsAndSpaces(String text) {
+        assertThat(GeoPoint.parse(text)).contains(new GeoPoint(10.5, 105.25));
+    }
+
     @Test
     void isWrittenWithoutAnExponent() {
         assertThat(new GeoPoint(0.00001, 106).toString()).isEqualTo("0.00001,106");
@@ -31,7 +38,7 @@ class GeoPointTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"", "10.5", "10.5,", "abc,105", "10,105,3", "90.1,105", "105,-90.1", "10,181", "181,10", "NaN,105", "Infinity,105",
-            "10.5;105.2", "10,,105", "10° N,105° E",
+            "10;105;3", "10.5,3;105", ";105", "10,5,105,25", "10,,105", "10° N,105° E",
             "1e1,105", "0x1p3,106", "10f,105", "10.5d,105", " ,105", "١٠,١٠٥"})
     void rejectsInvalidText(String text) {
         assertThat(GeoPoint.parse(text)).isEmpty();

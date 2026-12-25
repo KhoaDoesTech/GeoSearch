@@ -217,7 +217,6 @@ public class DatasetController {
         return change;
     }
 
-    /** A change with a body of the request. */
     private interface Change {
         DatasetChangeResponse with(InputStream body) throws IOException;
     }

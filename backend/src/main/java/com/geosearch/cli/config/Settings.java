@@ -152,7 +152,6 @@ public final class Settings {
         return value(MultipartProperties.class).map(MultipartProperties::getMaxFileSize);
     }
 
-    /** The importer of the server, with its limits. */
     public PlaceImporter importer() {
         DatasetProperties properties = dataset()
                 .orElseThrow(() -> new CommandFailedException("A setting is wrong, see: " + Program.call("check")));
@@ -160,7 +159,6 @@ public final class Settings {
                 new TableReader.Limits(properties.maxRows(), properties.maxColumns()));
     }
 
-    /** Every value that the server cannot use. */
     public List<Problem> problems() {
         List<Problem> problems = new ArrayList<>();
         for (Class<?> type : List.of(ServerProperties.class, MultipartProperties.class, ApiProperties.class,

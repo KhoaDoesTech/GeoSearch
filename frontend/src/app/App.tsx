@@ -12,13 +12,12 @@ import type { Place } from '../shared/api/types'
 import { DETAIL_VIEW, useRoute } from './routes'
 import { Shell } from './Shell'
 
-/** The three areas and what they share: the search, the data and the form to change a place. */
 export default function App() {
   const { area, view } = useRoute()
-  const knownInfo = useServerInfo()
-  const info = knownInfo ?? {}
   const search = useSearch()
   const dataset = useDataset(search.repeat)
+  const knownInfo = useServerInfo(dataset.offline)
+  const info = knownInfo ?? {}
   /** The place that is being changed, null for a new one. */
   const [editing, setEditing] = useState<Place | null | undefined>()
   const closeEditor = useCallback(() => setEditing(undefined), [])

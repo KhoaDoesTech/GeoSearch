@@ -13,7 +13,8 @@ import java.util.stream.DoubleStream;
 public record ScoringWeights(
         @Schema(description = "Weight of the words found, above 0 and at most 1000", example = "0.4") double text,
         @Schema(description = "Weight of the same word order, 0 to 1000", example = "0.3") double phrase,
-        @Schema(description = "Weight of closeness to `focus`, 0 to 1000", example = "0.5") double distance,
+        @Schema(description = "Weight of closeness to `focus`, half of it for a `partial` match, 0 to 1000",
+                example = "0.5") double distance,
         @Schema(description = "Weight of the wanted city, district or ward, 0 to 1000", example = "0.2") double region,
         @Schema(description = "Added when the query is the whole name, 0 to 1000", example = "0.2") double exact,
         @Schema(description = "Distance at which closeness is one half, above 0 and at most 100000 km", example = "10")
@@ -60,8 +61,10 @@ public record ScoringWeights(
         double sum = text * textSignal + phrase * phraseSignal;
         double total = text + phrase;
         if (near != null) {
-            sum += distance * near;
-            total += distance;
+            // Being near does not make up for words that are missing.
+            double weight = match == Score.MatchType.PARTIAL ? distance / 2 : distance;
+            sum += weight * near;
+            total += weight;
         }
         if (regionSignal != null) {
             sum += region * regionSignal;

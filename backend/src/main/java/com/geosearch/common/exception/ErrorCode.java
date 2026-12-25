@@ -9,11 +9,9 @@ import org.springframework.http.HttpStatusCode;
  */
 public enum ErrorCode {
 
-    /** A query parameter is missing or has a wrong value. */
     INVALID_PARAMETER(HttpStatus.BAD_REQUEST),
     /** The request itself cannot be read: a broken body, a missing part, a URL that is not allowed. */
     INVALID_REQUEST(HttpStatus.BAD_REQUEST),
-    /** The API version in the path is not supported. */
     UNSUPPORTED_API_VERSION(HttpStatus.BAD_REQUEST),
     /** A file that cannot be read: not .xlsx, CSV or JSON, broken, not UTF-8. */
     INVALID_FILE(HttpStatus.BAD_REQUEST),

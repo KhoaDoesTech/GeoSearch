@@ -4,7 +4,7 @@
 
 Every setting is optional. GeoSearch starts without any of them.
 
-1. Copy `.env.example` to `.env` in the same folder.
+1. Copy `.env.example` to `.env`, to the place in the table below.
 2. Change the values you need. The others are the defaults and can stay.
 3. Run the command `check`. It [finds wrong settings](command-line-reference.md#check).
 4. Start GeoSearch again. With Docker, run `docker compose up -d`.
@@ -15,7 +15,16 @@ GEOSEARCH_PORT=9090
 GEOSEARCH_ADMIN_KEY='a value with a space, # or $ goes into single quotes'
 ```
 
-The file belongs beside the program or `docker-compose.yml`, in the source code into the main folder of the project.
+<!-- cols: 40 60 -->
+
+| You use | `.env` belongs |
+|---|---|
+| A download | Beside `geosearch.cmd` or `geosearch.sh` |
+| The JAR file | Into the folder in which you start it |
+| Docker | Beside `docker-compose.yml` |
+| The source code, or only its folder `backend` | Into the folder `backend`, where `.env.example` is too |
+
+In the source code, `.env` in the main folder is the one of Docker. Without a `backend/.env`, the start scripts read it too, because it was the place of the settings before.
 
 ### Which value counts
 
@@ -54,7 +63,7 @@ The user of the container has no administrator rights and must be able to read t
 
 ## All settings
 
-`.env.example` lists them in the same order. Only `SPRING_PROFILES_ACTIVE` and `JAVA_TOOL_OPTIONS` are not in it: add them when you need them.
+`.env.example` lists them in the same order. Only `SPRING_PROFILES_ACTIVE` and `JAVA_TOOL_OPTIONS` are not in it, see [Logging and Java](#logging-and-java). `VITE_API_URL` belongs in `frontend/.env.local`.
 
 ### VietMap
 
@@ -101,7 +110,7 @@ The user of the container has no administrator rights and must be able to read t
 | `GEOSEARCH_MAX_UPLOAD_SIZE` | `50MB` | Largest file or JSON body, from `1KB` to below `2GB`, always with the unit. 50 MB is about 300,000 places. Raise the limit of a reverse proxy too |
 | `GEOSEARCH_DATABASE_URL` | empty | PostgreSQL with the [table of your places](data-guide.md#database-table): `postgresql://user:password@host:5432/database`. Options such as `?sslmode=require` can follow |
 
-In the password of the database, write `%40` for `@`, `%23` for `#`, `%24` for `$`, `%2F` for `/` and `%3A` for `:`.
+In the password of the database, write `%25` for `%`, `%40` for `@`, `%23` for `#`, `%24` for `$`, `%2F` for `/`, `%3A` for `:` and `%3F` for `?`.
 
 ### Ranking
 
@@ -137,7 +146,7 @@ The limits count for each network address. Above them, requests get status 429 u
 |---|---|---|
 | `LOGGING_FILE_NAME` | `logs/geosearch.log` | Log file, besides the console. Empty: console only, as always with Docker |
 | `SPRING_PROFILES_ACTIVE` | empty | `prod`: the log is JSON (Elastic Common Schema), as always with Docker |
-| `JAVA_TOOL_OPTIONS` | empty | Options for Java, such as its memory or a company proxy on the way to VietMap. With the download, set it as a variable of the system, not in `.env` |
+| `JAVA_TOOL_OPTIONS` | empty | Options for Java, such as its memory or a company proxy on the way to VietMap. With the download and the JAR file, set it as a variable of the system, because `.env` is read too late for it |
 
 ```bash title="4 GB of memory and a company proxy"
 JAVA_TOOL_OPTIONS="-Xmx4g -Dhttps.proxyHost=proxy.example.com -Dhttps.proxyPort=3128"
@@ -161,7 +170,7 @@ Only for people who work on the source code.
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `BACKEND_PORT` | `GEOSEARCH_PORT` | Port of the server with `start.sh`. For `start.ps1`: `-BackendPort` |
-| `FRONTEND_PORT` | `5173` | Port of the page with `start.sh`. For `start.ps1`: `-FrontendPort` |
+| `BACKEND_PORT` | `GEOSEARCH_PORT` | Port of the server with `start.sh` and `start.ps1`. `-BackendPort` of `start.ps1` counts first |
+| `FRONTEND_PORT` | `5173` | Port of the page with `start.sh` and `start.ps1`. `-FrontendPort` of `start.ps1` counts first |
 | `POSTGRES_PORT` | `5432` | Port of the database with sample places |
 | `VITE_API_URL` | empty | Address of the API that is built into a [page hosted separately](deployment-guide.md#page-hosted-separately) |

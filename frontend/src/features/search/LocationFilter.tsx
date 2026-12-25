@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react'
+import { useId, useState, type FormEvent, type Ref } from 'react'
 import { parsePoint } from '../../shared/lib/numbers'
 import { Icon } from '../../shared/ui/Icon'
 import { Popover } from '../../shared/ui/Popover'
@@ -10,7 +10,6 @@ interface Props {
   onChoose: (focus: string) => void
 }
 
-/** Puts places near a location first. */
 export function LocationFilter({ focus, onChoose }: Props) {
   return (
     <Popover icon="locate" label={focus ? `Gần ${focus}` : 'Gần vị trí'} title="Gần vị trí" active={focus !== ''}>
@@ -27,7 +26,9 @@ export function LocationFilter({ focus, onChoose }: Props) {
   )
 }
 
-export function LocationForm({ focus, onChoose }: Props) {
+export const TYPED_LOCATION = 'location'
+
+export function LocationForm({ focus, onChoose, ref }: Props & { ref?: Ref<HTMLFormElement> }) {
   const id = useId()
   const [typed, setTyped] = useState(focus)
   const [invalid, setInvalid] = useState(false)
@@ -52,11 +53,12 @@ export function LocationForm({ focus, onChoose }: Props) {
           {error}
         </p>
       )}
-      <form className="field" onSubmit={apply}>
+      <form ref={ref} className="field" onSubmit={apply}>
         <label htmlFor={id}>Hoặc nhập vĩ độ, kinh độ</label>
         <div className="joined">
           <input
             id={id}
+            name={TYPED_LOCATION}
             className="input"
             placeholder="21.0285,105.8542"
             autoComplete="off"

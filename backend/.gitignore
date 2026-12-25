@@ -1,0 +1,16 @@
+# The folder can be used on its own, so it has its own rules.
+/target/
+
+# Settings with secrets. Only the example is shared.
+.env
+.env.*
+!.env.example
+
+# Logs, saved places and files to import stay out of git, their folders and the samples stay in it.
+/logs/
+/data/
+/import/*
+!/import/.gitkeep
+!/import/samples/
+*.log
+~$*

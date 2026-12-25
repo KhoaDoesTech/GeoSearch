@@ -34,8 +34,8 @@ describe('highlighterFor', () => {
     expect(marked('tran phu', 'Phường 5', 'Trần Phú, Phường 5')).toEqual([])
   })
 
-  it.each(['mcdonalds', "mcdonald's"])('marks a word with an apostrophe with "%s"', (typed) => {
-    expect(marked(typed, 'McDonald’s Trần Phú')).toEqual(['McDonald’s'])
+  it.each(['mcsaomais', "mcsaomai's"])('marks a word with an apostrophe with "%s"', (typed) => {
+    expect(marked(typed, 'McSaomai’s Trần Phú')).toEqual(['McSaomai’s'])
   })
 
   it('gives back the whole text', () => {

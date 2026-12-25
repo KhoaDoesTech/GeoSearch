@@ -26,7 +26,6 @@ public record SearchQuery(
         PriorityMode priorityMode,
         ResultLimit limit) {
 
-    /** Only places inside this circle are wanted. */
     public record Circle(GeoPoint center, double radiusKm) {
 
         public boolean contains(GeoPoint point) {
@@ -34,7 +33,6 @@ public record SearchQuery(
         }
     }
 
-    /** What the priority source gets. */
     public enum PriorityMode {
         /** All its results come first. */
         TOP,

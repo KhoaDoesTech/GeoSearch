@@ -55,6 +55,17 @@ class ScoringWeightsTest {
     }
 
     @Test
+    void beingNearDoesNotMakeUpForMissingWords() {
+        ScoringWeights nearFirst = new ScoringWeights(0.4, 0.3, 0.5, 0.2, 0.2, 10);
+        Score near = nearFirst.score(Score.MatchType.PARTIAL, 0.5, 0.5, true, 0.5, null);
+        Score far = nearFirst.score(Score.MatchType.PARTIAL, 0.9, 0.9, true, 600.0, null);
+
+        assertThat(far).isLessThan(near);
+        assertThat(nearFirst.score(Score.MatchType.PARTIAL, 0.5, 0.5, true, 5.0, null))
+                .as("the nearer one of two that miss as much").isGreaterThan(near);
+    }
+
+    @Test
     void theKindOfMatchGoesBeforeTheValue() {
         Score exact = weights.score(Score.MatchType.EXACT, 0.1, 0, false, null, null);
         Score partial = weights.score(Score.MatchType.PARTIAL, 1, 1, false, null, null);

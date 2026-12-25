@@ -2,6 +2,84 @@
 
 The versions follow [Semantic Versioning](https://semver.org).
 
+## 0.3.0 - 2026-12-25
+
+### Changed
+
+- **Results of VietMap keep the order and the lines of VietMap**, and your places are put between them. Before, they
+  were sorted again, so that a gate or a car park could come before the place itself. VietMap also gets the text as it
+  was typed, with its accents
+- **The settings of the source code are in `backend/.env`**, with the template `backend/.env.example`. The `.env` in the
+  main folder is for Docker Compose. Without a `backend/.env`, the start scripts still read it. Started in another way,
+  such as in an IDE, the server does not: move your settings to `backend/.env`
+- `q5` and `phường 4` find places in that district or ward, and no longer names that have these words apart, such as
+  `Quán Ăn 5`
+- Rows whose name is longer than 500 characters are skipped, because such a text is in the wrong column
+- A missing `id` and a wrong `delete_missing` or `confirm` have the code `INVALID_PARAMETER`, with the name in
+  `parameter`. It was `INVALID_REQUEST`
+
+### Added
+
+- Run only the API, without the web page and Node.js: `start.ps1 -BackendOnly`, `./start.sh --backend-only`, or the
+  folder `backend` on its own, which has a README now
+- Short forms and other spellings: `bv`, `ks`, `kcn`, `thpt`, `ubnd` and other usual ones, `cafe` for `cà phê`, `hb 24`
+  for `HB24`, `lê văn sĩ` for `Lê Văn Sỹ`, `cmt8` and `3/2` for the streets `Cách Mạng Tháng 8` and `3 Tháng 2`,
+  `đ. lê lợi` for `12 Lê Lợi`, and `sài gòn` for Hồ Chí Minh City
+- The kind of a business can be typed alone, before a name or before an area, also when your list has another word for
+  it or none: `nhà thuốc greenmed` finds your `Greenmed Lê Lợi`, and `hiệu thuốc quận 5` each `Nhà Thuốc` there
+- Typing errors that happen to be another word are corrected when no place has all the words, such as
+  `tiệm bánh ánh đông` for `Tiệm Bánh Ánh Dương`. With a typing error, being near counts less
+- Positions can be written in brackets, as `(10.77, 106.7)`, and with a decimal comma, as `10,77;106,7`, wherever one
+  can be entered
+- More forms of addresses: without commas (`197 Trần Phú P4 Q5 TPHCM`), without the province (`45 Trần Phú, Nha Trang`),
+  old wards without their district, units that changed their kind, and names such as `Danang`, `HCMC` and `BR-VT`
+- The documentation shows how often the right place is found, how that was measured, and which places can still be
+  listed twice
+
+### Fixed
+
+Duplicates:
+
+- Most places that both sources have were shown twice. VietMap writes the street and often the company into the name
+  (`Nhà Thuốc Abc Sao Mai Đường Trần Phú` for `Nhà Thuốc Sao Mai`), and measures a distance in degrees, which is up to
+  9% more from east to west
+- Accents, short forms, codes (`SG001 - Hoa Mai`), remarks in brackets, branches (`Hoa Mai - CS2`) and another word for
+  the same kind (`Hiệu thuốc`, `Nhà thuốc`) no longer make two places of one
+- Two places whose names differ only in their accents, such as `Tạp Hóa Thủy` and `Tạp Hóa Thúy`, or that are on
+  different streets, could become one
+
+Search:
+
+- Own places that match only a small part of the query were shown among good results of VietMap
+- With typed accents, places with a short form such as `Cafe` or `Q.5` came after others
+- `12 lê lợi` or `12/5 lê lợi` showed houses with this number in other cities before your place at that address
+  nearby
+- One slow or failed answer of VietMap stopped its results for all searches of the next 10 seconds. Now it takes two in
+  a row, and afterwards a single search tries it again
+- `dataset_error` was `null` when your places could not be loaded, as if there were none
+- A filter by a ward of today also returned places of old wards that were split and have no part in it
+- A place of both sources had no `ref_id`, `categories` and `entry_points` in `data_old` and `data_new`
+- In `115, Nguyễn Cư Trinh, Quận 1` the street was read as the ward with the same name, and
+  `61 Đinh Tiên Hoàng, Hoàn Kiếm, Hà Nội` only as Hà Nội, without its district
+
+Your data:
+
+- Text that an `.xlsx` file holds as the result of a formula, or that another program wrote as one, lost its leading
+  zeros: the Id `007` became `7`
+- The result of a `TRUE` or `FALSE` formula in Excel became `1` or `0`, and a JSON file in UTF-16 was read as a CSV file
+- A place that was added with the Id of one in the import folder could not be deleted. Now the one of the file is there
+  again
+- `check` called saved places damaged when only the memory was too small for them, and refused the origins of apps, such
+  as `capacitor://localhost`. It now also tells what the running server could not read
+
+Page and start scripts:
+
+- The page used filters with the text of the last search, not with what is in the search field, and lost what was typed
+  into the form of a place while it was being saved
+- `start.ps1` and `start.sh` opened the page before the server was ready, so that the first searches failed
+- Building the server again while it was running from `start.ps1` or `start.sh` broke the running one, and `Ctrl+C` in
+  Git Bash on Windows could leave it running
+
 ## 0.2.1 - 2026-12-23
 
 - `.env.example` is a short list of the settings with their defaults. The documentation explains them, in chapter 5

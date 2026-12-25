@@ -1,6 +1,7 @@
 package com.geosearch;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assumptions.assumeThat;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -16,15 +17,17 @@ import org.junit.jupiter.api.Test;
 /** .env.example lists every setting of the server and of Docker Compose, with its real default. */
 class SettingsTest {
 
-    private static final Path ROOT = Path.of("..");
-    private static final Path RESOURCES = Path.of("src/main/resources");
+    /** The folder backend. Maven runs the tests in another one and names it. */
+    private static final Path BACKEND = Path.of(System.getProperty("basedir", "")).toAbsolutePath();
+    private static final Path ROOT = BACKEND.getParent();
+    private static final Path RESOURCES = BACKEND.resolve("src/main/resources");
     private static final Pattern DOCUMENTED = Pattern.compile("(?m)^([A-Z][A-Z0-9_]*)=(.*)$");
     /** ${NAME:default} */
     private static final Pattern OF_SPRING = Pattern.compile("\\$\\{([A-Z][A-Z0-9_]*):([^}]*)}");
     /** ${NAME:-default} and ${NAME:+used when set} */
     private static final Pattern OF_COMPOSE = Pattern.compile("\\$\\{([A-Z][A-Z0-9_]*)(?::-([^}]*))?");
 
-    private final Map<String, String> documented = variables(DOCUMENTED, ROOT.resolve(".env.example"));
+    private final Map<String, String> documented = variables(DOCUMENTED, BACKEND.resolve(".env.example"));
 
     @Test
     void everySettingOfTheServerIsDocumentedWithItsDefault() {
@@ -37,6 +40,7 @@ class SettingsTest {
 
     @Test
     void everySettingOfDockerComposeIsDocumentedWithItsDefault() {
+        assumeWholeProject();
         for (String file : List.of("docker-compose.yml", "docker-compose.dev.yml", "packaging/docker-compose.yml")) {
             assertThat(documented).as(file).containsAllEntriesOf(variables(OF_COMPOSE, ROOT.resolve(file)));
         }
@@ -44,11 +48,17 @@ class SettingsTest {
 
     @Test
     void noSettingIsDocumentedThatNothingReads() {
+        assumeWholeProject();
         Map<String, String> used = variables(OF_SPRING, RESOURCES.resolve("application.yml"));
         used.putAll(variables(OF_COMPOSE, ROOT.resolve("packaging/docker-compose.yml")));
 
         assertThat(documented.keySet().stream().filter(name -> name.startsWith("GEOSEARCH_")))
                 .isSubsetOf(used.keySet());
+    }
+
+    /** The folder backend can also be used on its own. */
+    private static void assumeWholeProject() {
+        assumeThat(ROOT.resolve("packaging/docker-compose.yml")).exists();
     }
 
     /** By name. Fails when a file gives the same variable different defaults. */

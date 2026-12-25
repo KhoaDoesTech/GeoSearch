@@ -36,7 +36,7 @@ cp backend/target/geosearch.jar "$bundle/"
 cp -R frontend/dist "$work/page/BOOT-INF/classes/static"
 "${jdk}jar" --update --file "$bundle/geosearch.jar" -C "$work/page" BOOT-INF
 
-cp -R packaging/nginx .env.example LICENSE NOTICE packaging/README.txt "$bundle/"
+cp -R packaging/nginx backend/.env.example LICENSE NOTICE packaging/README.txt "$bundle/"
 # By name: the import folder of a developer can hold data that must not be published.
 mkdir "$bundle/import"
 cp -R backend/import/.gitkeep backend/import/samples "$bundle/import/"

@@ -4,6 +4,7 @@ import com.geosearch.common.util.TextNormalizer;
 import com.geosearch.common.util.TextNormalizer.AccentedWord;
 import com.geosearch.place.model.GeoPoint;
 import com.geosearch.place.model.Place;
+import com.geosearch.search.model.JoinedWords;
 import com.geosearch.search.model.NamePrefixes;
 import com.geosearch.search.model.PlaceText;
 import com.geosearch.search.model.Score;
@@ -26,6 +27,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import org.apache.lucene.index.LeafReader;
 import org.apache.lucene.util.Bits;
 import org.apache.lucene.util.FixedBitSet;
@@ -75,8 +77,8 @@ public class PlaceSearchEngine {
     /** Changes are made one after the other. Searches do not take it. */
     private final Object changing = new Object();
     private volatile Snapshot current = Snapshot.of(List.of(), NamePrefixes.NONE, 0, null);
+    private volatile boolean expectsPlaces;
 
-    /** What a search depends on, besides the places. */
     private record Request(SearchCriteria criteria, Circle circle) {
     }
 
@@ -223,12 +225,10 @@ public class PlaceSearchEngine {
                 .toList();
     }
 
-    /** How many parts every search looks into. */
     int segments() {
         return current.segments().size();
     }
 
-    /** The rows of the ids that are new or whose rows differ from the ones that are there. */
     private List<Place> changed(Map<String, List<Place>> wanted) {
         Snapshot snapshot = current;
         return wanted.entrySet().stream()
@@ -284,6 +284,16 @@ public class PlaceSearchEngine {
         return current.size();
     }
 
+    /** @param expectsPlaces whether there should be places that could not be loaded so far */
+    public void expectPlaces(boolean expectsPlaces) {
+        this.expectsPlaces = expectsPlaces;
+    }
+
+    /** Whether nothing can be found because the places are not loaded, and not because there are none. */
+    public boolean lacksPlaces() {
+        return expectsPlaces && size() == 0;
+    }
+
     /** The common starts of the names, to score places of other sources in the same way. */
     public NamePrefixes namePrefixes() {
         return current.prefixes;
@@ -294,7 +304,7 @@ public class PlaceSearchEngine {
         Snapshot snapshot = current;
         return snapshot.size() == 0 || criteria.words().isEmpty()
                 ? criteria.equalWordWeights()
-                : snapshot.keywords.wordWeights(criteria.words());
+                : snapshot.keywords.wordWeights(criteria);
     }
 
     /**
@@ -322,15 +332,20 @@ public class PlaceSearchEngine {
         GeoPoint around = circle == null ? criteria.focus() : circle.center();
         KeywordIndex.Found found = snapshot.keywords.search(criteria, circle, around, MAX_CANDIDATES);
         BitSet candidates = new BitSet(snapshot.places.size());
-        PrefixSuggester.lookup(snapshot.suggesters, snapshot.offsets, criteria.words(), MAX_CANDIDATES,
-                position -> !snapshot.removed.get(position)).forEach(candidates::set);
+        // "vn" also starts VNPT, which would not be among so many places with "Việt Nam" in their address.
+        Stream.concat(Stream.of(criteria.words()), found.joined().stream().map(JoinedWords::query))
+                .forEach(words -> PrefixSuggester.lookup(snapshot.suggesters, snapshot.offsets, words, MAX_CANDIDATES,
+                        position -> !snapshot.removed.get(position)).forEach(candidates::set));
         found.places().forEach(candidates::set);
+        criteria.withoutKinds().forEach(named -> snapshot.keywords.search(named, circle, around, MAX_CANDIDATES)
+                .places().forEach(candidates::set));
 
+        SearchCriteria known = criteria.withJoined(found.joined());
         // The positions are in the order of the file, so equal places keep that order while the user goes on typing.
         int[] positions = candidates.stream().toArray();
         List<Hit> sorted = Arrays.stream(positions)
                 .filter(position -> isWanted(snapshot.places.get(position), criteria, circle))
-                .mapToObj(position -> hit(snapshot, position, criteria, found.wordWeights()))
+                .mapToObj(position -> hit(snapshot, position, known, found.wordWeights()))
                 .filter(hit -> isRelevant(hit.score()))
                 .sorted(ORDER)
                 .toList();
@@ -428,7 +443,8 @@ public class PlaceSearchEngine {
     }
 
     private List<AccentedWord> accentedWords(Place place) {
-        return TextNormalizer.accentedWords(place.name() + " " + place.address().text()).stream()
+        return Stream.of(place.name(), place.address().text(), place.address().areas().names())
+                .flatMap(text -> TextNormalizer.accentedSearchWords(text).stream())
                 .map(word -> accentedWords.get(word, Function.identity()))
                 .toList();
     }
@@ -448,7 +464,7 @@ public class PlaceSearchEngine {
 
     private static List<PlaceText> texts(List<Place> places) {
         return places.parallelStream()
-                .map(place -> PlaceText.of(place.name(), place.address().text(), place.address().otherNames()))
+                .map(place -> PlaceText.of(place.name(), place.address().text(), place.address().areas().names()))
                 .toList();
     }
 
@@ -480,7 +496,6 @@ public class PlaceSearchEngine {
         return Math.max(MIN_SEGMENT_SIZE, (places + threads - 1) / threads);
     }
 
-    /** Segments of at most this size. */
     private static List<Segment> build(List<Place> places, List<PlaceText> texts, int size, NamePrefixes prefixes) {
         List<Integer> starts = IntStream.iterate(0, start -> start < places.size(), start -> start + size)
                 .boxed()
@@ -612,17 +627,14 @@ public class PlaceSearchEngine {
             return texts.parallelStream().mapToInt(text -> prefixes.startsOf(text.name())).toArray();
         }
 
-        /** The rows with this id, empty when there are none. */
         List<Place> rows(String id) {
             return positions.getOrDefault(id, List.of()).stream().map(places::get).toList();
         }
 
-        /** How many rows these ids have. */
         int rowsOf(Collection<String> ids) {
             return ids.stream().mapToInt(id -> positions.getOrDefault(id, List.of()).size()).sum();
         }
 
-        /** How many of these places have an id that is there. */
         int rowsReplacedBy(List<Place> added) {
             return (int) added.stream().filter(place -> positions.containsKey(place.id())).count();
         }

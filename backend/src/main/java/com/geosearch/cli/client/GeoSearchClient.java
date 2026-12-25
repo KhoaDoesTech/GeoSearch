@@ -88,7 +88,6 @@ public final class GeoSearchClient {
         return status(READ_TIMEOUT);
     }
 
-    /** @param wait for an answer, at most */
     public Answer<DatasetStatusResponse> status(Duration wait) {
         Answer<DatasetStatusResponse> answer = send(read("/dataset").timeout(wait), DatasetStatusResponse.class);
         if (answer.value().storage() == null) {
@@ -97,7 +96,6 @@ public final class GeoSearchClient {
         return answer;
     }
 
-    /** @param parameters of the API, as {@code text} */
     public Answer<JsonNode> autocomplete(Map<String, String> parameters) {
         return send(read("/autocomplete?" + parameters.entrySet().stream()
                 .map(entry -> entry.getKey() + "=" + encoded(entry.getValue()))

@@ -53,7 +53,6 @@ public class DatasetService {
     private final ImportFiles imports;
     /** Fair, so that changes are made in the order they arrive. */
     private final ReentrantLock changing = new ReentrantLock(true);
-    /** What the import files had, as last read. */
     private volatile ImportFiles.Read imported = ImportFiles.Read.NONE;
     private volatile Load load = new Load(null, null, 0);
 
@@ -79,7 +78,6 @@ public class DatasetService {
             List<String> files, Instant syncedAt, String syncError, int skippedRows) {
     }
 
-    /** Work that may fail to read its input. */
     private interface Input {
         PlaceImporter.Result read() throws IOException;
     }
@@ -101,19 +99,23 @@ public class DatasetService {
     /** The places saved on the server, loaded before it takes requests. A database is read after the start. */
     @PostConstruct
     void restore() {
-        if (store.kind() == PlaceStore.Kind.DATABASE) {
-            return;
+        if (store.kind() != PlaceStore.Kind.DATABASE) {
+            try {
+                engine.replace(store.read().places(), store.changedAt());
+            } catch (ApiException e) {
+                log.error("The places saved on the server cannot be searched: {}", e.getMessage());
+                load = new Load(null, e.getMessage(), 0);
+            }
         }
-        try {
-            engine.replace(store.read().places(), store.changedAt());
-        } catch (ApiException e) {
-            log.error("The places saved on the server cannot be searched: {}", e.getMessage());
-            load = new Load(null, e.getMessage(), 0);
-        }
+        engine.expectPlaces(needsLoading() || store.damage() != null);
     }
 
-    /** Whether there are files or a database to read, after the start and on request. */
-    public boolean hasSources() {
+    /** Whether places have to be loaded after the start: those of a source, or saved ones that could not be read yet. */
+    boolean needsLoading() {
+        return hasSources() || load.error() != null;
+    }
+
+    private boolean hasSources() {
         return imports != null || store.kind() == PlaceStore.Kind.DATABASE;
     }
 
@@ -126,7 +128,9 @@ public class DatasetService {
 
     /** The rows with this id, as they were read. Empty when there are none. */
     public List<Map<String, String>> find(String id) {
-        return engine.find(id).stream().map(Place::payload).toList();
+        List<Place> places = engine.find(id);
+        // A place of a file keeps "007", one of a table with a number as id has "7".
+        return (places.isEmpty() ? engine.find(store.storedId(id)) : places).stream().map(Place::payload).toList();
     }
 
     /**
@@ -136,7 +140,7 @@ public class DatasetService {
      * @throws ApiException when there is neither, or they cannot be read
      */
     public DatasetChangeResponse sync() {
-        if (!hasSources()) {
+        if (!needsLoading()) {
             throw new ApiException(ErrorCode.NO_DATA_SOURCE,
                     "No import folder or database is configured to sync from. Change the places through the API");
         }
@@ -150,7 +154,7 @@ public class DatasetService {
             String source = files.files().isEmpty() ? "" : store.description() + ": ";
             stored.skipped().forEach(
                     row -> skipped.add(new PlaceImporter.Skipped(row.row(), source + row.reason())));
-            PlaceSearchEngine.Change change = engine.replace(merged(files.places(), stored.places()));
+            PlaceSearchEngine.Change change = replaceAll(files.places(), stored.places());
             imported = files;
             load = new Load(Instant.now(), files.error(), skipped.size());
             log.info("Loaded {} places ({} files): {} added, {} replaced, {} removed, {} rows skipped",
@@ -192,17 +196,14 @@ public class DatasetService {
         return replace(() -> importer.read(content), deleteMissing);
     }
 
-    /** Replaces the places with those of a JSON array. */
     public DatasetChangeResponse replaceJson(InputStream body, boolean deleteMissing) throws IOException {
         return replace(() -> importer.readJson(body), deleteMissing);
     }
 
-    /** Adds the places of a file, and replaces the places of the same id. */
     public DatasetChangeResponse upsert(InputStream content) throws IOException {
         return upsert(() -> importer.read(content));
     }
 
-    /** Adds the places of a JSON array, and replaces the places of the same id. */
     public DatasetChangeResponse upsertJson(InputStream body) throws IOException {
         return upsert(() -> importer.readJson(body));
     }
@@ -215,19 +216,25 @@ public class DatasetService {
     public DatasetChangeResponse remove(Collection<String> ids) {
         changing.lock();
         try {
-            List<String> read = ids.stream().filter(imported.places()::containsKey).limit(SHOWN_IDS).toList();
+            List<String> read = ids.stream().filter(this::isOfAFile).limit(SHOWN_IDS).toList();
             if (!read.isEmpty()) {
                 throw new ApiException(ErrorCode.DATASET_READ_ONLY, "These places come from the import files ("
                         + String.join(", ", imported.files()) + "), remove them there and sync: "
                         + String.join(", ", read));
             }
             PlaceStore.Removed stored = store.remove(ids);
-            PlaceSearchEngine.Change change = engine.remove(stored.ids());
-            return response(new PlaceSearchEngine.Change(change.places(), 0, 0, Math.max(stored.rows(), change.removed())),
-                    List.of());
+            int removed = Math.max(stored.rows(), engine.remove(stored.ids()).removed());
+            // Those of the import files that the removed ones had replaced.
+            PlaceSearchEngine.Change change = engine.upsert(stored.ids().stream().distinct()
+                    .flatMap(id -> imported.places().getOrDefault(id, List.of()).stream()).toList());
+            return response(new PlaceSearchEngine.Change(change.places(), 0, 0, removed), List.of());
         } finally {
             changing.unlock();
         }
+    }
+
+    private boolean isOfAFile(String id) {
+        return imported.places().containsKey(id) && imported.places().get(id).equals(engine.find(id));
     }
 
     /**
@@ -272,10 +279,16 @@ public class DatasetService {
             PlaceImporter.Result stored = store.replace(places, deleteMissing);
             List<PlaceImporter.Skipped> skipped = new ArrayList<>(read.skipped());
             skipped.addAll(stored.skipped());
-            return response(engine.replace(merged(imported.places(), stored.places())), skipped);
+            return response(replaceAll(imported.places(), stored.places()), skipped);
         } finally {
             changing.unlock();
         }
+    }
+
+    private PlaceSearchEngine.Change replaceAll(Map<String, List<Place>> fromFiles, List<Place> stored) {
+        PlaceSearchEngine.Change change = engine.replace(merged(fromFiles, stored));
+        engine.expectPlaces(store.damage() != null);
+        return change;
     }
 
     /** Keeps for the status what went wrong, without the details of the database or file system. */

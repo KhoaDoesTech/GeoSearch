@@ -9,7 +9,6 @@ import jakarta.validation.constraints.NotNull;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
 
-/** How places are ranked and how many are returned. */
 @Validated
 @ConfigurationProperties("geosearch")
 public record SearchProperties(@NotNull ScoringWeights weights, @NotNull @Valid Results results) {

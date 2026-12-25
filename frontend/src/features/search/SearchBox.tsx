@@ -10,17 +10,16 @@ import { PlaceText } from './PlaceText'
 import { useSuggestions } from './useSuggestions'
 
 interface Props {
-  /** The text of the search that is shown. */
   searched: string
   options: SearchOptions
+  onType: (text: string) => void
   /** @param place the suggestion that was chosen, to be selected in the results */
   onSubmit: (text: string, place?: Place) => void
-  /** Whether the submitted search is still running. */
   busy: boolean
 }
 
 /** The search field with its suggestions. It keeps the typed text itself, so that typing does not redraw the results. */
-export const SearchBox = memo(function SearchBox({ searched, options, onSubmit, busy }: Props) {
+export const SearchBox = memo(function SearchBox({ searched, options, onType, onSubmit, busy }: Props) {
   const [text, setText] = useState(searched)
   // What to suggest for. Empty after a submit or when the field loses the focus, so that the list stays closed.
   const [typed, setTyped] = useState('')
@@ -33,7 +32,10 @@ export const SearchBox = memo(function SearchBox({ searched, options, onSubmit, 
   const highlighter = useMemo(() => highlighterFor(text), [text])
 
   // A search can also start elsewhere, for example with an example.
-  useEffect(() => setText(searched), [searched])
+  useEffect(() => {
+    setText(searched)
+    onType(searched)
+  }, [searched, onType])
 
   // The chosen suggestion can be outside of the part of the list that is visible.
   useEffect(() => {
@@ -105,6 +107,7 @@ export const SearchBox = memo(function SearchBox({ searched, options, onSubmit, 
           value={text}
           onChange={(event) => {
             setText(event.target.value)
+            onType(event.target.value)
             setTyped(event.target.value)
             setOpen(true)
             setActive(-1)
@@ -120,6 +123,7 @@ export const SearchBox = memo(function SearchBox({ searched, options, onSubmit, 
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => {
             setText('')
+            onType('')
             close()
             input.current?.focus()
           }}

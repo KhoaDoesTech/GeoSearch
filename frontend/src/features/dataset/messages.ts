@@ -3,7 +3,6 @@ import { hasCode, problemOf, type Problem } from '../../shared/api/errors'
 import type { DatasetChange, DatasetStatus } from '../../shared/api/types'
 import { formatFileSize, formatNumber } from '../../shared/lib/format'
 
-/** What each way to use a file does. */
 export const MODES: { mode: DatasetMode; label: string; description: string }[] = [
   {
     mode: 'merge',
@@ -29,6 +28,11 @@ export function rejection(file: File, maxBytes: number): string | null {
   return file.size > maxBytes ? tooLarge(file, maxBytes) : null
 }
 
+function explainColumnTwice(reason: string): string | null {
+  const twice = reason.match(/^There is more than one column named (.+)$/)
+  return twice && `Có hai cột cùng tên ${twice[1]}. Hãy đổi tên hoặc bỏ một cột.`
+}
+
 /** Why the content of a file cannot be used, from the reason of the server, or null when that is a new one. */
 function explainData(reason: string): string | null {
   const columns = reason.match(/^The columns Id, Name and Point are required.*The columns found are: (.+)$/)
@@ -36,8 +40,8 @@ function explainData(reason: string): string | null {
   const rows = reason.match(/^No row can be used\. Row (\d+): (.+)$/)
   if (rows) return `Không có dòng nào dùng được. Dòng ${rows[1]}: ${explainSkipped(rows[2])}`
   if (reason === 'There are no rows') return 'File chỉ có tên cột, chưa có dòng dữ liệu nào.'
-  const twice = reason.match(/^There is more than one column named (.+)$/)
-  if (twice) return `Có hai cột cùng tên ${twice[1]}. Hãy đổi tên hoặc bỏ một cột.`
+  const twice = explainColumnTwice(reason)
+  if (twice) return twice
   const quote = reason.match(/^Row (\d+) has (?:text after a closing quote|a value whose quote is never closed)/)
   return quote && `Dòng ${quote[1]} có dấu ngoặc kép chưa đúng. Ô chứa dấu " cần đặt trong ngoặc kép và viết "" thay cho ".`
 }
@@ -57,6 +61,21 @@ export function describeUploadFailure(cause: unknown, file: File, maxBytes: numb
   }
   const reason = hasCode(cause, 'INVALID_DATA', 'INVALID_FILE') && detail ? explainData(detail) : null
   return { message: `Chưa nạp được ${file.name}. ${reason ?? message}`, detail }
+}
+
+export function describeSaveFailure(cause: unknown): Problem {
+  const { message, detail } = problemOf(cause)
+  if (!hasCode(cause, 'INVALID_DATA') || !detail) return { message, detail }
+  return { message: `Chưa lưu được địa điểm này. ${explainPlace(detail)}`.trim(), detail }
+}
+
+function explainPlace(reason: string): string {
+  if (/^Id .+ is not a number/.test(reason)) return 'Mã (Id) phải là số, vì cột id trong database là cột số.'
+  const missing = reason.match(/^The table .+ has no column (.+)\. Add them/)
+  if (missing) return `Bảng trong database không có cột ${missing[1]}.`
+  const row = reason.match(/^No row can be used\. Row \d+: (.+)$/)
+  if (row) return explainSkipped(row[1])
+  return explainColumnTwice(reason) ?? ''
 }
 
 /** What a change did, in one sentence. What did not happen is left out. */
@@ -83,6 +102,7 @@ export function describeCleared({ places, removed }: DatasetChange): string {
 const SKIP_REASONS: [reason: RegExp, text: string][] = [
   [/Id is empty$/, 'Thiếu mã (Id).'],
   [/Name is empty$/, 'Thiếu tên (Name).'],
+  [/Name is longer than/, 'Tên (Name) dài quá 500 ký tự.'],
   [/Lat must be a number/, 'Vĩ độ (Lat) hoặc kinh độ (Lng) không phải là số hợp lệ.'],
   [/Point is not "lat,lng"/, 'Toạ độ (Point) chưa đúng dạng vĩ độ,kinh độ. Ví dụ 10.7731,106.7031.'],
   [/more values than there are columns/, 'Dòng có nhiều ô hơn số cột. Chữ có dấu phẩy cần đặt trong ngoặc kép.'],

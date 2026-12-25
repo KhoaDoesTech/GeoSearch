@@ -1,160 +1,263 @@
 package com.geosearch.search.service;
 
-import com.geosearch.common.util.TextNormalizer;
-import com.geosearch.geography.service.AdminDirectory;
-import com.geosearch.place.model.PlaceInfo;
+import com.geosearch.geography.model.Agreement;
+import com.geosearch.search.model.Score;
 import com.geosearch.search.model.SearchResult;
+import com.geosearch.search.service.NameComparison.Addition;
+import com.geosearch.search.service.NameComparison.NamedStreet;
+import com.geosearch.search.service.NameComparison.SameName;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
-import java.util.stream.Collectors;
+import java.util.Optional;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 /**
- * Recognises the same place returned twice. VietMap gives no coordinates, so two results are only the same place when
- * their names are equal and their distances from the focus do not differ, unless the addresses name other houses or
- * districts: branches of a chain can be equally far away in opposite directions. Without distances every part of the
- * dataset's address has to be in VietMap's, and between two VietMap results the addresses have to be equal. VietMap can
- * have the street in the name where the dataset has it in the address, so that is compared as well. What is not certain
- * stays in the list twice, because a wrong merge would hide a place.
+ * Finds the places of the dataset that VietMap returned too, so that each place is in the list once. A VietMap result is
+ * an own place when its name says nothing else, see {@link NameComparison}, and its location agrees as well. Results that
+ * only VietMap has are never changed.
  */
 final class DuplicateMerger {
 
-    private static final double SAME_DISTANCE_KM = 0.1;
-    /** The kinds of district, which the addresses of one place cannot name differently. */
-    private static final List<String> DISTRICTS = List.of("quan ", "huyen ");
+    /**
+     * @param address as it is in the file
+     * @param names all of its names, because VietMap can have another one than the query. None when VietMap returned
+     *         nothing that can be at its location
+     * @param brands what many places of the dataset start their names with, and these too: "Nhà Thuốc Sao Mai"
+     */
+    record Own(SearchResult.Ranked ranked, String address, Location location, List<ReadPlace> names,
+            List<PlaceName> brands) {
 
-    /** A result with the words that are compared, so that every text is split only once. */
-    private record Entry(SearchResult.Ranked ranked, List<String> name, List<String> address, List<String> parts) {
-
-        private static Entry of(SearchResult.Ranked ranked) {
-            PlaceInfo info = ranked.result().info();
-            return new Entry(ranked, TextNormalizer.searchWords(info.name()), TextNormalizer.searchWords(info.address()),
-                    AdminDirectory.comparableParts(info.address()));
+        /** "Sao Mai Trần Phú" tells where it is, as a street does. */
+        private boolean isLabelled() {
+            return !brands.isEmpty()
+                    && names.stream().noneMatch(name -> brands.stream().anyMatch(name.name()::isJust));
         }
 
-        private PlaceInfo info() {
-            return ranked.result().info();
+        private boolean isBranch() {
+            return names.stream().anyMatch(name -> name.name().isBranch());
         }
 
-        private List<String> nameAndAddress() {
-            List<String> words = new ArrayList<>(name);
-            words.addAll(address);
-            return words;
-        }
-
-        /** How far the distances from the focus are apart, null when one is unknown. */
-        private Double gapTo(Entry other) {
-            Double distance = info().distance();
-            Double otherDistance = other.info().distance();
-            return distance == null || otherDistance == null ? null : Math.abs(distance - otherDistance);
+        private boolean isAtTheAddressOf(Own other) {
+            return address.equals(other.address)
+                    && ranked.result().point().equals(other.ranked.result().point());
         }
     }
 
-    /** A place of the dataset and a VietMap place that can be the same, by their positions. */
-    private record Pair(int own, int vietmap, double gap) {
-    }
-
-    private DuplicateMerger() {
+    record Line(SearchResult.Ranked ranked, Location location, ReadPlace read) {
     }
 
     /**
-     * The places of the dataset, followed by the VietMap places that are not among them. A place of the dataset takes
-     * over what only its VietMap twin has. Each has at most one twin, the closest pairs first, so that a branch next
-     * door is not lost.
+     * A place of the dataset after the merge.
+     *
+     * @param mostBefore how many of the remaining VietMap results VietMap put before this place, all of them when it
+     *         did not return it
      */
-    static List<SearchResult.Ranked> merge(List<SearchResult.Ranked> dataset, List<SearchResult.Ranked> vietmap) {
-        List<Entry> others = withoutRepeats(vietmap);
-        List<Entry> own = others.isEmpty() ? List.of() : dataset.stream().map(Entry::of).toList();
-        List<Pair> pairs = new ArrayList<>();
-        for (int i = 0; i < own.size(); i++) {
-            for (int j = 0; j < others.size(); j++) {
-                if (isTwin(own.get(i), others.get(j))) {
-                    Double gap = own.get(i).gapTo(others.get(j));
-                    pairs.add(new Pair(i, j, gap == null ? 0 : gap));
-                }
+    record Placed(SearchResult.Ranked ranked, int mostBefore) {
+    }
+
+    record Merged(List<Placed> dataset, List<SearchResult.Ranked> vietmap) {
+    }
+
+    /** A line of VietMap with the name of an own place. */
+    private record Named(int line, Location location, SameName name) {
+
+        private NamedStreet street() {
+            return name.street();
+        }
+
+        /** Whether these are two places with one name, such as the shops of a chain. */
+        private boolean isElsewhere(Named other) {
+            // Streets at the same distance are those around one place.
+            return location.isElsewhere(other.location) || line != other.line
+                    && !street().isSame() && street() != NamedStreet.NONE && other.street() == street()
+                    && location.distance(other.location) == Agreement.UNKNOWN;
+        }
+    }
+
+    /** A line of VietMap that can be an own place. */
+    private record Fit(int own, int line, SameName name, Double gap) {
+
+        /** Which of its rooms is meant, a few metres do not tell. */
+        private static final double BUILDING_KM = 0.05;
+        private static final Comparator<Fit> BEST = Comparator.comparing(Fit::street)
+                .thenComparing(Fit::name, SameName.FULLEST)
+                .thenComparing(Fit::gap, Comparator.nullsLast(Comparator.naturalOrder()));
+
+        private NamedStreet street() {
+            return name.street();
+        }
+
+        private boolean isAsGoodAs(Fit other) {
+            return BEST.compare(this, other) == 0 || name.isLabelled() && street() == other.street()
+                    && SameName.FULLEST.compare(name, other.name) == 0 && isInOneBuildingWith(other);
+        }
+
+        private boolean isInOneBuildingWith(Fit other) {
+            return gap != null && other.gap != null && Math.abs(gap - other.gap) < BUILDING_KM;
+        }
+    }
+
+    private final List<Own> dataset;
+    private final List<Line> vietmap;
+
+    private DuplicateMerger(List<Own> dataset, List<Line> vietmap) {
+        this.dataset = dataset;
+        this.vietmap = vietmap;
+    }
+
+    static Merged merge(List<Own> dataset, List<Line> vietmap) {
+        return new DuplicateMerger(dataset, vietmap).merged();
+    }
+
+    private Merged merged() {
+        List<Fit> fits = IntStream.range(0, dataset.size()).mapToObj(this::fits).flatMap(List::stream).toList();
+        List<Fit> joins = IntStream.range(0, vietmap.size())
+                .mapToObj(line -> best(fits.stream().filter(fit -> fit.line == line).toList()))
+                .flatMap(Optional::stream)
+                .toList();
+
+        List<SearchResult.Ranked> left = new ArrayList<>(vietmap.stream().map(Line::ranked).toList());
+        joins.reversed().forEach(join -> left.remove(join.line));
+        return new Merged(IntStream.range(0, dataset.size())
+                .mapToObj(i -> placed(dataset.get(i).ranked, joins, joins.stream().filter(join -> join.own == i).toList()))
+                .toList(), left);
+    }
+
+    /** @param ownJoins several when VietMap lists this place several times */
+    private Placed placed(SearchResult.Ranked place, List<Fit> joins, List<Fit> ownJoins) {
+        if (ownJoins.isEmpty()) {
+            return new Placed(place, vietmap.size() - joins.size());
+        }
+        SearchResult twin = vietmap.get(Collections.min(ownJoins, Fit.BEST).line).ranked.result();
+        // The query can fit the words of either source.
+        Score score = Stream.concat(Stream.of(place), ownJoins.stream().map(join -> vietmap.get(join.line).ranked))
+                .map(SearchResult.Ranked::score).min(Comparator.naturalOrder()).orElseThrow();
+        int first = ownJoins.getFirst().line;
+        long before = first - joins.stream().filter(join -> join.line < first).count();
+        return new Placed(new SearchResult.Ranked(place.result().completedBy(twin), score), (int) before);
+    }
+
+    /** None when another own place fits as well, because nothing says which of the two it is. */
+    private Optional<Fit> best(List<Fit> fits) {
+        Optional<Fit> best = fits.stream().min(Fit.BEST);
+        return best.filter(one -> fits.stream().noneMatch(fit -> fit != one && fit.isAsGoodAs(one)
+                && (one.name.isLabelled() || !dataset.get(fit.own).isAtTheAddressOf(dataset.get(one.own)))));
+    }
+
+    private List<Fit> fits(int own) {
+        Own place = dataset.get(own);
+        Location location = place.location;
+        // The lines elsewhere only tell whether it is a chain, and most places have none that can be here.
+        if (vietmap.stream().noneMatch(line -> location.canBe(line.location) && nameIn(line, place).isPresent())) {
+            return List.of();
+        }
+        List<Named> named = named(place);
+        boolean isLandmark = named.stream().allMatch(one -> nameOf(one.line).isLandmark());
+        boolean isChain = !isLandmark
+                && named.stream().anyMatch(one -> named.stream().anyMatch(one::isElsewhere));
+        // Another shop of the brand says nothing about a line with the whole name, such as "Abc Bến Bình Đông".
+        List<Named> whole = named.stream().filter(one -> !one.name.isLabelled()).toList();
+        boolean isWholeNameOfChain = isChain && whole.stream().anyMatch(one -> whole.stream().anyMatch(one::isElsewhere));
+        List<Fit> fits = named.stream()
+                .filter(one -> isAt(place, one, named, one.name.isLabelled() ? isChain : isWholeNameOfChain))
+                .filter(one -> !isInAnyCity(place, one))
+                .map(one -> new Fit(own, one.line, one.name, location.gap(one.location)))
+                .toList();
+        if (fits.isEmpty() || isLandmark) {
+            return fits;
+        }
+        // The other lines of a chain, and those with the very same name or on another street, are other shops.
+        Fit best = Collections.min(fits, Fit.BEST);
+        return fits.stream()
+                .filter(fit -> fit == best || fit.street() == NamedStreet.SAME_HOUSE
+                        || !isChain && !nameOf(fit.line).isJust(nameOf(best.line))
+                                && !(best.street().isSame() && fit.street() == NamedStreet.UNKNOWN))
+                .toList();
+    }
+
+    /** A shop of a chain without an address or a distance. */
+    private boolean isInAnyCity(Own place, Named one) {
+        return place.address.isBlank() && place.location.gap(one.location) == null
+                && (!place.brands.isEmpty() || isInAnotherWard(nameOf(one.line).brand(), one.location));
+    }
+
+    /**
+     * Whether a company or a kind can be left out of a name: "Abc Sao Mai" is "Sao Mai", but "Greenmed Linh Đàm" is not
+     * the "Nhà Thuốc Linh Đàm". The places of the dataset tell what the brand is. Without them VietMap has to know it in
+     * another ward, because a building is only in one.
+     */
+    private boolean canBeLeftOut(Addition addition, Own place, Location location) {
+        if (!addition.isCompany()) {
+            return place.brands.stream()
+                    .anyMatch(brand -> brand.part(brand.lengthOfKind(), brand.size()).isJust(addition.name()))
+                    || addition.name().hasForeignWord()
+                            && vietmap.stream().anyMatch(line -> line.read.name().hasAt(0, addition.words())
+                            && location.ward(line.location) == Agreement.DIFFERENT);
+        }
+        return place.brands.isEmpty() ? isInAnotherWard(addition.words(), location)
+                : place.brands.stream().anyMatch(brand -> brand.hasOneOf(List.of(addition.name())));
+    }
+
+    private boolean isInAnotherWard(PlaceName words, Location location) {
+        return vietmap.stream().anyMatch(line -> line.read.name().hasOneOf(List.of(words))
+                && location.ward(line.location) == Agreement.DIFFERENT);
+    }
+
+    private PlaceName nameOf(int line) {
+        return vietmap.get(line).read.name();
+    }
+
+    private List<Named> named(Own place) {
+        List<Named> named = new ArrayList<>();
+        for (int i = 0; i < vietmap.size(); i++) {
+            Line line = vietmap.get(i);
+            if (place.location.province(line.location) != Agreement.DIFFERENT) {
+                int index = i;
+                nameIn(line, place).ifPresent(name -> named.add(new Named(index, line.location, name)));
             }
         }
-        pairs.sort(Comparator.comparingDouble(Pair::gap));
+        return named;
+    }
 
-        List<SearchResult.Ranked> merged = new ArrayList<>(dataset);
-        Set<Integer> usedOwn = new HashSet<>();
-        Set<Integer> usedOthers = new HashSet<>();
-        for (Pair pair : pairs) {
-            if (!usedOwn.contains(pair.own) && !usedOthers.contains(pair.vietmap)) {
-                usedOwn.add(pair.own);
-                usedOthers.add(pair.vietmap);
-                SearchResult.Ranked kept = dataset.get(pair.own);
-                merged.set(pair.own, new SearchResult.Ranked(
-                        kept.result().completedBy(others.get(pair.vietmap).ranked.result()), kept.score()));
-            }
+    private Optional<SameName> nameIn(Line line, Own place) {
+        return place.names.stream().map(name -> NameComparison.of(name, line.read, place.brands))
+                .flatMap(Optional::stream)
+                .filter(name -> name.addition() == null || canBeLeftOut(name.addition(), place, line.location))
+                .min(SameName.CLEAREST);
+    }
+
+    /**
+     * Whether a line with the name of the own place is at its location too. The wards along a street are often confused,
+     * so on the same street the distance is enough, for a chain only at the same house. A chain has its name at many
+     * places of a ward and at any distance.
+     */
+    private static boolean isAt(Own own, Named line, List<Named> named, boolean isChain) {
+        Location place = own.location;
+        Location other = line.location;
+        Agreement ward = place.ward(other);
+        Agreement distance = place.distance(other);
+        boolean isOnStreet = line.street().isSame();
+        if (distance == Agreement.DIFFERENT || line.street() == NamedStreet.OTHER
+                || line.name.isLabelled() && !((isChain || !own.brands.isEmpty() || own.isBranch()) && isOnStreet)) {
+            return false;
         }
-        for (int j = 0; j < others.size(); j++) {
-            if (!usedOthers.contains(j)) {
-                merged.add(others.get(j).ranked);
-            }
+        if (distance == Agreement.SAME) {
+            return ward == Agreement.DIFFERENT ? (isChain ? line.street() == NamedStreet.SAME_HOUSE : isOnStreet)
+                    : !isChain || line.street() != NamedStreet.UNKNOWN;
         }
-        return merged;
+        boolean isHere = ward == Agreement.SAME || ward == Agreement.UNKNOWN && isInOneWard(place, line, named);
+        return isHere && (isOnStreet || own.isLabelled() && place.gap(other) != null
+                || !isChain && place.province(other) == Agreement.SAME);
     }
 
-    private static List<Entry> withoutRepeats(List<SearchResult.Ranked> vietmap) {
-        List<Entry> kept = new ArrayList<>();
-        for (SearchResult.Ranked ranked : vietmap) {
-            Entry entry = Entry.of(ranked);
-            if (kept.stream().noneMatch(earlier -> isRepeat(earlier, entry))) {
-                kept.add(entry);
-            }
-        }
-        return kept;
-    }
-
-    private static boolean isRepeat(Entry earlier, Entry entry) {
-        String refId = entry.info().refId();
-        return refId != null && refId.equals(earlier.info().refId())
-                || earlier.name.equals(entry.name) && !earlier.address.isEmpty()
-                        && earlier.address.equals(entry.address) && !isApart(earlier.gapTo(entry));
-    }
-
-    private static boolean isTwin(Entry own, Entry other) {
-        boolean sameName = own.name.equals(other.name);
-        List<String> ownText = own.nameAndAddress();
-        boolean sameText = ownText.equals(other.nameAndAddress());
-        Double gap = own.gapTo(other);
-        if (gap != null) {
-            return (sameName || sameText || ownText.equals(other.name)) && !isApart(gap)
-                    && !contradict(own.parts, other.parts);
-        }
-        // Without an address nothing says in which city the place is.
-        return !own.address.isEmpty() && !other.address.isEmpty()
-                && (sameText || sameName && other.parts.containsAll(own.parts));
-    }
-
-    /** Whether the addresses name other house numbers or districts. */
-    private static boolean contradict(List<String> own, List<String> other) {
-        String number = houseNumber(own);
-        String otherNumber = houseNumber(other);
-        if (!number.isEmpty() && !otherNumber.isEmpty() && !number.equals(otherNumber)) {
-            return true;
-        }
-        return DISTRICTS.stream().anyMatch(kind -> {
-            List<String> named = own.stream().filter(part -> part.startsWith(kind)).toList();
-            List<String> otherNamed = other.stream().filter(part -> part.startsWith(kind)).toList();
-            return !named.isEmpty() && !otherNamed.isEmpty() && Collections.disjoint(named, otherNamed);
-        });
-    }
-
-    /** The numbers that the address starts with, "197 3" for "197/3 Trần Phú". Empty without them. */
-    private static String houseNumber(List<String> parts) {
-        String first = parts.isEmpty() ? "" : parts.getFirst();
-        return Arrays.stream((first.startsWith("so ") ? first.substring(3) : first).split(" "))
-                .takeWhile(word -> !word.isEmpty() && Character.isDigit(word.charAt(0)))
-                .collect(Collectors.joining(" "));
-    }
-
-    private static boolean isApart(Double gap) {
-        return gap != null && gap > SAME_DISTANCE_KM;
+    /** Whether VietMap knows this name, or this name on this street, in only one ward where the place can be. */
+    private static boolean isInOneWard(Location place, Named line, List<Named> named) {
+        return named.stream()
+                .filter(other -> place.canBe(other.location))
+                .filter(other -> !line.street().isSame() || other.street().isSame())
+                .noneMatch(other -> line.location.ward(other.location) == Agreement.DIFFERENT);
     }
 }

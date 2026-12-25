@@ -4,9 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.geosearch.cli.command.CommandRunner.Output;
 import com.geosearch.support.VietmapStub;
+import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.net.ServerSocket;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
@@ -69,6 +72,36 @@ class LocalCommandsTest {
 
         assertThat(result.out()).contains("PROBLEM", message).doesNotContain("hidden");
         assertThat(result.exitCode()).isEqualTo(1);
+    }
+
+    @Test
+    void tellsWhatTheRunningServerCouldNotRead() throws IOException {
+        byte[] status = """
+                {"places": 1, "storage": "server", "has_source": true, "sync_error": "places.xlsx: Not enough memory"}
+                """.getBytes(StandardCharsets.UTF_8);
+        HttpServer server = HttpServer.create(new InetSocketAddress(0), 0);
+        server.createContext("/api/v1/dataset", exchange -> {
+            exchange.getResponseHeaders().set("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, status.length);
+            exchange.getResponseBody().write(status);
+            exchange.close();
+        });
+        server.start();
+        try {
+            Output result = check(Map.of("GEOSEARCH_PORT", String.valueOf(server.getAddress().getPort())));
+
+            assertThat(result.out()).contains("GeoSearch is running", "PROBLEM", "places.xlsx: Not enough memory",
+                    "Stop the server, correct this");
+            assertThat(result.exitCode()).isEqualTo(1);
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    void thePagesOfAnAppCanHaveTheirOwnScheme() {
+        assertThat(check(Map.of("GEOSEARCH_ALLOWED_ORIGINS", "capacitor://localhost,https://app.example.com")).out())
+                .doesNotContain("is no origin");
     }
 
     @Test

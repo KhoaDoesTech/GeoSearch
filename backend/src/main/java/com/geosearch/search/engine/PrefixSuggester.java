@@ -67,7 +67,6 @@ final class PrefixSuggester {
         suggester.build(new Entries(entries));
     }
 
-    /** One key of one segment. */
     private record Found(Lookup.LookupResult key, int offset) {
     }
 
