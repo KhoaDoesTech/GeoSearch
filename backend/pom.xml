@@ -168,33 +168,47 @@
       <plugin>
         <artifactId>maven-surefire-plugin</artifactId>
         <configuration>
-          <systemPropertyVariables>
-            <!-- Not backend/config, which reads the .env of the developer with its real key. -->
-            <spring.config.location>classpath:/,classpath:/config/</spring.config.location>
-          </systemPropertyVariables>
+          <!-- Not this folder: the tests must not use the .env of the developer with its real keys, nor its data. -->
+          <workingDirectory>${project.build.directory}/test-run</workingDirectory>
         </configuration>
-      </plugin>
-      <plugin>
-        <artifactId>maven-resources-plugin</artifactId>
-        <executions>
-          <!-- When the page was built (npm run build), the server serves it from the origin of the API. -->
-          <execution>
-            <id>page</id>
-            <phase>process-resources</phase>
-            <goals>
-              <goal>copy-resources</goal>
-            </goals>
-            <configuration>
-              <outputDirectory>${project.build.outputDirectory}/static</outputDirectory>
-              <resources>
-                <resource>
-                  <directory>${project.basedir}/../frontend/dist</directory>
-                </resource>
-              </resources>
-            </configuration>
-          </execution>
-        </executions>
       </plugin>
     </plugins>
   </build>
+
+  <profiles>
+    <!-- Only in the project of GeoSearch: a copy of this folder can be next to a page of another application. -->
+    <profile>
+      <id>page</id>
+      <activation>
+        <file>
+          <exists>${basedir}/../packaging/bundle.sh</exists>
+        </file>
+      </activation>
+      <build>
+        <plugins>
+          <plugin>
+            <artifactId>maven-resources-plugin</artifactId>
+            <executions>
+              <!-- When the page was built (npm run build), the server serves it from the origin of the API. -->
+              <execution>
+                <id>page</id>
+                <phase>process-resources</phase>
+                <goals>
+                  <goal>copy-resources</goal>
+                </goals>
+                <configuration>
+                  <outputDirectory>${project.build.outputDirectory}/static</outputDirectory>
+                  <resources>
+                    <resource>
+                      <directory>${project.basedir}/../frontend/dist</directory>
+                    </resource>
+                  </resources>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
 </project>

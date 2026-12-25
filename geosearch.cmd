@@ -15,6 +15,8 @@ if exist runtime goto found
 cd backend
 set jar=target\geosearch.jar
 if not exist %jar% echo The server is not built yet. Run this first: powershell -ExecutionPolicy Bypass -File start.ps1& exit /b 1
+rem Without backend\.env, the .env of the main folder is read.
+if not exist .env if exist ..\.env set "SPRING_CONFIG_IMPORT=optional:file:../.env[.env]"
 set program=java
 if defined JAVA_HOME set "program=%JAVA_HOME%\bin\java.exe"
 :found

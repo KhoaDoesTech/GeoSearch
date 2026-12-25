@@ -2,16 +2,19 @@
 .SYNOPSIS
     Starts the backend and the web page of GeoSearch together. Ctrl+C stops both.
 .DESCRIPTION
-    Needs Java 21 and Node.js 22.12 or newer. All settings are optional, they are read from .env, see
-    .env.example. -Database also starts a PostgreSQL with sample places (docker-compose.dev.yml, needs Docker)
-    and loads the places from it.
+    Needs Java 21 and Node.js 22.12 or newer. All settings are optional, they are read from backend/.env, see
+    backend/.env.example. -BackendOnly starts the API without the web page and needs no Node.js. -Database also starts
+    a PostgreSQL with sample places (docker-compose.dev.yml, needs Docker) and loads the places from it.
 .EXAMPLE
     .\start.ps1
+.EXAMPLE
+    .\start.ps1 -BackendOnly
 .EXAMPLE
     .\start.ps1 -Database
 #>
 [CmdletBinding()]
 param(
+    [switch]$BackendOnly,
     [switch]$Database,
     [int]$BackendPort = 0,
     [int]$FrontendPort = 0
@@ -51,14 +54,18 @@ function Assert-Node {
     if ($version -lt [version]'22.12') { throw "Node.js 22.12 or newer is needed, found $version." }
 }
 
-# Settings of .env, for the variables that are not set yet.
+# The settings of backend/.env, or else of .env, which was their place before, for the variables that are not set yet.
 function Import-Settings {
-    $old = Join-Path $backendDir '.env'
-    $file = Join-Path $PSScriptRoot '.env'
-    if (Test-Path $old) {
-        throw "The settings are now in the root of the project. Move them, then start again: Move-Item '$old' '$file'"
+    $file = Join-Path $backendDir '.env'
+    if (-not (Test-Path $file)) {
+        $file = Join-Path $PSScriptRoot '.env'
+        if (-not (Test-Path $file)) { return }
+        # For the server itself, which also knows which settings can be empty on purpose.
+        if (-not $env:SPRING_CONFIG_IMPORT) {
+            $env:SPRING_CONFIG_IMPORT = 'optional:file:../.env[.env]'
+            'SPRING_CONFIG_IMPORT'
+        }
     }
-    if (-not (Test-Path $file)) { return @() }
     foreach ($line in Get-Content $file -Encoding UTF8) {
         if ($line -notmatch '^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$') { continue }
         $name, $value = $Matches[1], $Matches[2]
@@ -75,6 +82,15 @@ function Assert-PortFree([int]$Port) {
     if (Get-NetTCPConnection -State Listen -LocalPort $Port -ErrorAction SilentlyContinue) {
         throw "Port $Port is in use. Stop the program that uses it, or choose another with -BackendPort or -FrontendPort."
     }
+}
+
+# Also after an update of the code that changed the dependencies.
+function Install-Page {
+    $installed = Get-Item (Join-Path $frontendDir 'node_modules/.package-lock.json') -ErrorAction SilentlyContinue
+    $wanted = Get-Item (Join-Path $frontendDir 'package-lock.json')
+    if ($installed -and $installed.LastWriteTime -ge $wanted.LastWriteTime) { return }
+    Push-Location $frontendDir
+    try { npm ci; if ($LASTEXITCODE -ne 0) { throw 'npm ci failed.' } } finally { Pop-Location }
 }
 
 function Start-Database {
@@ -103,18 +119,14 @@ try {
     if (-not $BackendPort) { $BackendPort = @($env:BACKEND_PORT, $env:GEOSEARCH_PORT, 8080 -ne $null)[0] }
     if (-not $FrontendPort) { $FrontendPort = @($env:FRONTEND_PORT, 5173 -ne $null)[0] }
     $java = Find-Java
-    Assert-Node
     Assert-PortFree $BackendPort
-    Assert-PortFree $FrontendPort
+    if (-not $BackendOnly) {
+        Assert-Node
+        Assert-PortFree $FrontendPort
+    }
     if ($Database) { Start-Database }
 
-    # Also after an update of the code that changed the dependencies.
-    $installed = Get-Item (Join-Path $frontendDir 'node_modules/.package-lock.json') -ErrorAction SilentlyContinue
-    $wanted = Get-Item (Join-Path $frontendDir 'package-lock.json')
-    if (-not $installed -or $installed.LastWriteTime -lt $wanted.LastWriteTime) {
-        Push-Location $frontendDir
-        try { npm ci; if ($LASTEXITCODE -ne 0) { throw 'npm ci failed.' } } finally { Pop-Location }
-    }
+    if (-not $BackendOnly) { Install-Page }
     Write-Host 'Building the backend...'
     # The build tool is otherwise kept in the folder of the user, whose name can have such letters too.
     if (-not $env:MAVEN_USER_HOME -and -not (Test-JavaPath $HOME)) { $env:MAVEN_USER_HOME = Join-Path $backendDir 'target\maven' }
@@ -123,17 +135,16 @@ try {
         & .\mvnw.cmd -B -ntp -q package '-Dmaven.test.skip=true'
         if ($LASTEXITCODE -ne 0) { throw 'The backend did not build.' }
     } finally { Pop-Location }
-    $jar = Join-Path $backendDir 'target\geosearch.jar'
-
-    # The jar, not spring-boot:run: it runs at full speed and does not change while the code is edited.
-    $processes += Start-Process -FilePath $java -WorkingDirectory $backendDir -NoNewWindow -PassThru `
-        -ArgumentList '-XX:MaxRAMPercentage=75', '-XX:+UseStringDeduplication', '-XX:+ExitOnOutOfMemoryError', '-jar', "`"$jar`"",
-            "--server.port=$BackendPort"
-    $env:GEOSEARCH_BACKEND_URL = "http://localhost:$BackendPort"
-    $processes += Start-Process -FilePath node -WorkingDirectory $frontendDir -NoNewWindow -PassThru `
-        -ArgumentList 'node_modules/vite/bin/vite.js', '--port', $FrontendPort, '--strictPort'
-    # Without their handles the exit codes are lost.
-    $processes | ForEach-Object { $null = $_.Handle }
+    # A copy of the jar, not spring-boot:run: it runs at full speed, and building again does not break the running server.
+    $jar = Join-Path $backendDir "target\geosearch-$BackendPort.jar"
+    Copy-Item (Join-Path $backendDir 'target\geosearch.jar') $jar -Force
+    $arguments = '-XX:MaxRAMPercentage=75', '-XX:+UseStringDeduplication', '-XX:+ExitOnOutOfMemoryError',
+        '-jar', "`"$jar`"", "--server.port=$BackendPort"
+    # A page that was built before is in the jar.
+    if ($BackendOnly) { $arguments += '--spring.web.resources.add-mappings=false' }
+    $processes += Start-Process -FilePath $java -WorkingDirectory $backendDir -NoNewWindow -PassThru -ArgumentList $arguments
+    # Without its handle the exit code is lost.
+    $null = $processes[0].Handle
 
     $ready = $false
     while (-not ($processes | Where-Object { $_.HasExited })) {
@@ -143,9 +154,18 @@ try {
                 Invoke-WebRequest "http://localhost:$BackendPort/actuator/health/liveness" -UseBasicParsing -TimeoutSec 2 |
                     Out-Null
                 $ready = $true
-                Write-Host ("`nReady. Web page: http://localhost:$FrontendPort, API docs: " +
-                    "http://localhost:$BackendPort/scalar. Ctrl+C stops both.") -ForegroundColor Green
             } catch { }
+            if ($ready) {
+                # Only now, so that nobody searches on the page before the server answers.
+                if (-not $BackendOnly) {
+                    $env:GEOSEARCH_BACKEND_URL = "http://localhost:$BackendPort"
+                    $processes += Start-Process -FilePath node -WorkingDirectory $frontendDir -NoNewWindow -PassThru `
+                        -ArgumentList 'node_modules/vite/bin/vite.js', '--port', $FrontendPort, '--strictPort'
+                    $null = $processes[1].Handle
+                }
+                $started = if ($BackendOnly) { "API: http://localhost:$BackendPort" } else { "Web page: http://localhost:$FrontendPort" }
+                Write-Host "`nReady. $started, API docs: http://localhost:$BackendPort/scalar. Ctrl+C stops it." -ForegroundColor Green
+            }
         }
         Start-Sleep -Milliseconds 500
     }
