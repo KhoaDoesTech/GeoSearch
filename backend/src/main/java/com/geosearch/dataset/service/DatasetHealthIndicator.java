@@ -20,7 +20,7 @@ class DatasetHealthIndicator implements HealthIndicator {
     @Override
     public Health health() {
         DatasetService.Status status = dataset.status();
-        boolean loaded = !dataset.hasSources() || status.syncedAt() != null;
+        boolean loaded = !status.hasSource() || status.syncedAt() != null;
         Health.Builder health = loaded ? Health.up() : Health.outOfService();
         health.withDetail("places", status.places());
         if (status.syncError() != null) {

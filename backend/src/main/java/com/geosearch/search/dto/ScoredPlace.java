@@ -11,8 +11,10 @@ public record ScoredPlace(
         @JsonUnwrapped PlaceResult place,
         @Schema(description = "Ranking value from 0 to 1, inside the match group", example = "0.93")
         double score,
-        @Schema(description = "`exact`: the whole name. `name`: every word in the name. `full`: every word in name or "
-                + "address. `partial`: words are missing or misspelled. Better groups come first")
+        @Schema(description = "`exact`: the whole name. `name`: every word in the name, or the house and street "
+                + "that were typed. `full`: every word in name or address, where the kind of a business and the word "
+                + "`đường` may be missing. `partial`: words are missing or misspelled. Your own places in better "
+                + "groups come first")
         Score.MatchType match,
         @Schema(description = "What the score is made of")
         Score.Signals signals) {

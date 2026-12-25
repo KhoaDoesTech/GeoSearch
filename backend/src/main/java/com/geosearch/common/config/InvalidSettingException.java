@@ -21,7 +21,6 @@ public class InvalidSettingException extends IllegalArgumentException {
         return variable;
     }
 
-    /** The absolute path in a setting. */
     public static Path path(String variable, String value) {
         try {
             return Path.of(value).toAbsolutePath();

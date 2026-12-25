@@ -3,8 +3,10 @@ package com.geosearch.geography.service;
 import com.geosearch.common.io.ExcelReader;
 import com.geosearch.common.io.Table;
 import com.geosearch.common.io.TableReader;
+import com.geosearch.common.util.TextNormalizer;
 import com.geosearch.geography.model.Address;
 import com.geosearch.geography.model.AdminAreas;
+import com.geosearch.geography.model.Agreement;
 import com.geosearch.geography.model.Boundary;
 import java.io.IOException;
 import java.io.InputStream;
@@ -14,7 +16,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 import tools.jackson.core.type.TypeReference;
@@ -32,9 +36,9 @@ import tools.jackson.databind.json.JsonMapper;
 public class AdminDirectory {
 
     private static final String FOLDER = "vietnam-admin/";
-    private static final int PROVINCE = 0;
-    private static final int DISTRICT = 1;
-    private static final int WARD = 2;
+    private static final int PROVINCE = Boundary.PROVINCE;
+    private static final int DISTRICT = Boundary.DISTRICT;
+    private static final int WARD = Boundary.WARD;
     private static final Pattern DIGITS = Pattern.compile("\\d{1,9}");
 
     private final Map<Integer, AdminUnit> provinces = new HashMap<>();
@@ -57,6 +61,9 @@ public class AdminDirectory {
         load("district_old.json", DISTRICT, true, oldProvinces, oldDistricts, null);
         load("ward_old.json", WARD, true, oldDistricts, oldWards, null);
         linkOldToNew();
+        // Searches run at the same time and only read them.
+        Stream.of(provinces, wards, oldProvinces, oldDistricts, oldWards)
+                .forEach(units -> units.values().forEach(AdminUnit::areas));
         parser = new AddressParser(provinceNames, oldProvinceNames);
     }
 
@@ -83,7 +90,6 @@ public class AdminDirectory {
         return prefix.isEmpty() ? "" : prefix.charAt(0) + prefix.substring(1).toLowerCase(Locale.ROOT);
     }
 
-    /** An old ward can be split between several new ones, and a new one is made of several old ones. */
     private void linkOldToNew() {
         byte[] mapping = read("admin_mapping_old_to_new_10_25.xlsx");
         for (Table.Row row : new ExcelReader().read(mapping, TableReader.Limits.NONE).rows()) {
@@ -107,9 +113,28 @@ public class AdminDirectory {
         }
     }
 
-    /** The parts of an address written one way, to compare addresses of different sources. */
-    public static List<String> comparableParts(String address) {
-        return AddressParser.comparableParts(address);
+    /** The street of an address and what comes before it, such as a floor or a building. */
+    public static List<String> partsBeforeUnits(Address address) {
+        return AddressParser.partsBeforeUnits(address.street());
+    }
+
+    /** The units with this name in these areas: "An Hòa" of "An Hòa, Ninh Kiều, Cần Thơ" can also be a street. */
+    public List<AdminAreas> unitsNamed(String name, AdminAreas areas) {
+        List<AdminUnit> known = Stream.of(smallest(areas.current(), provinces, Map.of(), wards),
+                        smallest(areas.old(), oldProvinces, oldDistricts, oldWards))
+                .filter(Objects::nonNull).toList();
+        String unit = AddressParser.fold(name);
+        Stream<AdminUnit> units = known.isEmpty() ? parser.provincesAndDistricts(unit)
+                : known.stream().flatMap(parent -> Stream.concat(Stream.of(parent),
+                                parent.children().values().stream().flatMap(List::stream)))
+                        .flatMap(parent -> parent.children().getOrDefault(unit, List.of()).stream());
+        return units.map(AdminUnit::areas).distinct().toList();
+    }
+
+    private static AdminUnit smallest(List<Boundary> units, Map<Integer, AdminUnit> provinces,
+            Map<Integer, AdminUnit> districts, Map<Integer, AdminUnit> wards) {
+        return units.isEmpty() ? null : List.of(provinces, districts, wards).get(units.getFirst().type())
+                .get(units.getFirst().id());
     }
 
     /**
@@ -122,7 +147,7 @@ public class AdminDirectory {
     public Address read(String text, Integer provinceId, Integer districtId, Integer wardId) {
         Integer district = oldDistricts.containsKey(districtId) ? districtId : null;
         Integer ward = wards.containsKey(wardId) || oldWards.containsKey(wardId) ? wardId : null;
-        AddressParser.Written written = parser.readEnd(text);
+        AddressParser.Written written = parser.readEnd(TextNormalizer.normalize(text));
         boolean old = written == null ? isOld(provinceId, district, ward) : written.unit().old();
         AdminUnit coded = find(provinceId, district, ward, old);
         // "Hải Phòng" is a province on both sides. Its id 13 of before the merger must not become Đà Nẵng of after.
@@ -133,14 +158,9 @@ public class AdminDirectory {
         if (written == null) {
             return new Address(text, text, coded == null ? AdminAreas.UNKNOWN : coded.areas(), false);
         }
-        AdminAreas areas = written.unit().areas();
-        if (coded != null) {
-            Double agreement = areas.agreementWith(coded.areas());
-            if (coded.boundary().type() > written.unit().boundary().type() || agreement != null && agreement == 0) {
-                areas = coded.areas();
-            }
-        }
-        return new Address(text, written.street(), areas, written.unit().old());
+        boolean isCodeBetter = coded != null && (coded.boundary().type() > written.unit().boundary().type()
+                || disagrees(written.unit(), coded));
+        return new Address(text, written.street(), (isCodeBetter ? coded : written.unit()).areas(), written.unit().old());
     }
 
     /**
@@ -159,6 +179,15 @@ public class AdminDirectory {
         addUnnamed(unnamed, DISTRICT, districtId);
         addUnnamed(unnamed, PROVINCE, provinceId);
         return old ? new AdminAreas(List.of(), unnamed) : new AdminAreas(unnamed, List.of());
+    }
+
+    /** The units on both sides of the merger that these units of an address are in. Unknown ids say nothing. */
+    public AdminAreas areasOf(List<Boundary> units) {
+        return read("", id(units, PROVINCE), id(units, DISTRICT), id(units, WARD)).areas();
+    }
+
+    private static Integer id(List<Boundary> units, int type) {
+        return units.stream().filter(unit -> unit.type() == type).map(Boundary::id).findFirst().orElse(null);
     }
 
     private static void addUnnamed(List<Boundary> units, int type, Integer id) {
@@ -200,8 +229,7 @@ public class AdminDirectory {
     }
 
     private static boolean disagrees(AdminUnit one, AdminUnit other) {
-        Double agreement = one.areas().agreementWith(other.areas());
-        return agreement != null && agreement == 0;
+        return one.areas().agreementWith(other.areas()) == Agreement.DIFFERENT;
     }
 
     private static boolean has(List<Boundary> units, int type, int id) {

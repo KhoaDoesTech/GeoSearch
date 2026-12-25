@@ -153,6 +153,7 @@ class DatasetServiceTest {
 
         assertThat(start().status().syncError()).contains("damaged", "kept as places.json.broken-");
         assertThat(engine.size()).isZero();
+        assertThat(engine.lacksPlaces()).isTrue();
 
         DatasetService again = start();
         again.upsertJson(json("[" + place("a", "Chợ") + "]"));
@@ -169,8 +170,48 @@ class DatasetServiceTest {
         DatasetService dataset = start();
 
         assertThat(dataset.status().syncError()).contains("cannot be read");
+        assertThat(engine.lacksPlaces()).isTrue();
         assertFails(() -> dataset.upsertJson(json("[" + place("a", "Chợ") + "]")), ErrorCode.SOURCE_UNAVAILABLE);
         assertThat(folder.resolve("places.json")).isDirectory();
+
+        // It could only not be read for a moment, as when another program has it open. The loader tries again.
+        Files.delete(folder.resolve("places.json"));
+        Files.writeString(folder.resolve("places.json"), "[" + place("a", "Chợ") + "," + place("b", "Quán") + "]");
+        dataset.upsertJson(json("[" + place("c", "Tiệm") + "]"));
+        assertThat(dataset.needsLoading()).isTrue();
+        dataset.sync();
+        assertThat(dataset.status().syncError()).isNull();
+        assertThat(engine.size()).isEqualTo(3);
+    }
+
+    @Test
+    void searchesKnowWhetherPlacesAreMissingOrThereAreNone() throws Exception {
+        DatasetService dataset = start();
+        assertThat(engine.lacksPlaces()).as("a new server has none").isFalse();
+        dataset.upsertJson(json("[" + place("a", "Chợ") + "]"));
+        dataset.clear(true);
+        assertThat(engine.lacksPlaces()).as("all deleted").isFalse();
+
+        restart();
+        DatasetService withFile = start(csv("Id,Name,Point\na,Chợ,\"10,105\"").toString(), 10);
+        assertThat(engine.lacksPlaces()).as("not read yet").isTrue();
+        withFile.sync();
+        assertThat(engine.lacksPlaces()).isFalse();
+        csv("nothing");
+        assertFails(withFile::sync, ErrorCode.INVALID_DATA);
+        assertThat(engine.lacksPlaces()).as("the old places are still there").isFalse();
+    }
+
+    @Test
+    void savedPlacesThatAreDamagedAreStillMissingAfterReadingAnEmptyFolder() throws Exception {
+        Files.writeString(folder.resolve("places.json"), "[{\"Id\":\"a\",\"Name\":\"Chợ");
+        DatasetService dataset = start(Files.createDirectory(folder.resolve("import")).toString(), 10);
+
+        dataset.sync();
+
+        assertThat(engine.lacksPlaces()).isTrue();
+        dataset.upsertJson(json("[" + place("a", "Chợ") + "]"));
+        assertThat(engine.lacksPlaces()).isFalse();
     }
 
     private List<Path> copiesKeptAside() throws Exception {
@@ -309,10 +350,24 @@ class DatasetServiceTest {
     }
 
     @Test
+    void aPlaceThatOverridesOneOfTheFileCanBeRemoved() throws Exception {
+        DatasetService dataset = start(csv("Id,Name,Point\nf1,Chợ Mới,\"10,105\"\n").toString(), 10_000);
+        dataset.sync();
+        dataset.upsertJson(json("[" + place("f1", "Chợ Sửa") + "]"));
+
+        DatasetChangeResponse change = dataset.remove(List.of("f1"));
+
+        assertThat(change.removed()).isEqualTo(1);
+        assertThat(change.places()).isEqualTo(1);
+        assertThat(engine.find("f1")).extracting(Place::name).containsExactly("Chợ Mới");
+        assertFails(() -> dataset.remove(List.of("f1")), ErrorCode.DATASET_READ_ONLY);
+    }
+
+    @Test
     void thePlacesOfTheFileAreKeptAndCanBeAddedToAndOverridden() throws Exception {
         Path file = csv("Id,Name,Point\nf1,Chợ Mới,\"10,105\"\nf2,Chợ Cũ,\"10,105\"\n");
         DatasetService dataset = start(file.toString(), 10_000);
-        assertThat(dataset.hasSources()).isTrue();
+        assertThat(dataset.status().hasSource()).isTrue();
         dataset.sync();
 
         dataset.upsertJson(json("[" + place("f1", "Chợ Sửa") + "," + place("a", "Chợ Thêm") + "]"));

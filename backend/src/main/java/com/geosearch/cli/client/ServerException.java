@@ -2,7 +2,6 @@ package com.geosearch.cli.client;
 
 import com.geosearch.cli.support.CommandFailedException;
 
-/** The server refused a request. */
 public class ServerException extends CommandFailedException {
 
     private final int status;

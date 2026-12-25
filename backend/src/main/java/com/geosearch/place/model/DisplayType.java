@@ -25,7 +25,6 @@ public enum DisplayType {
         return code;
     }
 
-    /** A place of the dataset in this format. */
     public PlaceInfo describe(Place place, Double distance) {
         Address address = place.address();
         List<Boundary> current = address.areas().current();

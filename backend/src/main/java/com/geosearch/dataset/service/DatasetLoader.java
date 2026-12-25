@@ -32,7 +32,7 @@ class DatasetLoader {
     /** After the start, so that the server answers at once, also while a large source loads. */
     @EventListener(ApplicationReadyEvent.class)
     void start() {
-        if (dataset.hasSources()) {
+        if (dataset.needsLoading()) {
             scheduler.schedule(() -> load(FIRST_RETRY), Instant.now());
         }
     }

@@ -24,7 +24,6 @@ public class ApiException extends RuntimeException {
         this.parameter = parameter;
     }
 
-    /** A query parameter with a wrong value. */
     public static ApiException invalidParameter(String parameter, String detail) {
         return new ApiException(ErrorCode.INVALID_PARAMETER, detail, parameter, null);
     }

@@ -21,8 +21,8 @@ public record SearchParameters(
                 + "`6` old with new in `data_new`",
                 schema = @Schema(allowableValues = {"1", "2", "3", "5", "6"}, defaultValue = "3"))
         String displayType,
-        @Parameter(name = "cityId", description = "Only places of this VietMap province id, a new one unless "
-                + "`admin_new` is false",
+        @Parameter(name = "cityId", description = "Only places of this VietMap province id. Without `admin_new`, "
+                + "an id that exists before and after the merger is a new one",
                 schema = @Schema(type = "integer", minimum = "1"))
         String cityId,
         @Parameter(name = "distId", description = "Only places of this VietMap district id. Districts only exist "
@@ -55,7 +55,7 @@ public record SearchParameters(
                 schema = @Schema(allowableValues = {"dataset", "vietmap"}))
         String priority,
         @Parameter(name = "priority_mode", description = "`top` (default): all results of the preferred source "
-                + "first. `tie`: only between equal scores",
+                + "first. `tie`: only between equal scores. Your place that VietMap has too counts for both",
                 schema = @Schema(allowableValues = {"top", "tie"}, defaultValue = "top"))
         String priorityMode,
         @Parameter(name = "limit", description = "Most results to return",

@@ -62,19 +62,20 @@ public class DatabasePlaceStore implements PlaceStore {
     private final Duration timeout;
     private final int maxRows;
     private final PlaceImporter importer;
+    /** The table as it was at the last connection, null before that. */
+    private volatile PlaceTable lastTable;
 
     public DatabasePlaceStore(DatasetProperties.Database config, int maxRows, PlaceImporter importer) {
         this.url = DatabaseUrl.parse(config.url().strip());
         this.table = config.table().strip();
         if (!TABLE_NAME.matcher(table).matches()) {
-            throw new InvalidSettingException("GEOSEARCH_DATABASE_TABLE", "This is not a table name: " + table);
+            throw new InvalidSettingException("GEOSEARCH_DATASET_DATABASE_TABLE", "This is not a table name: " + table);
         }
         this.timeout = config.timeout();
         this.maxRows = maxRows;
         this.importer = importer;
     }
 
-    /** Work on an open connection. */
     private interface Work<T> {
         T run(Connection connection) throws SQLException;
     }
@@ -87,6 +88,12 @@ public class DatabasePlaceStore implements PlaceStore {
     @Override
     public String description() {
         return "database " + url.redacted() + ", table " + table;
+    }
+
+    @Override
+    public String storedId(String id) {
+        PlaceTable known = lastTable;
+        return known == null ? id : known.storedId(id).orElse(id);
     }
 
     @Override
@@ -180,7 +187,8 @@ public class DatabasePlaceStore implements PlaceStore {
     private PlaceTable describe(Connection connection) throws SQLException {
         try (Statement statement = statement(connection.createStatement());
                 ResultSet none = statement.executeQuery("SELECT * FROM " + table + " WHERE 1 = 0")) {
-            return PlaceTable.of(table, none.getMetaData(), connection.getMetaData().getIdentifierQuoteString());
+            lastTable = PlaceTable.of(table, none.getMetaData(), connection.getMetaData().getIdentifierQuoteString());
+            return lastTable;
         }
     }
 

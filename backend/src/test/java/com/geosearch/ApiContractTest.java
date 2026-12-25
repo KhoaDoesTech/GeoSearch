@@ -37,6 +37,7 @@ class ApiContractTest {
             "/api/autocomplete?text=a,                404, NOT_FOUND",
             "/nothing,                                404, NOT_FOUND",
             "/api/v1/autocomplete,                    400, INVALID_PARAMETER",
+            "/api/v1/dataset/places,                  400, INVALID_PARAMETER",
     })
     void everyErrorIsAProblemWithACode(String path, int status, String code) throws Exception {
         mvc.perform(get(path))

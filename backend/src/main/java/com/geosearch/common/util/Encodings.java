@@ -3,7 +3,6 @@ package com.geosearch.common.util;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 
-/** How the text of a file is encoded. */
 public final class Encodings {
 
     private Encodings() {

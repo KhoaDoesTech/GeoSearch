@@ -19,7 +19,8 @@ public record PlaceResult(
                 + "a VietMap twin",
                 example = "vm:ADDRESS:6B10DF")
         String refId,
-        @Schema(nullable = true, description = "Distance from `focus` in km. Null without a focus", example = "0.42")
+        @Schema(nullable = true, description = "Distance from `focus` in km. VietMap measures it up to 9% longer than it is. "
+                + "Null without a focus", example = "0.42")
         Double distance,
         @Schema(description = "Address in the format of `display_type`, empty when unknown",
                 example = "197 Trần Phú, Phường 4, Quận 5, Thành phố Hồ Chí Minh")
@@ -31,7 +32,7 @@ public record PlaceResult(
         String display,
         @Schema(description = "Administrative units of the address, the smallest first")
         List<Boundary> boundaries,
-        @Schema(description = "VietMap categories, empty for your own places")
+        @Schema(description = "VietMap categories, empty for your own places that VietMap does not know")
         List<String> categories,
         @Schema(description = "Entrances of large places such as airports, from VietMap")
         List<PlaceInfo.EntryPoint> entryPoints,

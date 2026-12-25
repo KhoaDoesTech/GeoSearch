@@ -4,7 +4,6 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.util.List;
 
-/** The places that are searched, kept in memory. */
 @Schema(name = "DatasetStatus", description = "The places that are searched, kept in memory")
 public record DatasetStatusResponse(
         @Schema(description = "Rows in memory. A place with several names has several rows", example = "10000")

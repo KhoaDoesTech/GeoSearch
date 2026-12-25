@@ -1,9 +1,11 @@
 package com.geosearch.search.engine;
 
 import com.geosearch.common.util.TextNormalizer;
+import com.geosearch.common.util.TextNormalizer.NumberedUnit;
 import com.geosearch.geography.model.AdminAreas;
 import com.geosearch.place.model.GeoPoint;
 import com.geosearch.place.model.Place;
+import com.geosearch.search.model.JoinedWords;
 import com.geosearch.search.model.PlaceText;
 import com.geosearch.search.model.SearchCriteria;
 import com.geosearch.search.model.SearchQuery.Circle;
@@ -50,6 +52,7 @@ import org.apache.lucene.search.PrefixQuery;
 import org.apache.lucene.search.Query;
 import org.apache.lucene.search.ScoreDoc;
 import org.apache.lucene.search.Sort;
+import org.apache.lucene.search.TermInSetQuery;
 import org.apache.lucene.search.TermQuery;
 import org.apache.lucene.search.TopDocs;
 import org.apache.lucene.search.TopFieldCollectorManager;
@@ -86,6 +89,8 @@ final class KeywordIndex {
     private static final int MAX_FUZZY_EXPANSIONS = 10;
     /** Above any BM25 score, so that places known to be in the wanted area come first among the candidates. */
     private static final float AREA_BOOST = 1_000;
+    /** Just enough to be found. */
+    private static final float SHORT_FORM_SCORE = 0.001f;
 
     private static final int MAX_CACHED_WORDS = 10_000;
 
@@ -94,7 +99,14 @@ final class KeywordIndex {
     /** The words of queries repeat a lot while typing, and counting their places is not free. */
     private final Cache<Word, WeighedWord> words = Caffeine.newBuilder().maximumSize(MAX_CACHED_WORDS).build();
 
-    private record Word(String text, boolean unfinished) {
+    /** Whether places have the words that a query can be with fewer spaces. Most of them do not exist. */
+    private final Cache<Word, Boolean> joinedWords = Caffeine.newBuilder().maximumSize(MAX_CACHED_WORDS).build();
+
+    /**
+     * @param joined what the word can be together with its neighbours
+     * @param shortForm whether it is a short form that can also be the start of another word, "hcm" of HCMUTE
+     */
+    private record Word(String text, boolean unfinished, List<Word> joined, boolean shortForm) {
     }
 
     /** @param corrected whether no place has the word as typed, so it stands for a typo or for joined words */
@@ -104,8 +116,9 @@ final class KeywordIndex {
     /**
      * @param places positions of places that have at least one word of the query
      * @param wordWeights how much each query word says about what the user wants: rare words say more
+     * @param joined the neighbouring query words that some place has as one
      */
-    record Found(Set<Integer> places, double[] wordWeights) {
+    record Found(Set<Integer> places, double[] wordWeights, List<JoinedWords> joined) {
     }
 
     private record Weighed(Query anyWord, Query everyWord, double[] wordWeights, boolean corrected) {
@@ -219,10 +232,9 @@ final class KeywordIndex {
         }
     }
 
-    /** How much each query word says, without looking for the places. */
-    double[] wordWeights(List<String> words) {
+    double[] wordWeights(SearchCriteria criteria) {
         try {
-            return weigh(words).wordWeights();
+            return weigh(criteria.words(), known(criteria.joined())).wordWeights();
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -238,16 +250,57 @@ final class KeywordIndex {
      */
     Found search(SearchCriteria criteria, Circle circle, GeoPoint origin, int limit) {
         try {
-            Weighed weighed = weigh(criteria.words());
+            List<JoinedWords> joined = known(criteria.joined());
+            Weighed weighed = weigh(criteria.words(), joined);
             Set<Integer> places = new HashSet<>();
-            addBest(filtered(weighed.everyWord(), criteria.wanted(), circle), origin, limit, places);
+            Query everyWord = withUnits(weighed.everyWord(), criteria.units());
+            addBest(filtered(everyWord, criteria.wanted(), circle), origin, limit, places);
             if (places.size() < limit || weighed.corrected()) {
-                addBest(filtered(weighed.anyWord(), criteria.wanted(), circle), origin, limit, places);
+                // A typing error can be another word: "anh dong" for "anh duong".
+                Query anyWord = places.isEmpty() ? withTypos(criteria.words(), joined) : weighed.anyWord();
+                addBest(filtered(anyWord, criteria.wanted(), circle), origin, limit, places);
             }
-            return new Found(places, weighed.wordWeights());
+            return new Found(places, weighed.wordWeights(), joined);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    /** Any of the words, each as it was typed or with one typo. */
+    private Query withTypos(List<String> words, List<JoinedWords> joined) throws IOException {
+        BooleanQuery.Builder query = new BooleanQuery.Builder();
+        for (int i = 0; i < words.size(); i++) {
+            Query typed = weighedWord(word(words, i, joined)).query();
+            query.add(PlaceText.allowsTypo(words.get(i))
+                    ? new DisjunctionMaxQuery(List.of(typed, typoQuery(words.get(i))), 0f)
+                    : typed, BooleanClause.Occur.SHOULD);
+        }
+        return query.build();
+    }
+
+    private static Query typoQuery(String word) {
+        return new BoostQuery(new FuzzyQuery(new Term(TEXT, word), 1, 1, MAX_FUZZY_EXPANSIONS, true),
+                (float) PlaceText.TYPO);
+    }
+
+    /**
+     * Only places that have these units as they are. Any place with a "Quán" and a 5 would otherwise use up the limit
+     * before those in "Quận 5".
+     */
+    private static Query withUnits(Query words, List<NumberedUnit> units) {
+        if (units.isEmpty()) {
+            return words;
+        }
+        BooleanQuery.Builder query = new BooleanQuery.Builder().add(words, BooleanClause.Occur.MUST);
+        for (NumberedUnit unit : units) {
+            String joined = unit.kind() + unit.number();
+            List<BytesRef> written = new ArrayList<>(List.of(new BytesRef(joined)));
+            for (int digit = 0; unit.unfinished() && digit <= 9; digit++) {
+                written.add(new BytesRef(joined + digit));
+            }
+            query.add(new TermInSetQuery(JOINED, written), BooleanClause.Occur.FILTER);
+        }
+        return query.build();
     }
 
     /** The best matches, and with an origin also the nearest ones, from one pass over all matches. */
@@ -292,13 +345,38 @@ final class KeywordIndex {
         }
     }
 
-    private Weighed weigh(List<String> words) throws IOException {
+    private static Word word(JoinedWords joined) {
+        return new Word(joined.text(), joined.unfinished(), List.of(), joined.shortForm());
+    }
+
+    private static Word word(List<String> words, int position, List<JoinedWords> joined) {
+        return new Word(words.get(position), position == words.size() - 1, joined.stream()
+                .filter(together -> together.contains(position)).map(KeywordIndex::word).toList(), false);
+    }
+
+    private List<JoinedWords> known(List<JoinedWords> joined) throws IOException {
+        List<JoinedWords> known = new ArrayList<>();
+        for (JoinedWords together : joined) {
+            Word word = word(together);
+            Boolean exists = joinedWords.getIfPresent(word);
+            if (exists == null) {
+                exists = isIndexed(new Term(TEXT, word.text()), word.unfinished());
+                joinedWords.put(word, exists);
+            }
+            if (exists) {
+                known.add(together);
+            }
+        }
+        return known;
+    }
+
+    private Weighed weigh(List<String> words, List<JoinedWords> joined) throws IOException {
         BooleanQuery.Builder anyWord = new BooleanQuery.Builder();
         BooleanQuery.Builder everyWord = new BooleanQuery.Builder();
         double[] wordWeights = new double[words.size()];
         boolean corrected = false;
         for (int i = 0; i < words.size(); i++) {
-            WeighedWord word = weighedWord(new Word(words.get(i), i == words.size() - 1));
+            WeighedWord word = weighedWord(word(words, i, joined));
             wordWeights[i] = word.weight();
             corrected |= word.corrected();
             anyWord.add(word.query(), BooleanClause.Occur.SHOULD);
@@ -316,13 +394,21 @@ final class KeywordIndex {
         String text = word.text();
         // The word as it was typed. Only when no place has it, as several words without a space or with a typo.
         List<Query> alternatives = termQueries(new Term(TEXT, text), word.unfinished());
+        // A place with "HB24" has both words of "hb 24".
+        for (Word joined : word.joined()) {
+            List<Query> queries = termQueries(new Term(TEXT, joined.text()), joined.unfinished());
+            // How many places write "HCM" says nothing about which of them are the best.
+            alternatives.addAll(!joined.shortForm() ? queries : queries.stream()
+                    .<Query>map(query -> new BoostQuery(new ConstantScoreQuery(query), SHORT_FORM_SCORE)).toList());
+        }
         boolean corrected = alternatives.isEmpty();
-        if (alternatives.isEmpty() && PlaceText.canBeJoined(text)) {
+        // "Zenmart" is "Zen Mart" too, but "tuấn" is not "tú an".
+        boolean isBrand = Character.isLetter(text.charAt(0)) && !TextNormalizer.isSyllable(text);
+        if ((corrected || isBrand) && PlaceText.canBeJoined(text)) {
             alternatives.addAll(termQueries(new Term(JOINED, text), word.unfinished()));
         }
         if (alternatives.isEmpty() && PlaceText.allowsTypo(text)) {
-            alternatives.add(new BoostQuery(new FuzzyQuery(new Term(TEXT, text), 1, 1, MAX_FUZZY_EXPANSIONS, true),
-                    (float) PlaceText.TYPO));
+            alternatives.add(typoQuery(text));
         }
         Query query = searcher.rewrite(new DisjunctionMaxQuery(alternatives, 0f));
         WeighedWord weighed = new WeighedWord(query, rarity(searcher.count(query)), corrected);
