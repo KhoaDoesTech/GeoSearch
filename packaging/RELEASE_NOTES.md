@@ -1,20 +1,19 @@
-Hybrid autocomplete for Vietnam: GeoSearch searches your own places and VietMap at the same time and merges both into one
-ranked list. Choose one file, all others are optional:
+Hybrid autocomplete for Vietnam: GeoSearch searches your own places and VietMap at the same time and merges both into one ranked list. Choose one file, all others are optional:
 
 | Your system | Download | Start |
 | --- | --- | --- |
 | Windows | `geosearch-…-windows-x64.zip` | `geosearch.cmd` |
-| Linux, x86 or ARM | `geosearch-…-linux-x64.tar.gz` or `…-linux-arm64.tar.gz` | `./geosearch.sh` |
-| macOS, Apple silicon or Intel | `geosearch-…-macos-arm64.tar.gz` or `…-macos-x64.tar.gz` | `./geosearch.sh` |
+| Linux, x86 | `geosearch-…-linux-x64.tar.gz` | `./geosearch.sh` |
+| Linux, ARM | `geosearch-…-linux-arm64.tar.gz` | `./geosearch.sh` |
+| macOS, Apple silicon | `geosearch-…-macos-arm64.tar.gz` | `./geosearch.sh` |
+| macOS, Intel | `geosearch-…-macos-x64.tar.gz` | `./geosearch.sh` |
 | Docker | `docker-compose.yml` | `docker compose up -d` |
 | Any system with Java 21 | `geosearch-….jar` | `java -jar geosearch-….jar` |
 
-Then open <http://localhost:8080>. The server starts without places. The downloads for Windows, Linux and macOS include
-Java, the documentation as PDF and samples in `import/samples`. On Windows, unpack into a path with English letters only. macOS can
-block the first start, because Apple has not checked this program:
-[allow it in the settings](https://support.apple.com/en-us/102445).
+Then open <http://localhost:8080>. The server starts without places. The downloads for Windows, Linux and macOS include Java, the documentation as PDF and samples in `import/samples`.
 
-What is new: [CHANGELOG.md](https://github.com/KhoaDoesTech/GeoSearch/blob/main/CHANGELOG.md)
+- On Windows, unpack into a path with English letters only.
+- macOS can block the first start, because Apple has not checked this program: [allow it in the settings](https://support.apple.com/en-us/102445).
 
 <details>
 <summary>For developers and administrators</summary>

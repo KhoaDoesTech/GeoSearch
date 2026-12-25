@@ -148,7 +148,8 @@ jobs:
           (cd dist && sha256sum -- * > SHA256SUMS)
           options=()
           if [[ "$GITHUB_REF_NAME" == *-* ]]; then options+=(--prerelease); fi
+          packaging/release-notes.sh "${GITHUB_REF_NAME#v}" > notes.md
           gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "GeoSearch ${GITHUB_REF_NAME#v}" \
-            --notes-file packaging/RELEASE_NOTES.md "${options[@]}"
+            --notes-file notes.md "${options[@]}"
         env:
           GH_TOKEN: ${{ github.token }}
