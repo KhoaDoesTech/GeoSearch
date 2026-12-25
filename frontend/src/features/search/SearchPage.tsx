@@ -39,7 +39,7 @@ interface Props {
 /** The search field, and below it either how to start or the results with the details of one. */
 export function SearchPage(props: Props) {
   const { search, dataset, vietmap, ready, onEdit, detailOpen, onOpenDetail, onCloseDetail } = props
-  const { options, text, shown, error, loading, picked, submit, choose, repeat, setChosen } = search
+  const { options, text, shown, error, loading, picked, type, submit, refine, repeat, setChosen } = search
   const phone = useMediaQuery(PHONE)
   const start = text === ''
   const nothingToSearch = !vietmap && needsData(dataset.status)
@@ -64,7 +64,7 @@ export function SearchPage(props: Props) {
       displayType={shown?.options.displayType ?? options.displayType}
       onDisplayType={(displayType) => {
         setChosen(place)
-        choose({ displayType })
+        refine({ displayType })
       }}
       changing={dataset.changing}
       onEdit={() => {
@@ -85,7 +85,7 @@ export function SearchPage(props: Props) {
       <div className={start ? 'search-band start-band' : 'search-band'}>
         <div className="wrap">
           <h1 className={start ? undefined : 'visually-hidden'}>Tìm địa điểm và địa chỉ</h1>
-          <SearchBox searched={text} options={options} onSubmit={submit} busy={loading} />
+          <SearchBox searched={text} options={options} onType={type} onSubmit={submit} busy={loading} />
           {start && <p>{describeScope(dataset.status?.places, ready && vietmap)}</p>}
         </div>
       </div>
@@ -130,7 +130,7 @@ export function SearchPage(props: Props) {
                       setChosen(place)
                       if (phone) onOpenDetail()
                     }}
-                    onChoose={choose}
+                    onRefine={refine}
                   />
                 ) : (
                   <Skeleton />
@@ -168,7 +168,7 @@ function Notes({ shown: { response, options }, dataset, vietmap }: { shown: Show
   const own = vietmapOnly ? '' : datasetNote(dataset.status)
   return (
     <>
-      {datasetError !== null && (
+      {datasetError !== null && !own && (
         <Message tone="warning" problem={{ message: 'Chưa tìm được trong dữ liệu riêng.', detail: datasetError }} />
       )}
       {vietmap && vietmapError !== null && <Message tone="warning" problem={vietmapProblem(vietmapError, options.source !== 'vietmap' && (dataset.status?.places ?? 0) > 0)} />}
@@ -195,7 +195,6 @@ function SlowNote() {
   )
 }
 
-/** Rows in the shape of the results. */
 function Skeleton() {
   return (
     <div className="skeleton" role="status" aria-label="Đang tìm">

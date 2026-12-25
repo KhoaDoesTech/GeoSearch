@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 const TIMEOUT_MS = 10_000
 
-/** The user's position from the browser, as "lat,lng". */
 export function useGeolocation(onFound: (point: string) => void) {
   const [locating, setLocating] = useState(false)
   const [error, setError] = useState('')

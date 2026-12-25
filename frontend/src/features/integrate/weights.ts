@@ -11,7 +11,6 @@ interface WeightField {
   /** Where the server has its value. */
   key: keyof Weights
   label: string
-  /** What a high weight puts first. */
   help: string
   /** The range of the slider, which covers the useful part. Anything above can be typed. */
   slider: { min: number; max: number; step: number }
@@ -19,7 +18,6 @@ interface WeightField {
 
 const SHARE = { min: 0, max: 1, step: 0.05 }
 
-/** The weights that can be tried, in the order of the formula. */
 export const WEIGHTS: WeightField[] = [
   {
     name: 'text_weight',
@@ -67,7 +65,6 @@ export const WEIGHTS: WeightField[] = [
 
 type Signal = keyof Signals
 
-/** The signals of the score, in the order of the formula. */
 export const SIGNALS = WEIGHTS.filter(({ key }) => key !== 'half_distance_km') as (WeightField & { key: Signal })[]
 
 /** The limits of ScoringWeights in the server. */

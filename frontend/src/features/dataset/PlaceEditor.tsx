@@ -34,17 +34,18 @@ async function idProblem(id: string): Promise<Problem | null> {
   }
 }
 
-/** Adds a place to the user's own data, or changes any column of one. */
 export function PlaceEditor({ place, dataset, onClose }: Props) {
   const formId = useId()
   const [fields, setFields] = useState<Field[]>(place ? [] : NEW_PLACE)
   /** The rows of the other names of the same place, which are sent along because all rows are replaced together. */
   const [otherRows, setOtherRows] = useState<Row[]>([])
   const [problem, setProblem] = useState<Problem | null>(null)
-  /** The field that has to be fixed. */
   const [invalid, setInvalid] = useState<number | null>(null)
   const [loading, setLoading] = useState(place !== null)
+  const [checkingId, setCheckingId] = useState(false)
   const { notice, changing, save, dismiss } = dataset
+  /** What is typed while it is on its way would be lost without a word. */
+  const busy = changing || checkingId
   const closed = useRef(false)
 
   useEffect(() => {
@@ -81,12 +82,19 @@ export function PlaceEditor({ place, dataset, onClose }: Props) {
     if (invalid !== null) document.getElementById(`${formId}-${invalid}`)?.focus()
   }, [formId, invalid])
 
+  /** A failed change would be sent again as it was when the key is given, without what is changed now. */
+  function changed() {
+    setProblem(null)
+    setInvalid(null)
+    if (notice?.state === 'failed') dismiss()
+  }
+
   const update = (index: number, change: Partial<Field>) =>
     setFields((current) => current.map((field, i) => (i === index ? { ...field, ...change } : field)))
 
   async function submit(event: FormEvent) {
     event.preventDefault()
-    if (changing) return
+    if (busy) return
     const result = rowOf(fields)
     if ('problem' in result) {
       setProblem({ message: result.problem })
@@ -96,8 +104,10 @@ export function PlaceEditor({ place, dataset, onClose }: Props) {
     const { row } = result
     if (!place) {
       // Saving would replace a place that has this Id already.
+      setCheckingId(true)
       const taken = await idProblem(row.Id)
       if (closed.current) return
+      setCheckingId(false)
       if (taken) {
         setProblem(taken)
         return setInvalid(fields.findIndex(({ column }) => isIdColumn(column)))
@@ -126,7 +136,7 @@ export function PlaceEditor({ place, dataset, onClose }: Props) {
             type="submit"
             form={formId}
             className="button primary"
-            disabled={changing || loading || fields.length === 0}
+            disabled={busy || loading || fields.length === 0}
           >
             {place ? 'Lưu thay đổi' : 'Thêm địa điểm'}
           </button>
@@ -137,12 +147,7 @@ export function PlaceEditor({ place, dataset, onClose }: Props) {
         id={formId}
         className="fields"
         onSubmit={submit}
-        // A failed change would be sent again as it was when the key is given, without what is typed now.
-        onChange={() => {
-          setProblem(null)
-          setInvalid(null)
-          if (notice?.state === 'failed') dismiss()
-        }}
+        onChange={changed}
       >
         {loading && (
           <p className="hint" role="status">
@@ -159,6 +164,7 @@ export function PlaceEditor({ place, dataset, onClose }: Props) {
                 aria-label="Tên cột"
                 placeholder="Tên cột"
                 autoFocus
+                readOnly={busy}
                 value={column}
                 onChange={(event) => update(i, { column: event.target.value })}
               />
@@ -166,6 +172,7 @@ export function PlaceEditor({ place, dataset, onClose }: Props) {
                 className="input"
                 aria-label="Giá trị"
                 placeholder="Giá trị"
+                readOnly={busy}
                 value={value}
                 onChange={(event) => update(i, { value: event.target.value })}
               />
@@ -173,7 +180,11 @@ export function PlaceEditor({ place, dataset, onClose }: Props) {
                 type="button"
                 className="button plain square"
                 aria-label="Bỏ cột này"
-                onClick={() => setFields(fields.filter((_, other) => other !== i))}
+                disabled={busy}
+                onClick={() => {
+                  setFields(fields.filter((_, other) => other !== i))
+                  changed()
+                }}
               >
                 <Icon name="close" />
               </button>
@@ -192,7 +203,7 @@ export function PlaceEditor({ place, dataset, onClose }: Props) {
                 value={value}
                 placeholder={place ? undefined : HINTS[column]?.placeholder}
                 required={!place && HINTS[column]?.required}
-                readOnly={fixed}
+                readOnly={fixed || busy}
                 autoComplete="off"
                 onChange={(event) => update(i, { value: event.target.value })}
               />
@@ -203,6 +214,7 @@ export function PlaceEditor({ place, dataset, onClose }: Props) {
           <button
             type="button"
             className="button"
+            disabled={busy}
             onClick={() => setFields([...fields, { column: '', value: '', added: true }])}
           >
             <Icon name="add" />

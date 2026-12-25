@@ -52,7 +52,6 @@ export function ScoringView({ text, options, tried, onTry }: Props) {
   )
 }
 
-/** The weights of the ranking, to try others than those of the server. */
 function WeightPanel({ tried, onTry }: Pick<Props, 'tried' | 'onTry'>) {
   const defaults = useDefaultWeights()
   const id = useId()
@@ -132,7 +131,6 @@ function WeightPanel({ tried, onTry }: Pick<Props, 'tried' | 'onTry'>) {
   )
 }
 
-/** The score formula filled in with the numbers of one result. */
 function Formula({ place, weights }: { place: RankedPlace; weights: Weights }) {
   const { parts, sum, totalWeight } = explainScore(place, weights)
   return (

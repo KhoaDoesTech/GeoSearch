@@ -11,10 +11,8 @@ import { addressLines, areaNote } from './address'
 
 interface Props {
   place: Place
-  /** How the addresses of the results are written. */
   displayType: DisplayType
   onDisplayType: (displayType: DisplayType) => void
-  /** Whether the data is being changed right now. */
   changing: boolean
   onEdit: () => void
   onRemove: () => void

@@ -1,9 +1,10 @@
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
+import { parsePoint } from '../../shared/lib/numbers'
 import type { DropdownOption } from '../../shared/ui/Dropdown'
 import { Icon } from '../../shared/ui/Icon'
 import { Segmented } from '../../shared/ui/Segmented'
 import { Sheet } from '../../shared/ui/Sheet'
-import { LocationForm } from './LocationFilter'
+import { LocationForm, TYPED_LOCATION } from './LocationFilter'
 import {
   DEFAULT_OPTIONS,
   DISPLAY_TYPES,
@@ -32,6 +33,27 @@ export function FilterSheet({ search: { options, choose }, vietmap }: Props) {
   const set = [province, focus, ordered && order !== ORDERS[0], displayType !== DEFAULT_OPTIONS.displayType]
   const count = set.filter(Boolean).length
   const close = () => setOpen(false)
+  const location = useRef<HTMLFormElement>(null)
+  /** Starts the form of the position anew, also when only something was typed there. */
+  const [cleared, setCleared] = useState(0)
+
+  /** With the position as it was typed or emptied. A wrong one is marked, and the sheet stays open. */
+  function showResults() {
+    const form = location.current
+    const typed = form ? String(new FormData(form).get(TYPED_LOCATION)).trim() : focus
+    if (form && typed && typed !== focus) {
+      form.requestSubmit()
+      if (!parsePoint(typed)) return form.scrollIntoView({ block: 'center' })
+    } else if (!typed && focus) {
+      choose({ focus: '' })
+    }
+    close()
+  }
+
+  function clear() {
+    choose(NO_FILTERS)
+    setCleared((times) => times + 1)
+  }
 
   return (
     <div className="filter-bar" role="group" aria-label="Lọc kết quả">
@@ -56,11 +78,11 @@ export function FilterSheet({ search: { options, choose }, vietmap }: Props) {
           footer={
             <>
               {isFiltered(options) && (
-                <button type="button" className="button" onClick={() => choose(NO_FILTERS)}>
+                <button type="button" className="button" onClick={clear}>
                   Bỏ lọc
                 </button>
               )}
-              <button type="button" className="button primary" onClick={close}>
+              <button type="button" className="button primary" onClick={showResults}>
                 Xem kết quả
               </button>
             </>
@@ -74,7 +96,12 @@ export function FilterSheet({ search: { options, choose }, vietmap }: Props) {
           />
           <section aria-label="Gần vị trí">
             <h3>Gần vị trí</h3>
-            <LocationForm key={focus} focus={focus} onChoose={(next) => choose({ focus: next })} />
+            <LocationForm
+              ref={location}
+              key={`${cleared} ${focus}`}
+              focus={focus}
+              onChoose={(next) => choose({ focus: next })}
+            />
           </section>
           {/* With a single source there is nothing to put first. */}
           {ordered && (

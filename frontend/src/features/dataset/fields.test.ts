@@ -28,6 +28,7 @@ describe('rowOf', () => {
   it.each([
     ['a value without a column', [...fields, { column: '', value: '5', added: true }], /chưa có tên cột/, 3],
     ['a column twice', [...fields, { column: 'Id', value: 'B', added: true }], /có hai lần/, 3],
+    ['a column twice in other letters', [...fields, { column: 'NAME', value: 'B', added: true }], /có hai lần/, 3],
     ['an empty name', withValue('Name', ' '), /Tên không được để trống/, 1],
     ['an empty point', withValue('Point', ''), /Toạ độ cần/, 2],
     ['coordinates outside of the earth', withValue('Point', '95,105'), /Toạ độ cần/, 2],

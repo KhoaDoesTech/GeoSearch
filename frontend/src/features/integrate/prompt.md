@@ -1,6 +1,6 @@
 # Task: add GeoSearch place search to this application
 
-Add an address and place search field to this existing code base. It uses GeoSearch, a hybrid autocomplete over HTTP: it searches the company's own places and VietMap at the same time and returns both merged into one ranked list, without duplicates.
+Add an address and place search field to this existing code base. It uses GeoSearch, a hybrid autocomplete over HTTP: it searches the company's own places and VietMap at the same time and returns both merged into one ranked list.
 
 ## Fill in before you start
 
@@ -51,7 +51,7 @@ Response 200. Results have more fields, see `{BASE_URL}/openapi`:
 ```
 
 - Keep the order of `results`: it is the ranking. Show `display`.
-- `distance` is in kilometres, `null` without `focus`.
+- `distance` is in kilometres, `null` without `focus`. For VietMap results it is up to 9% longer than the real one.
 - Identify a place by `source` with `id` (own places) or `ref_id` (VietMap, a text to pass on unchanged). An own place can have a `ref_id` too. Store the chosen `display` as well, not only the id.
 - `point` is the text `lat,lng` for own places and `null` for VietMap results. The position of a VietMap result comes from VietMap's Place API v4, called with its `ref_id` from a server that holds the VietMap key, once, after the user chose it: <https://maps.vietmap.vn/docs/map-api/place-v4/>. If the project needs the position and has no such call, say so. Never guess coordinates.
 - `payload` holds every column of an own place, all as text. The column names depend on the data.

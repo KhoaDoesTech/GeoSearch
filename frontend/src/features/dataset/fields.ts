@@ -2,7 +2,6 @@ import type { Row } from '../../shared/api/types'
 import { parsePoint } from '../../shared/lib/numbers'
 import { fold } from '../../shared/lib/text'
 
-/** One column of the place in the form. */
 export interface Field {
   column: string
   value: string
@@ -46,11 +45,7 @@ function rowProblem(row: Row): { problem: string; kinds: Kind[] } | null {
     ALIASES[kind].map((alias) => keys.find(([key]) => key === alias)).find((found) => found)?.[1] ?? ''
   if (!valueOf('id')) return { problem: 'Mã (Id) không được để trống.', kinds: ['id'] }
   if (!valueOf('name')) return { problem: 'Tên không được để trống.', kinds: ['name'] }
-  // A spreadsheet with a decimal comma writes "10,5;106,7", or has latitude and longitude on their own.
-  const withDot = (value: string) => value.trim().replace(/^([+-]?\d+),(\d+)$/, '$1.$2')
-  const point = valueOf('point')
-  const pair = point ? point.split(';') : [valueOf('lat'), valueOf('lng')]
-  return parsePoint(pair.length === 2 ? pair.map(withDot).join(',') : point)
+  return parsePoint(valueOf('point') || `${valueOf('lat')};${valueOf('lng')}`)
     ? null
     : { problem: 'Toạ độ cần có dạng vĩ độ,kinh độ. Ví dụ: 10.7731,106.7031', kinds: ['point', 'lat', 'lng'] }
 }
@@ -58,18 +53,20 @@ function rowProblem(row: Row): { problem: string; kinds: Kind[] } | null {
 export const fieldsOf = (row: Row): Field[] =>
   Object.entries(row).map(([column, value]) => ({ column, value, fixed: isIdColumn(column) }))
 
-/** The row of the form, or what has to be fixed before there is one. */
 export function rowOf(fields: Field[]): { row: Row } | RowProblem {
   const row: Row = {}
+  // The server takes "phone" and "Phone" for the same column.
+  const names = new Set<string>()
   for (const [field, { column, value, added }] of fields.entries()) {
     const name = column.trim()
     if (added && !name && !value.trim()) continue
     if (!name) return { problem: `Giá trị “${value.trim()}” chưa có tên cột.`, field }
-    if (Object.hasOwn(row, name)) return { problem: `Cột ${name} có hai lần. Hãy đổi tên hoặc bỏ một cột.`, field }
+    if (names.has(name.toLowerCase())) return { problem: `Cột ${name} có hai lần. Hãy đổi tên hoặc bỏ một cột.`, field }
+    names.add(name.toLowerCase())
     row[name] = value.trim()
   }
   const found = rowProblem(row)
   if (!found) return { row }
-  const names = found.kinds.flatMap((kind) => ALIASES[kind])
-  return { problem: found.problem, field: fields.findIndex(({ column }) => names.includes(keyOfColumn(column))) }
+  const aliases = found.kinds.flatMap((kind) => ALIASES[kind])
+  return { problem: found.problem, field: fields.findIndex(({ column }) => aliases.includes(keyOfColumn(column))) }
 }
