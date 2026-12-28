@@ -1,5 +1,5 @@
 import type { Place, Row, Source } from '../api/types'
-import { valueOf } from './columns'
+import { ALIASES, keyOfColumn, valueOf } from './columns'
 import { parsePoint } from './numbers'
 
 export const SOURCE_LABELS: Record<Source, string> = { dataset: 'Dữ liệu riêng', vietmap: 'VietMap' }
@@ -42,5 +42,9 @@ export function rowOfPlace(rows: Row[], place: Place): Row | undefined {
 /** The columns of the user's file that are not shown as the name, address or point of the place anyway. */
 export function otherColumns(row: Row, place: Place): [column: string, value: string][] {
   const shown = shownOf(place)
-  return Object.entries(row).filter(([, value]) => value === '' || !shown.has(compact(value)))
+  // The same position can be written in another way, such as 10.70 for 10.7.
+  const positions = positionOf(row) === place.point ? [...ALIASES.point, ...ALIASES.lat, ...ALIASES.lng] : []
+  return Object.entries(row).filter(
+    ([column, value]) => value === '' || !(shown.has(compact(value)) || positions.includes(keyOfColumn(column))),
+  )
 }

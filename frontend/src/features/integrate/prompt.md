@@ -93,7 +93,7 @@ From a server or job, never from a browser or app.
 - `PUT {BASE_URL}/api/v1/dataset` with the same body replaces all places sent before, by any sender. With a database behind the server, deleting the missing rows needs `?delete_missing=true`, otherwise the answer is 409. Ask before you add it.
 - Places that disappeared from the source must be removed: with `PUT` when this is the only sender, otherwise keep a list of the ids you sent and `DELETE` the missing ones.
 - Leave out and log records without a position. Send nothing for an empty list, which is refused with 422.
-- Send many places in one request: by default 60 changes a minute and 50 MB a request are allowed. Repeating a request is safe.
+- Send many places in one request: by default 60 changes a minute are allowed, and a request can be as large as the memory of the server. Repeating a request is safe.
 - The answer counts `added`, `replaced`, `removed` and `skipped`. Log `skipped_rows` (`row`, `reason`; the first 100): these places were not saved.
 
 ## Security

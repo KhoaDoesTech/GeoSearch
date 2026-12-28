@@ -4,22 +4,29 @@ import {
   removeAllPlaces,
   removePlace,
   saveRows,
+  resumeFile,
   sendFile,
   syncDataset,
   type DatasetMode,
 } from '../../shared/api/dataset'
 import { hasCode, problemOf, type Problem } from '../../shared/api/errors'
 import type { DatasetChange, DatasetStatus, Row } from '../../shared/api/types'
-import { describeChange, describeCleared, describeSaveFailure, describeUploadFailure, rejection } from './messages'
+import { canLeaveWhileSending } from '../../shared/api/upload'
+import {
+  describeChange,
+  describeCleared,
+  describeResumedFailure,
+  describeSaveFailure,
+  describeUploadFailure,
+  rejection,
+} from './messages'
 
-/** Used until the server has said how large a file may be. */
-const DEFAULT_MAX_FILE_BYTES = 50 * 1024 * 1024
 /** While the server has not read its files or database yet, the page asks for its state this often. */
 const FIRST_SYNC_POLL_MS = 3_000
 /** Slower while reading fails, which can last until someone fixes the source. */
 const FAILED_SYNC_POLL_MS = 15_000
 /** What fetch can send in a header. */
-const KEY_FORMAT = /^[\x21-\x7e]+$/
+const KEY_FORMAT = /^[\x20-\x7e]+$/
 
 /** What happened to the last change of the data, until it is dismissed. */
 export interface DatasetNotice extends Problem {
@@ -44,8 +51,11 @@ interface Change {
   done: (result: DatasetChange) => Omit<NewNotice, 'state'>
   failed: (cause: unknown) => Omit<NewNotice, 'state'>
   onDone?: () => void
+  /** Whether it was sent by a page that was closed since, so that it cannot be sent again. */
+  isResumed?: boolean
 }
 
+const FIX_ROWS = 'Sửa các dòng này trong file rồi nạp lại bằng “Thêm và cập nhật”.'
 const withCounts = (advice: string) => (change: DatasetChange) => ({ message: describeChange(change), change, advice })
 
 /** The user's own data on the server: its state, and every way to change it. */
@@ -65,7 +75,7 @@ export function useDataset(onChanged: () => void) {
   const changes = useRef(0)
   const busy = useRef(false)
   const replacing = mode === 'replace' && status?.places !== 0
-  const maxBytes = typeof status?.max_file_size === 'number' ? status.max_file_size : DEFAULT_MAX_FILE_BYTES
+  const maxBytes = typeof status?.max_file_size === 'number' ? status.max_file_size : Infinity
 
   const show = useCallback((next: NewNotice) => setNotice({ ...next, id: ++noticeId.current }), [])
 
@@ -111,7 +121,7 @@ export function useDataset(onChanged: () => void) {
   const run = useCallback(
     async function run(change: Change, typedKey?: string) {
       if (busy.current) return
-      const sentKey = typedKey ?? key.current
+      const sentKey = typedKey?.trim() ?? key.current
       const retry = (next: string) => void run(change, next)
       if (sentKey && !KEY_FORMAT.test(sentKey)) {
         return show({ state: 'failed', message: 'Khoá chỉ gồm chữ không dấu, số và ký hiệu.', retry })
@@ -127,7 +137,7 @@ export function useDataset(onChanged: () => void) {
         change.onDone?.()
         onChanged()
       } catch (cause) {
-        if (hasCode(cause, 'UNAUTHORIZED')) {
+        if (hasCode(cause, 'UNAUTHORIZED') && !change.isResumed) {
           key.current = ''
           show({ state: 'failed', ...problemOf(cause), detail: undefined, retry })
         } else {
@@ -145,6 +155,24 @@ export function useDataset(onChanged: () => void) {
     [onChanged, refresh, show],
   )
 
+  // A file that was being sent when the page was closed.
+  const resumed = useRef(false)
+  useEffect(() => {
+    if (resumed.current) return
+    resumed.current = true
+    void resumeFile().then(
+      (sent) =>
+        sent &&
+        run({
+          pending: `Đang nạp ${sent.file.name}…`,
+          send: () => sent.change,
+          done: withCounts(FIX_ROWS),
+          failed: (cause) => describeResumedFailure(cause, sent.file),
+          isResumed: true,
+        }),
+    )
+  }, [run])
+
   /** Keeps a file to be sent, unless the server would refuse it anyway. */
   const chooseFile = useCallback(
     (chosen: File | null) => {
@@ -160,9 +188,9 @@ export function useDataset(onChanged: () => void) {
   const upload = useCallback(
     (sent: File, mode: DatasetMode, deleteMissing = false) =>
       void run({
-        pending: `Đang nạp ${sent.name}…`,
+        pending: `Đang nạp ${sent.name}…${canLeaveWhileSending ? ' Bạn có thể đóng trang này.' : ''}`,
         send: (sentKey) => sendFile(sent, mode, deleteMissing, sentKey),
-        done: withCounts('Sửa các dòng này trong file rồi nạp lại bằng “Thêm và cập nhật”.'),
+        done: withCounts(FIX_ROWS),
         onDone: () => setFile(null),
         failed: (cause) => {
           // The browser would send neither this file nor a corrected one again, so it has to be chosen once more.

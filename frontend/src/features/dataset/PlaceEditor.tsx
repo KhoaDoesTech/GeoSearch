@@ -2,8 +2,8 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { getRows } from '../../shared/api/dataset'
 import { hasCode, problemOf, type Problem } from '../../shared/api/errors'
 import type { Place, Row } from '../../shared/api/types'
-import { isIdColumn } from '../../shared/lib/columns'
-import { ownIdOf, rowOfPlace, titleOf } from '../../shared/lib/place'
+import { isIdColumn, valueOf } from '../../shared/lib/columns'
+import { ownIdOf, rowOfPlace } from '../../shared/lib/place'
 import { Icon } from '../../shared/ui/Icon'
 import { Message } from '../../shared/ui/Message'
 import { Sheet } from '../../shared/ui/Sheet'
@@ -113,7 +113,7 @@ export function PlaceEditor({ place, dataset, onClose }: Props) {
         return setInvalid(fields.findIndex(({ column }) => isIdColumn(column)))
       }
     }
-    save([row, ...otherRows], place ? titleOf(place) : row.Name, onClose)
+    save([row, ...otherRows], valueOf(row, 'name'), onClose)
   }
 
   return (

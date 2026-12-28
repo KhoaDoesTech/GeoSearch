@@ -26,6 +26,13 @@ it('lists only the columns that are not shown elsewhere', () => {
   ])
 })
 
+it('lists a position only when it is not the one of the place', () => {
+  const place = placeOf({ point: '10.7,106.7' })
+  expect(otherColumns({ Point: '10.70,106.700' }, place)).toEqual([])
+  expect(otherColumns({ 'Vĩ độ': '10,70', 'Kinh độ': '106,70' }, place)).toEqual([])
+  expect(otherColumns({ Point: '10.8,106.8' }, place)).toEqual([['Point', '10.8,106.8']])
+})
+
 it('knows which row of an id the place is', () => {
   const rows = [
     { Id: 'CH-001', Name: 'Kho 1', Address: 'A', Point: '10.7731,106.7031' },
