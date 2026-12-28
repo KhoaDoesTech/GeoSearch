@@ -1,5 +1,6 @@
 // Turns the Markdown of the chapters into HTML. docs/README.md describes the syntax.
 import { Marked } from 'marked'
+import { highlightedLines, isLanguage } from './highlight.mjs'
 
 const CALLOUTS = { NOTE: 'Note', TIP: 'Tip', IMPORTANT: 'Important', WARNING: 'Warning' }
 const SHORT_CODE_LINES = 30
@@ -49,13 +50,12 @@ export function renderMarkdown({ chapters }) {
 
     code({ text, lang }) {
       const [, language, title] = (lang ?? '').match(/^(\S*)(?:\s+title="([^"]+)")?/)
-      const lines = text.split('\n')
-      const comments = /^(bash|sh|ini|dotenv|yaml|nginx|powershell|python)$/.test(language)
+      if (!isLanguage(language)) problems.push(`${chapter.name}.md: "${language}" is no language of lib/highlight.mjs`)
+      if (!title) problems.push(`${chapter.name}.md: the code "${text.slice(0, 40)}" has no title`)
+      const lines = isLanguage(language) ? highlightedLines(text, language, escapeHtml) : [escapeHtml(text)]
+      // Only the text between the tags may break.
       const html = lines
-        .map((line) => {
-          const comment = comments && /^\s*#/.test(line) ? ' class="comment"' : ''
-          return `<div${comment}>${breakable(escapeHtml(line)) || '<br>'}</div>`
-        })
+        .map((line) => `<div>${line.split(/(<[^>]+>)/).map((part) => (part.startsWith('<') ? part : breakable(part))).join('') || '<br>'}</div>`)
         .join('')
       const caption = title ? `<figcaption>${escapeHtml(title)}</figcaption>` : ''
       const size = lines.length <= SHORT_CODE_LINES ? 'short' : 'long'
@@ -141,6 +141,7 @@ export function renderMarkdown({ chapters }) {
   for (const { target, href, from } of links) {
     if (!targets.has(target)) problems.push(`${from}.md: the link ${href} leads nowhere`)
   }
+  problems.push(...findLonelyParts(headings))
   return { html, headings, problems }
 }
 
@@ -161,4 +162,12 @@ function uniqueAnchor(base, anchors) {
   for (let count = 1; anchors.has(anchor); count++) anchor = `${base}-${count}`
   anchors.add(anchor)
   return anchor
+}
+
+/** A section that is divided has at least two parts: 2.8.1 without 2.8.2 divides nothing. */
+function findLonelyParts(headings) {
+  const parts = Object.groupBy(headings.filter(({ depth }) => depth > 1 && depth <= 3), ({ number }) => number.replace(/\.\d+$/, ''))
+  return Object.values(parts)
+    .filter(({ length }) => length === 1)
+    .map(([{ number, title }]) => `${title} is the only part of its section, ${number.replace(/\.\d+$/, '')}`)
 }

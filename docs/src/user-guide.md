@@ -16,8 +16,8 @@ A new server has no places. The start page shows under **Kết quả lấy từ 
 
 ![The start page of a new server](images/page-start.png)
 
-- **Dữ liệu riêng:** press **Nạp file** and choose your file, or the sample `places-basic.xlsx` in the folder `import/samples` of GeoSearch. **Tải file mẫu** gives you a small file to fill in. After that, press one of the examples under **Tìm thử trong dữ liệu của bạn**.
-- **VietMap:** the link **Đăng ký khoá VietMap** opens the registration at VietMap. Your administrator enters the [key](deployment-guide.md#vietmap-key) on the server. Without it, the page searches only your own data.
+- **Dữ liệu riêng:** press **Nạp file** and choose your file, or the sample [places-basic.xlsx]({{repository}}/raw/main/backend/import/samples/places-basic.xlsx) with 100 made-up places. **Tải file mẫu** gives you a small file to fill in. After that, press one of the examples under **Tìm thử trong dữ liệu của bạn**.
+- **VietMap:** the link **Đăng ký khoá VietMap** opens the registration at VietMap. Your administrator enters the [key](installation-guide.md#vietmap-key) on the server. Without it, the page searches only your own data.
 
 ## Find a place
 
@@ -110,6 +110,19 @@ Rows that cannot be used are skipped, the others are loaded. Under **dòng bị 
 
 > [!WARNING]
 > **Thay toàn bộ** cannot be undone on the page. Keep the file you loaded before, or ask your administrator for a backup.
+
+### While a file is sent
+
+A large file takes a while. You can go on searching meanwhile.
+
+<!-- cols: 34 66 -->
+
+| When | What happens |
+|---|---|
+| You close the page, and its address starts with `https://` or `http://localhost` | The browser sends the rest, for up to about five minutes. Keep the browser itself open. The page shows the result when you open it again |
+| You close the page at another `http://` address | The file may not arrive. Keep the page open until the summary appears |
+| The connection is lost, or the server restarts | The page sends the file again by itself, for about 40 seconds |
+| The page says that loading was interrupted (**bị ngắt giữa chừng**) | Load the file again. No place is added twice |
 
 ### Add, change and delete one place
 

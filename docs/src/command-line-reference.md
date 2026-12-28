@@ -6,13 +6,14 @@ The program that runs the server also has commands. Every way to run GeoSearch i
 
 | Command | Purpose |
 |---|---|
-| [`check`](#check) | Check settings, port, data and folders, and say what to repair |
+| [`check`](#check) | Check settings, synonyms, port, data and folders, and say what to repair |
 | [`validate`](#validate) | Show what the server can use of a data file |
 | [`import`](#import) | Add, update or replace places from files |
 | [`delete`](#delete) | Delete places by their ids, or all places |
 | [`sync`](#sync) | Read the import folder and the database again |
 | [`status`](#status) | Show what the server holds and how it is set up |
 | [`search`](#search) | Try a search |
+| [`stop`](#stop) | Stop the server, also one that runs without a window |
 | `version`, `help` | Show the version, list the commands. `help import` explains one of them |
 
 Without a command, the program starts the server.
@@ -25,17 +26,17 @@ Without a command, the program starts the server.
 |---|---|
 | Windows, download or source code | `.\geosearch.cmd check` |
 | Linux and macOS, download or source code | `./geosearch.sh check` |
-| Docker, the server is running | `docker compose exec app geosearch check` |
+| Docker, the server is running | `docker compose exec app geosearch check`, in the folder of `docker-compose.yml` |
 | Docker, the server is stopped | `docker compose run --rm app check` |
 | JAR file | `java -jar geosearch-{{version}}.jar check` |
 
 `geosearch` alone is not a command of your system. Call the script in the main folder of GeoSearch, in PowerShell with `.\` in front. In the source code, run `start.ps1` or `start.sh` once before, because they build the program.
 
-The examples use `./geosearch.sh`. The scripts work from any folder: they take the settings beside the script, in the source code those of `backend`, and the files that you name from the folder where you are. The JAR file reads `.env` in the current folder.
+The examples use `./geosearch.sh`. A line with `$` is what you type, without the `$`. The lines below it are the answer. The scripts work from any folder: they take the settings beside the script, in the source code those of `backend`, and the files that you name from the folder where you are. The JAR file reads `.env` in the current folder.
 
 A container does not see the files of your machine. Send a file through the standard input, which is written as `-`:
 
-```bash
+```bash title="Send a file into the container"
 docker compose exec -T app geosearch import - < places.csv
 ```
 
@@ -66,16 +67,14 @@ PowerShell has no `<`. There, run it with `cmd /c 'docker compose … < places.c
 
 Run it before the first start, after a change of the settings, and when something does not work. It changes nothing and never shows keys or passwords.
 
-```bash
-./geosearch.sh check
-```
-
-```text
-OK       Settings   4 settings in .env
+```console title="One setting is wrong and one is misspelled"
+$ ./geosearch.sh check
+OK       Settings   4 settings in /opt/geosearch/.env
 WARNING  Settings   GEOSEARCH_PROT is no setting of GeoSearch and has no effect
                     Did you mean GEOSEARCH_PORT?
 PROBLEM  Settings   GEOSEARCH_WEB_ENABLED: must be true or false
                     The server does not start with it
+OK       Synonyms   /opt/geosearch/config/synonyms.txt
 OK       Port       8080 is free
 OK       Access     Changes need the admin key
 WARNING  VietMap    No key: only your own places are searched
@@ -89,17 +88,14 @@ Problems: 1, warnings: 2
 
 With a **warning** the server starts, but may not do what you want. With a **problem** it does not start, or a part of it does not work.
 
-`--vietmap` also sends one search to VietMap to try the [key](deployment-guide.md#vietmap-key). It counts for the quota.
+`--vietmap` also sends one search to VietMap to try the [key](installation-guide.md#vietmap-key). It counts for the quota.
 
 ### validate
 
 Reads files exactly as the server would. Nothing is sent or changed.
 
-```bash
-./geosearch.sh validate places.csv
-```
-
-```text
+```console title="Two rows cannot be used"
+$ ./geosearch.sh validate places.csv
 places.csv: 4 of 6 rows can be used, with 3 different ids
   Columns read:  Id (id), Name (name), Address (address), Point (point)
   Columns kept:  Phone
@@ -113,11 +109,10 @@ places.csv: 4 of 6 rows can be used, with 3 different ids
 
 ### import
 
-```bash
-./geosearch.sh import new-shops.csv exports/*.json
-```
+Sends files to the server:
 
-```text
+```console title="Two files, one with a row that is skipped"
+$ ./geosearch.sh import new-shops.csv exports/*.json
 new-shops.csv: added 4, replaced 0, removed 0, skipped 1
   Row 5: Id is empty
 exports/shops.json: added 100, replaced 0, removed 0, skipped 0
@@ -133,11 +128,10 @@ Places with a new id are added, those with a known id are replaced, and all othe
 
 - When one of several files is refused, the others are still sent, and the exit code is 1.
 - `--replace` takes only one file, because each would remove the places of the one before. Put several files into the import folder and use `sync`.
-- A file larger than `GEOSEARCH_MAX_UPLOAD_SIZE` also goes into the import folder.
 
 ### delete
 
-```bash
+```bash title="Delete two places, or all of them"
 ./geosearch.sh delete HM-00001 "Store 7/A"
 ./geosearch.sh delete --all --yes
 ```
@@ -154,19 +148,14 @@ Deletes the places with all their names, also in the database.
 
 ### sync
 
-```bash
-./geosearch.sh sync
-```
-
-Use it after files in the import folder or rows in the database were changed. When something cannot be read, the server keeps what it had, and the exit code is 1.
+Reads the import folder and the database again. Use it after files or rows were changed there. When something cannot be read, the server keeps what it had, and the exit code is 1.
 
 ### status
 
-```bash
-./geosearch.sh status
-```
+Shows what the server holds:
 
-```text
+```console title="A server without VietMap"
+$ ./geosearch.sh status
 Server         GeoSearch {{version}} at http://localhost:8080
 Rows           100
 Last change    2026-12-22 19:14:54 +07:00
@@ -176,18 +165,17 @@ Last read      2026-12-22 19:14:54 +07:00
 Skipped rows   0
 VietMap        off, no key
 Admin key      needed for changes
-Largest file   50 MB
+Largest file   4 GB
 ```
 
 The exit code is 1 when the server does not answer, is still loading, or could not read its data.
 
 ### search
 
-```bash
-./geosearch.sh search phong kham --limit 2 --sources dataset
-```
+Tries a search:
 
-```text
+```console title="The first two places for “phong kham”"
+$ ./geosearch.sh search phong kham --limit 2 --sources dataset
 #  Id        Name                                           Address
 1  HM-00015  Phòng Khám Phương Nam 413 Cách Mạng Tháng Tám  413 Cách Mạng Tháng Tám, Xã ...
 2  HM-00020  Phòng Khám Kim Liên 111 Phan Đình Phùng        111 Phan Đình Phùng, Xã Nghĩa Thành, ...
@@ -199,44 +187,78 @@ The exit code is 1 when the server does not answer, is still loading, or could n
 | `--focus` | Position of the user as `lat,lng`. Nearer places rank higher |
 | `--sources` | `dataset` for your places, `vietmap`, or both. Searches with VietMap count for its quota |
 
+### stop
+
+Stops the server that was started in the same folder: by a double click, in another window, or by a window that is closed.
+
+```console title="Windows, in the folder of GeoSearch"
+> .\geosearch.cmd stop
+GeoSearch on port 8080 was stopped
+```
+
+- It also finds the server after the port in the settings was changed. When several run in this folder, choose one with `--port 9090`.
+- When no server was stopped, the exit code is 1. Then see [Stop a server that you cannot find](installation-guide.md#stop-a-server-that-you-cannot-find).
+- The saved places stay. A change that is still being sent is not made.
+- A container and a service have their own commands, such as `docker compose stop`.
+
 ## Scheduled jobs
 
 These jobs load an export every night at 02:00. `validate` stops them when a row is wrong. Leave it out when such rows may be skipped. The commands never ask a question, and the scheduler sees the exit code.
 
+Put the script into the folder of GeoSearch, wherever that is, and write the path of your export into it.
+
+### Windows
+
+```bat title="nightly-import.cmd, in the folder of GeoSearch"
+@echo off
+cd /d "%~dp0"
+call geosearch.cmd validate D:\exports\places.csv >> logs\import.log 2>&1 || exit /b 1
+call geosearch.cmd import D:\exports\places.csv >> logs\import.log 2>&1 || exit /b 1
+```
+
+Then create the job in PowerShell as administrator, in the same folder:
+
+```powershell title="Every night at 02:00"
+$action = New-ScheduledTaskAction -Execute "$PWD\nightly-import.cmd"
+$trigger = New-ScheduledTaskTrigger -Daily -At 02:00
+Register-ScheduledTask -TaskName 'GeoSearch import' -Action $action -Trigger $trigger `
+    -User 'NT AUTHORITY\LOCAL SERVICE'
+```
+
+The job runs with few rights, under the account **Local Service**. It must be able to read the folder of GeoSearch and the export, and to write into `logs`. After [Start automatically with Windows](installation-guide.md#start-automatically-with-windows) it can do so in the folder of GeoSearch. Try the job once with `Start-ScheduledTask 'GeoSearch import'` and look into `logs\import.log`.
+
 ### Linux and macOS
 
-```bash title="/opt/geosearch/nightly-import.sh"
+```bash title="nightly-import.sh, in the folder of GeoSearch"
 #!/bin/sh
 set -e
-/opt/geosearch/geosearch.sh validate /srv/exports/places.csv
-/opt/geosearch/geosearch.sh import /srv/exports/places.csv
+cd "$(dirname "$0")"
+./geosearch.sh validate /srv/exports/places.csv
+./geosearch.sh import /srv/exports/places.csv
 ```
 
-```text title="crontab -e, for a user who may read .env"
-0 2 * * * /opt/geosearch/nightly-import.sh >> /opt/geosearch/logs/import.log 2>&1
+Run `chmod +x nightly-import.sh`, then `crontab -e` as a user who may read `.env`, and add this line with your path:
+
+```bash title="Every night at 02:00"
+0 2 * * * /home/anna/geosearch/nightly-import.sh >> /home/anna/geosearch/logs/import.log 2>&1
 ```
 
-With Docker, use these lines in the script. `-T` is needed because a job has no terminal:
+### Docker
 
-```bash
-cd /opt/geosearch
+Put the script beside `docker-compose.yml`. `-T` is needed because a job has no terminal:
+
+```bash title="nightly-import.sh, beside docker-compose.yml"
+#!/bin/sh
+set -e
+cd "$(dirname "$0")"
 docker compose exec -T app geosearch validate - < /srv/exports/places.csv
 docker compose exec -T app geosearch import - < /srv/exports/places.csv
 ```
 
-### Windows
+Run `chmod +x nightly-import.sh`, then `crontab -e` as a user who may run `docker`, and add this line with your path:
 
-```bat title="C:\GeoSearch\nightly-import.cmd"
-@echo off
-call C:\GeoSearch\geosearch.cmd validate D:\exports\places.csv || exit /b 1
-call C:\GeoSearch\geosearch.cmd import D:\exports\places.csv || exit /b 1
-```
-
-```powershell title="PowerShell as administrator"
-$action = New-ScheduledTaskAction -Execute 'cmd.exe' `
-    -Argument '/c C:\GeoSearch\nightly-import.cmd >> C:\GeoSearch\logs\import.log 2>&1'
-$trigger = New-ScheduledTaskTrigger -Daily -At 02:00
-Register-ScheduledTask -TaskName 'GeoSearch import' -Action $action -Trigger $trigger -User 'SYSTEM'
+```bash title="Every night at 02:00"
+0 2 * * * /home/anna/geosearch/nightly-import.sh >> /home/anna/geosearch/import.log 2>&1
 ```
 
 ## Messages
@@ -249,7 +271,7 @@ Register-ScheduledTask -TaskName 'GeoSearch import' -Action $action -Trigger $tr
 | `… does not answer like GeoSearch` | Another program or a proxy answers. Check the address and the port |
 | `The server does not accept the admin key` | Set `GEOSEARCH_ADMIN_KEY` to the key of that server. After a change of the key, restart the server |
 | `No secure connection to …` | The certificate has expired, belongs to another host name, or its authority is not known to Java |
-| `The file has 80 MB, the server takes 50 MB` | Raise `GEOSEARCH_MAX_UPLOAD_SIZE`, or use the import folder and `sync` |
+| `The file has 3 GB, the server takes 2 GB` | The limit is the [memory of the server](installation-guide.md#requirements). Give it more, or leave out columns that nobody needs |
 | `The proxy in front of … does not take files of this size` | Raise the limit of the [proxy](deployment-guide.md#https-with-a-reverse-proxy) |
 | Vietnamese letters are wrong in PowerShell variables or files | Run `[Console]::OutputEncoding = [Text.Encoding]::UTF8` first |
 | `java -jar` on Windows does not find names with Vietnamese letters | Use `geosearch.cmd` |

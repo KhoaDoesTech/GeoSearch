@@ -207,9 +207,9 @@ figure.code.short {
 figure.code figcaption {
   padding: 1.2mm 3mm;
   border-bottom: 0.25mm solid var(--line);
-  font-size: 7.8pt;
-  font-weight: 500;
-  color: var(--muted);
+  font-size: 8pt;
+  font-weight: 600;
+  color: var(--ink);
   break-after: avoid;
 }
 
@@ -239,8 +239,54 @@ pre div {
   text-indent: -4ch;
 }
 
-pre .comment {
+/* The parts of code, each readable on the tint and in black and white. */
+.hljs-comment {
   color: var(--muted);
+  font-style: italic;
+}
+
+.hljs-command,
+.hljs-keyword,
+.hljs-built_in,
+.hljs-type {
+  color: var(--blue);
+  font-weight: 600;
+}
+
+.hljs-attr,
+.hljs-section,
+.hljs-attribute {
+  color: #0b5f7a;
+}
+
+.hljs-string {
+  color: #1c6b40;
+}
+
+.hljs-number,
+.hljs-literal,
+.hljs-option,
+.hljs-params {
+  color: #9a4b00;
+}
+
+.hljs-variable {
+  color: #7a3289;
+}
+
+.hljs-good,
+.hljs-doubt,
+.hljs-bad {
+  font-weight: 600;
+  color: #1c6b40;
+}
+
+.hljs-doubt {
+  color: #9a4b00;
+}
+
+.hljs-bad {
+  color: #b3261e;
 }
 
 /* The command and the text that introduces it stay together. */
@@ -485,9 +531,9 @@ svg {
 .contents a {
   display: flex;
   align-items: baseline;
-  padding: 0.5mm 0;
-  font-size: 9.4pt;
-  line-height: 1.5;
+  padding: 0.2mm 0;
+  font-size: 9.2pt;
+  line-height: 1.42;
   color: var(--ink);
 }
 
