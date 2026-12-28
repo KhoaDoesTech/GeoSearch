@@ -14,7 +14,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
-/** .env.example lists every setting of the server and of Docker Compose, with its real default. */
+/** The templates .env.example list every setting with its real default. */
 class SettingsTest {
 
     /** The folder backend. Maven runs the tests in another one and names it. */
@@ -39,26 +39,24 @@ class SettingsTest {
     }
 
     @Test
-    void everySettingOfDockerComposeIsDocumentedWithItsDefault() {
-        assumeWholeProject();
-        for (String file : List.of("docker-compose.yml", "docker-compose.dev.yml", "packaging/docker-compose.yml")) {
-            assertThat(documented).as(file).containsAllEntriesOf(variables(OF_COMPOSE, ROOT.resolve(file)));
-        }
+    void noSettingIsDocumentedThatTheServerDoesNotRead() {
+        assertThat(documented.keySet().stream().filter(name -> name.startsWith("GEOSEARCH_")))
+                .isSubsetOf(variables(OF_SPRING, RESOURCES.resolve("application.yml")).keySet());
     }
 
     @Test
-    void noSettingIsDocumentedThatNothingReads() {
-        assumeWholeProject();
-        Map<String, String> used = variables(OF_SPRING, RESOURCES.resolve("application.yml"));
-        used.putAll(variables(OF_COMPOSE, ROOT.resolve("packaging/docker-compose.yml")));
+    void everySettingOfDockerIsDocumentedOnlyThereWithItsDefault() {
+        Path docker = ROOT.resolve("docker");
+        assumeThat(docker.resolve(".env.example")).as("only in the whole project").exists();
+        Path template = docker.resolve(".env.example");
+        Map<String, String> used = variables(
+                OF_COMPOSE, docker.resolve("docker-compose.yml"), docker.resolve("docker-compose.dev.yml"));
+        // Read by Compose itself: the database starts when it has a password.
+        used.put("COMPOSE_PROFILES", "${POSTGRES_PASSWORD:+db}");
+        Map<String, String> ofDocker = variables(DOCUMENTED, template);
 
-        assertThat(documented.keySet().stream().filter(name -> name.startsWith("GEOSEARCH_")))
-                .isSubsetOf(used.keySet());
-    }
-
-    /** The folder backend can also be used on its own. */
-    private static void assumeWholeProject() {
-        assumeThat(ROOT.resolve("packaging/docker-compose.yml")).exists();
+        assertThat(ofDocker).isEqualTo(used);
+        assertThat(ofDocker).doesNotContainKeys(documented.keySet().toArray(String[]::new));
     }
 
     /** By name. Fails when a file gives the same variable different defaults. */

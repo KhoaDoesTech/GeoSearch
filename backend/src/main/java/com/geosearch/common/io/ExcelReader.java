@@ -3,10 +3,11 @@ package com.geosearch.common.io;
 import com.geosearch.common.exception.ApiException;
 import com.geosearch.common.exception.ErrorCode;
 import com.geosearch.common.util.Decimals;
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.math.BigDecimal;
 import java.math.MathContext;
+import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -22,6 +23,7 @@ import org.dhatim.fastexcel.reader.ReadingOptions;
 import org.dhatim.fastexcel.reader.Row;
 import org.dhatim.fastexcel.reader.Sheet;
 import org.dhatim.fastexcel.reader.SheetVisibility;
+import org.springframework.core.io.InputStreamSource;
 
 /** The rows of the first sheet of a .xlsx file that is not hidden, with each cell as Excel shows it. */
 public final class ExcelReader implements TableReader {
@@ -38,14 +40,20 @@ public final class ExcelReader implements TableReader {
     private static final Pattern ERROR_VALUE =
             Pattern.compile("#(?:N/A|REF!|VALUE!|NAME\\?|DIV/0!|NUM!|NULL!|SPILL!|CALC!)");
     private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
-    /** The cells take a few times the memory of their XML, so a larger file could not be read anyway. */
-    private static final long MAX_UNPACKED = Runtime.getRuntime().maxMemory() / 4;
+    /** Rows are read one by one, so this only stops files that unpack to far more than there could be places. */
+    private static final long MAX_UNPACKED = Runtime.getRuntime().maxMemory();
+
+    /** Opens the file, a second time when it has to be read in another way. */
+    private interface Source {
+        ReadableWorkbook open(ReadingOptions options) throws IOException;
+    }
 
     @Override
-    public Table read(byte[] content, Limits limits) {
+    public Table read(Path file) throws IOException {
         try {
-            ExcelLimits.check(content, MAX_UNPACKED);
-            return readSheet(content, limits);
+            ExcelLimits.check(file, MAX_UNPACKED);
+            // As a file and not as a stream, which the library would keep in memory.
+            return readSheet(options -> new ReadableWorkbook(file.toFile(), options));
         } catch (ApiException e) {
             throw e;
         } catch (IOException | RuntimeException e) {
@@ -55,10 +63,19 @@ public final class ExcelReader implements TableReader {
         }
     }
 
-    private static Table readSheet(byte[] content, Limits limits) throws IOException {
-        try (ReadableWorkbook workbook = open(content); Stream<Row> stream = sheet(workbook).openStream()) {
+    /** For a file of GeoSearch itself, which needs no check. */
+    public static Table readTrusted(InputStreamSource file) throws IOException {
+        return readSheet(options -> {
+            try (InputStream in = file.getInputStream()) {
+                return new ReadableWorkbook(in, options);
+            }
+        });
+    }
+
+    private static Table readSheet(Source file) throws IOException {
+        try (ReadableWorkbook workbook = open(file); Stream<Row> stream = sheet(workbook).openStream()) {
             Iterator<Row> sheet = stream.iterator();
-            Table.Builder table = new Table.Builder(limits);
+            Table.Builder table = new Table.Builder();
             while (sheet.hasNext()) {
                 Row row = sheet.next();
                 table.add(row.getRowNum(), cells(row));
@@ -82,12 +99,12 @@ public final class ExcelReader implements TableReader {
         return cells;
     }
 
-    private static ReadableWorkbook open(byte[] content) throws IOException {
+    private static ReadableWorkbook open(Source file) throws IOException {
         try {
-            return new ReadableWorkbook(new ByteArrayInputStream(content), new ReadingOptions(true, false));
+            return file.open(new ReadingOptions(true, false));
         } catch (RuntimeException e) {
             // Some programs write no styles, which the library needs for number formats. Then there are none.
-            return new ReadableWorkbook(new ByteArrayInputStream(content), new ReadingOptions(false, false));
+            return file.open(new ReadingOptions(false, false));
         }
     }
 

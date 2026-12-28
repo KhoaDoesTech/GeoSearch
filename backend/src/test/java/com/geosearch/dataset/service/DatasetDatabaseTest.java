@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.geosearch.common.exception.ApiException;
 import com.geosearch.common.exception.ErrorCode;
-import com.geosearch.common.io.TableReader;
 import com.geosearch.dataset.config.DatasetProperties;
 import com.geosearch.dataset.dto.DatasetChangeResponse;
 import com.geosearch.dataset.importer.PlaceImporter;
@@ -15,9 +14,7 @@ import com.geosearch.place.model.Place;
 import com.geosearch.search.engine.PlaceSearchEngine;
 import com.geosearch.support.SampleData;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -27,6 +24,7 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.Duration;
 import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -63,15 +61,15 @@ class DatasetDatabaseTest {
     }
 
     private DatasetService service(String file) {
-        PlaceImporter importer = new PlaceImporter(SampleData.DIRECTORY, new TableReader.Limits(1_000, 50));
+        PlaceImporter importer = new PlaceImporter(SampleData.DIRECTORY);
         DatasetProperties.Database config = new DatasetProperties.Database(URL, "places", Duration.ofMinutes(1));
-        DatasetProperties properties = new DatasetProperties(1_000, 50, "", file, config);
-        return new DatasetService(engine, importer, new DatabasePlaceStore(config, 1_000, importer), properties,
+        DatasetProperties properties = new DatasetProperties("", file, config);
+        return new DatasetService(engine, importer, new DatabasePlaceStore(config, importer), properties,
                 new SimpleMeterRegistry());
     }
 
-    private static InputStream json(String body) {
-        return new ByteArrayInputStream(body.getBytes(StandardCharsets.UTF_8));
+    private Path json(String body) throws IOException {
+        return Files.writeString(folder.resolve("body-" + UUID.randomUUID() + ".tmp"), body);
     }
 
     @Test

@@ -18,6 +18,12 @@ import java.util.Map;
  */
 public record Table(List<List<String>> headers, List<Row> rows) {
 
+    /** As many as Excel has. A row with more is a file without line ends, which must not be read as one row. */
+    private static final int MAX_COLUMNS = 16_384;
+
+    /** Characters of one row, which is in memory as a whole. Longer is a file without line ends or quotes. */
+    static final int MAX_ROW_LENGTH = 8 << 20;
+
     /**
      * @param number as a spreadsheet shows it, or the position of a record counted from 1
      * @param columns one of the headers, the same object, so that rows only take the memory of their values
@@ -29,15 +35,15 @@ public record Table(List<List<String>> headers, List<Row> rows) {
     /**
      * The table of records, as of JSON or of a database query. A value is text, a number, a boolean or null.
      *
-     * @throws ApiException when a value is something else or a limit is exceeded
+     * @throws ApiException when a value is something else or the memory is not enough
      */
-    public static Table of(List<? extends Map<String, ?>> records, TableReader.Limits limits) {
-        Builder table = new Builder(limits);
+    public static Table of(List<? extends Map<String, ?>> records) {
+        Builder table = new Builder();
         records.forEach(table::add);
         return table.build();
     }
 
-    /** Takes the rows while they are read, and refuses more of them than the limits and the memory allow. */
+    /** Takes the rows while they are read, and refuses more of them than the memory allows. */
     static final class Builder {
 
         // What a row takes besides the characters of its values, and then the place that is made of it.
@@ -45,7 +51,6 @@ public record Table(List<List<String>> headers, List<Row> rows) {
         private static final long BYTES_PER_VALUE = 50;
         private static final long BYTES_PER_PLACE = 350;
 
-        private final TableReader.Limits limits;
         private final Map<List<String>, List<String>> headers = new LinkedHashMap<>();
         private final List<Row> rows = new ArrayList<>();
         /** Of a file, once its first row with a value was read. */
@@ -53,10 +58,6 @@ public record Table(List<List<String>> headers, List<Row> rows) {
         private int records;
         /** Of the rows since the free memory was last looked at. */
         private long added;
-
-        Builder(TableReader.Limits limits) {
-            this.limits = limits;
-        }
 
         /**
          * Takes a row of a file, of which the first one is the header. Passes over empty rows and the empty cells at the
@@ -87,12 +88,12 @@ public record Table(List<List<String>> headers, List<Row> rows) {
         }
 
         private List<String> header(List<String> columns) {
-            limits.check(rows.size(), columns.size());
+            requireColumns(columns.size());
             return headers.computeIfAbsent(columns, header -> header);
         }
 
         private void add(int number, List<String> columns, List<String> values) {
-            limits.check(rows.size() + 1, values.size());
+            requireColumns(values.size());
             rows.add(new Row(number, columns, values));
             added += BYTES_PER_ROW + values.stream()
                     .mapToLong(value -> value.isEmpty() ? Integer.BYTES : BYTES_PER_VALUE + 2L * value.length()).sum();
@@ -105,6 +106,19 @@ public record Table(List<List<String>> headers, List<Row> rows) {
         Table build() {
             FreeMemory.require(rows.size() * BYTES_PER_PLACE);
             return new Table(List.copyOf(headers.values()), rows);
+        }
+    }
+
+    static void requireColumns(int count) {
+        if (count > MAX_COLUMNS) {
+            throw new ApiException(ErrorCode.INVALID_DATA, "A row has more than " + MAX_COLUMNS + " columns");
+        }
+    }
+
+    static void requireLength(long characters, int row) {
+        if (characters > MAX_ROW_LENGTH) {
+            throw new ApiException(ErrorCode.INVALID_DATA, "Row " + row + " is longer than " + MAX_ROW_LENGTH
+                    + " characters");
         }
     }
 

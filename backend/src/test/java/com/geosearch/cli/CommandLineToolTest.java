@@ -58,7 +58,7 @@ class CommandLineToolTest {
         Finished check = run("check");
 
         assertThat(check.out())
-                .contains("5 settings in .env", "Not read in .env: line 4", "GEOSEARCH_PROT is no setting",
+                .contains("5 settings in " + folder.toRealPath().resolve(".env"), "Not read in .env: line 4", "GEOSEARCH_PROT is no setting",
                         "Did you mean GEOSEARCH_PORT?", "GEOSEARCH_WEB_ENABLED: must be true or false",
                         "Changes need the admin key", "The key is set")
                 .doesNotContain("line 4,", KEY, "secret-vietmap-key", "DEBUG", "\u001b");

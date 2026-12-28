@@ -13,7 +13,7 @@ body:
   - type: input
     attributes:
       label: Version
-      placeholder: 0.3.0, or the commit
+      placeholder: 0.4.0, or the commit
     validations: { required: true }
   - type: dropdown
     attributes:

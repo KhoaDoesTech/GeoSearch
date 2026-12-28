@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError } from '../../shared/api/errors'
-import { describeChange, describeCleared, describeSaveFailure, describeUploadFailure, explainSkipped, rejection } from './messages'
+import {
+  describeChange,
+  describeCleared,
+  describeResumedFailure,
+  describeSaveFailure,
+  describeUploadFailure,
+  explainSkipped,
+  rejection,
+} from './messages'
 
 const MAX = 1024
 const file = new File(['x'], 'kho.csv')
@@ -13,7 +21,7 @@ describe('rejection', () => {
   it('says why another file cannot be used', () => {
     expect(rejection(new File(['x'], 'anh.png'), MAX)).toMatch(/Hãy chọn file/)
     expect(rejection(new File([], 'a.csv'), MAX)).toBe('a.csv là file trống.')
-    expect(rejection(new File(['x'.repeat(MAX + 1)], 'a.csv'), MAX)).toMatch(/lớn hơn 1 KB/)
+    expect(rejection(new File(['x'.repeat(MAX + 1)], 'a.csv'), MAX)).toMatch(/lớn hơn bộ nhớ của máy chủ \(1 KB\)/)
   })
 })
 
@@ -57,7 +65,24 @@ describe('describeUploadFailure', () => {
     expect(failure('INVALID_REQUEST', 'Unexpected end')).toMatch(/không đúng cú pháp/)
   })
 
-  it('names the limit', () => expect(failure('PAYLOAD_TOO_LARGE')).toMatch(/lớn hơn 1 KB/))
+  it('names the limit', () => expect(failure('PAYLOAD_TOO_LARGE')).toMatch(/lớn hơn bộ nhớ của máy chủ \(1 KB\)/))
+})
+
+describe('describeResumedFailure', () => {
+  const failure = (...[code, detail]: [ConstructorParameters<typeof ApiError>[0], string?]) =>
+    describeResumedFailure(new ApiError(code, { status: 0 }, detail), file).message
+
+  it('names the file and says to choose it again', () => {
+    expect(failure('NETWORK_ERROR')).toMatch(/^Việc nạp kho\.csv bị ngắt giữa chừng\. Hãy nạp lại file/)
+    expect(failure('UNAUTHORIZED')).toBe(
+      'Chưa nạp được kho.csv. Cần khoá quản trị để thay đổi dữ liệu. Hãy chọn lại file để tiếp tục.',
+    )
+    expect(failure('DELETIONS_NOT_CONFIRMED')).toMatch(/kho\.csv.*Hãy chọn lại file để tiếp tục\.$/)
+  })
+
+  it('explains the content like any other upload', () => {
+    expect(failure('INVALID_DATA', 'There are no rows')).toMatch(/chưa có dòng dữ liệu nào\.$/)
+  })
 })
 
 describe('describeChange', () => {

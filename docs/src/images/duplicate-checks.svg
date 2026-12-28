@@ -35,7 +35,7 @@ svg .light { fill: #fff; }
 <path class="line dashed" d="M431 47V78" marker-end="url(#head)"/>
 <rect class="box main" x="541" y="1" width="138" height="46" rx="5"/>
 <text class="name light" x="610" y="21" text-anchor="middle">One entry</text>
-<text class="small light" x="610" y="36" text-anchor="middle">yours, with their ids</text>
+<text class="small light" x="610" y="36" text-anchor="middle">yours, with your id</text>
 <rect class="area" x="1" y="79" width="500" height="46" rx="5"/>
 <text class="name" x="251" y="99" text-anchor="middle">Both entries stay</text>
 <text class="small" x="251" y="114" text-anchor="middle">Something differs, or it is not certain</text>

@@ -12,11 +12,10 @@ cd /d "%~dp0"
 set program=runtime\bin\java.exe
 set jar=geosearch.jar
 if exist runtime goto found
+if not exist backend goto alone
 cd backend
 set jar=target\geosearch.jar
 if not exist %jar% echo The server is not built yet. Run this first: powershell -ExecutionPolicy Bypass -File start.ps1& exit /b 1
-rem Without backend\.env, the .env of the main folder is read.
-if not exist .env if exist ..\.env set "SPRING_CONFIG_IMPORT=optional:file:../.env[.env]"
 set program=java
 if defined JAVA_HOME set "program=%JAVA_HOME%\bin\java.exe"
 :found
@@ -41,9 +40,15 @@ rem After a double click the window would close before the reason of a failed st
 if not "%result%"=="0" if /i "%started:~-5%"==".cmd " pause
 exit /b %result%
 
+:alone
+rem As when it is opened inside the ZIP file.
+echo The other files of GeoSearch are not here. Unpack the whole ZIP file, then start geosearch.cmd in the new folder
+if /i "%started:~-5%"==".cmd " pause
+exit /b 1
+
 :folder
 rem Java for Windows does not start from a path with letters such as those of Vietnamese.
 if "%program%"=="runtime\bin\java.exe" (
-    %program% -version >nul 2>&1 || echo Java cannot start from this folder. Move GeoSearch to a path with English letters only, such as C:\GeoSearch
+    %program% -version >nul 2>&1 || echo Java cannot start from this folder. Move GeoSearch to a path with English letters only
 )
 exit /b 0

@@ -34,6 +34,7 @@ class ErrorPageController implements ErrorController {
             case 400 -> "The request is not allowed. A path cannot have //, \\, ; or % in it, also not encoded";
             case 404 -> "There is no such resource";
             case 405 -> "This method is not supported";
+            case 408 -> "The request did not arrive completely, the connection was too slow or broke. Send it again";
             default -> "The request cannot be answered";
         });
         problem.setProperty("code", ErrorCode.of(status).name());

@@ -26,7 +26,7 @@
 
   <properties>
     <!-- A release sets its own: -Drevision=1.2.0 -->
-    <revision>0.3.0-SNAPSHOT</revision>
+    <revision>0.4.0-SNAPSHOT</revision>
     <java.version>21</java.version>
     <lucene.version>10.6.1</lucene.version>
     <fastexcel.version>0.20.4</fastexcel.version>
@@ -162,6 +162,30 @@
             <goals>
               <goal>build-info</goal>
             </goals>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <artifactId>maven-resources-plugin</artifactId>
+        <executions>
+          <!-- The built-in synonyms, for a server without config/synonyms.txt. -->
+          <execution>
+            <id>synonyms</id>
+            <phase>process-resources</phase>
+            <goals>
+              <goal>copy-resources</goal>
+            </goals>
+            <configuration>
+              <outputDirectory>${project.build.outputDirectory}</outputDirectory>
+              <resources>
+                <resource>
+                  <directory>${project.basedir}/config</directory>
+                  <includes>
+                    <include>synonyms.txt</include>
+                  </includes>
+                </resource>
+              </resources>
+            </configuration>
           </execution>
         </executions>
       </plugin>

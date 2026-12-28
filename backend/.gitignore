@@ -2,8 +2,12 @@
 /target/
 
 # Settings with secrets. Only the example is shared.
-.env
-.env.*
+.env*
+env
+env.txt
+*.env
+Copy of .env*
+secrets/
 !.env.example
 
 # Logs, saved places and files to import stay out of git, their folders and the samples stay in it.

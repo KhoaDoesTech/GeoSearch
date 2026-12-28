@@ -93,14 +93,14 @@ class SearchServiceTest {
                             tuple("Chợ Lớn", SearchResult.Source.VIETMAP, MatchType.PARTIAL));
             Ranked own = response.results().get(0);
             assertThat(own.score().value()).isEqualTo(1);
-            assertThat(own.result().payload()).isEqualTo(PAYLOAD);
+            assertThat(own.result().id()).isEqualTo("c1");
             assertThat(own.result().point()).isEqualTo("20.95,105.7");
             assertThat(own.result().info().refId()).isNull();
             Ranked external = response.results().get(1);
             assertThat(external.score().value()).as("same words, same score").isEqualTo(1);
             assertThat(external.result().info().refId()).isEqualTo("exact");
             assertThat(external.result().point()).isNull();
-            assertThat(external.result().payload()).isNull();
+            assertThat(external.result().id()).isNull();
             assertThat(external.result().info().distance()).as("no distance without a focus").isNull();
             assertThat(response.datasetError()).isNull();
             assertThat(response.vietmapError()).isNull();
@@ -306,7 +306,7 @@ class SearchServiceTest {
                     .singleElement()
                     .satisfies(r -> {
                         assertThat(r.result().source()).isEqualTo(SearchResult.Source.DATASET);
-                        assertThat(r.result().payload()).isEqualTo(PAYLOAD);
+                        assertThat(r.result().id()).isEqualTo("c1");
                     });
         }
     }

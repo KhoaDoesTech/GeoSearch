@@ -4,6 +4,6 @@
   "image": "ghcr.io/khoadoestech/geosearch",
   "register": "https://maps.vietmap.vn/console-v2/register",
   "pricing": "https://maps.vietmap.vn/web#pricingSection",
-  "tests": "1,542",
+  "tests": "1,638",
   "coverage": "96% of the lines, 92% of the branches"
 }

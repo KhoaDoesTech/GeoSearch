@@ -1,13 +1,12 @@
-package com.geosearch.cli.support;
+package com.geosearch.common.config;
 
-import com.geosearch.cli.config.Settings;
 import java.io.File;
 
 /** How the user calls the commands, so that every command in a message can be typed as it is shown. */
 public final class Program {
 
     private static final String NAME =
-            System.getenv().getOrDefault(Settings.OF_THE_SCRIPTS + "NAME", nameFor(System.getProperty("java.class.path")));
+            System.getenv().getOrDefault(EnvFile.OF_THE_SCRIPTS + "NAME", nameFor(System.getProperty("java.class.path")));
 
     private Program() {
     }

@@ -33,9 +33,11 @@ public record SearchCriteria(
     /** How much the phrase signal keeps when a place has other accents, or leaves out a word that says what it is. */
     private static final double NOT_AS_TYPED = 0.8;
 
+    public static final AccentedWord STREET = AccentedWord.of("đường");
+
     /** The first one that was typed counts: "Phố Núi đường Lê Lợi". */
     private static final List<AccentedWord> STREETS =
-            List.of(AccentedWord.of("đường"), AccentedWord.of("duong"), AccentedWord.of("phố"));
+            List.of(STREET, AccentedWord.of("duong"), AccentedWord.of("phố"));
 
     /** Without accents it mostly is "phở", but not behind the number of a house: "8 pho hang bac". */
     private static final AccentedWord PHO = AccentedWord.of("pho");
@@ -60,7 +62,7 @@ public record SearchCriteria(
     public static SearchCriteria of(String text, GeoPoint focus, AdminAreas wanted, ScoringWeights weights) {
         List<AccentedWord> typed = TextNormalizer.typedWords(
                 BEFORE_HOUSE_NUMBER.matcher(TextNormalizer.normalize(text)).replaceFirst(""));
-        List<String> words = TextNormalizer.searchWordsOfEach(typed.stream().map(AccentedWord::plain).toList()).stream()
+        List<String> words = TextNormalizer.queryWordsOfEach(typed.stream().map(AccentedWord::plain).toList()).stream()
                 .flatMap(List::stream).toList();
         return new SearchCriteria(words, JoinedWords.of(typed),
                 typed.stream().anyMatch(AccentedWord::hasAccents) ? typed : List.of(),
@@ -180,6 +182,18 @@ public record SearchCriteria(
         return corrected.equals(spelled)
                 ? typed
                 : Math.max(typed, place.phrase(corrected, starts) * PlaceText.TYPO);
+    }
+
+    /** Whether "đường" was typed with its accents and a name after it, but not that of "đường An Dương Vương". */
+    public boolean namesStreet() {
+        int position = accented.indexOf(STREET);
+        return position >= 0 && position < accented.size() - 1
+                && accented.stream().filter(word -> word.plain().equals(STREET.plain())).count() == 1;
+    }
+
+    /** Of a place that only has the word for a street as the "Dương" of its name: "Ánh Dương Trần Phú". */
+    public Score withoutStreet(Score score, Double distanceKm) {
+        return notByName(score, NOT_AS_TYPED, distanceKm);
     }
 
     /**

@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
-import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -44,43 +43,9 @@ public final class TextNormalizer {
     private static final String APOSTROPHES = "'\u2018\u2019\u02BC";
     private static final String TONES = "\u0300\u0301\u0303\u0309\u0323";
 
-    /** How a short form is written out, as the words that are compared and with their accents. */
-    private record Written(List<String> plain, List<String> accented) {
-    }
-
-    // Short forms that people write and type. Those of units only mean one before a number or a name: a single "p" at
-    // the end can be the start of a word that is still being typed.
-    private static final Map<String, String> NUMBERED_UNITS = Map.of("p", "phuong", "q", "quan");
-    private static final Map<String, AccentedWord> ACCENTED_UNITS =
+    /** The units that can have a number instead of a name. */
+    static final Map<String, AccentedWord> NUMBERED_UNITS =
             Map.of("phuong", AccentedWord.of("phường"), "quan", AccentedWord.of("quận"));
-    private static final Map<String, Written> UNITS = Map.ofEntries(
-            written("p", "phường"), written("q", "quận"), written("tp", "thành phố"), written("tx", "thị xã"));
-    private static final Map<String, Written> CITIES = Map.ofEntries(
-            written("hcm", "hồ chí minh"), written("tphcm", "thành phố hồ chí minh"), written("hn", "hà nội"));
-    /** Other ways to write the same, clear at any place of a text. */
-    private static final Map<String, Written> SAME_WORDS = Map.ofEntries(
-            written("bv", "bệnh viện"), written("ks", "khách sạn"), written("dh", "đại học"),
-            written("kcn", "khu công nghiệp"), written("ubnd", "uỷ ban nhân dân"),
-            written("thpt", "trung học phổ thông"), written("ptth", "trung học phổ thông"),
-            written("thcs", "trung học cơ sở"), written("dhyd", "đại học y dược"), written("tw", "trung ương"),
-            written("cty", "công ty"), written("tmcp", "thương mại cổ phần"), written("pgd", "phòng giao dịch"),
-            written("ctcp", "công ty cổ phần"), written("dntn", "doanh nghiệp tư nhân"), written("htx", "hợp tác xã"),
-            written("tm", "thương mại"), written("dv", "dịch vụ"), written("tmdv", "thương mại dịch vụ"),
-            written("sx", "sản xuất"), written("xnk", "xuất nhập khẩu"),
-            written("bvdk", "bệnh viện đa khoa"), written("pkdk", "phòng khám đa khoa"), written("mn", "mầm non"),
-            written("chxd", "cửa hàng xăng dầu"), written("vlxd", "vật liệu xây dựng"),
-            written("tttm", "trung tâm thương mại"), written("vpcc", "văn phòng công chứng"),
-            written("ktx", "ký túc xá"), written("kdc", "khu dân cư"), written("kdt", "khu đô thị"),
-            written("nvh", "nhà văn hóa"), written("tyt", "trạm y tế"), written("ttyt", "trung tâm y tế"),
-            written("bx", "bến xe"), written("cv", "công viên"), written("gx", "giáo xứ"),
-            written("vn", "việt nam"), written("vietnam", "việt nam"),
-            // Also while they are being typed, otherwise the results would disappear for some letters.
-            written("caf", "cà phê"), written("cafe", "cà phê"), written("cof", "cà phê"),
-            written("coff", "cà phê"), written("coffe", "cà phê"), written("coffee", "cà phê"));
-    /** A university, but "ĐH 409" is a road. */
-    private static final String ALSO_A_ROAD = "dh";
-    /** "TP Bank" is no city, also while it is being typed. */
-    private static final String BANK = "bank";
     /**
      * "Đ. Lê Lợi", "H.Củ Chi" and "X. Bình Hưng". One letter says little, so it needs its dot, except "Đ". In "J.H. Kim"
      * it belongs to a name.
@@ -98,11 +63,6 @@ public final class TextNormalizer {
             "(ngh|ng|gh|gi|ch|kh|nh|ph|th|tr|qu|[bcdghklmnprstvx])?[aeiouy]{1,3}(ch|nh|ng|[cmnpt])?");
 
     private TextNormalizer() {
-    }
-
-    private static Map.Entry<String, Written> written(String word, String accented) {
-        return Map.entry(word, new Written(
-                List.of(removeAccents(accented).split(" ")), List.of(accented.split(" "))));
     }
 
     /**
@@ -188,7 +148,7 @@ public final class TextNormalizer {
         return c >= '0' && c <= '9';
     }
 
-    private static boolean isNumber(String word) {
+    static boolean isNumber(String word) {
         for (int i = 0; i < word.length(); i++) {
             if (!isDigit(word.charAt(i))) {
                 return false;
@@ -252,19 +212,24 @@ public final class TextNormalizer {
 
     /** The words of a query with their accents, and only what {@link #withFullForms} writes out. */
     public static List<AccentedWord> typedWords(String text) {
-        return tokens(ACCENTED, withFullForms(normalize(text))).stream().map(AccentedWord::of).toList();
+        return accentedTokens(text).stream().map(AccentedWord::of).toList();
     }
 
     /** The words of {@link #searchWords} with their accents: "Cafe Q.5" has the words "cà", "phê" and "quận" too. */
     public static List<AccentedWord> accentedSearchWords(String text) {
-        List<String> accented = tokens(ACCENTED, withFullForms(normalize(text)));
+        List<String> accented = accentedTokens(text);
         List<String> plain = accented.stream().map(TextNormalizer::removeAccents).toList();
-        return flat(writtenOut(plain, accented, Written::accented)).stream().map(AccentedWord::of).toList();
+        return Synonyms.current().writtenOut(new Synonyms.Form(plain, accented), false).stream()
+                .flatMap(form -> form.accented().stream()).map(AccentedWord::of).toList();
     }
 
     /** Lower-case words without accents: "Chợ Phượng" becomes [cho, phuong]. Emoji are tokens too, but not words. */
     public static List<String> words(String text) {
         return tokens(ANALYZER, normalize(text));
+    }
+
+    static List<String> accentedTokens(String text) {
+        return tokens(ACCENTED, withFullForms(normalize(text)));
     }
 
     private static List<String> tokens(Analyzer analyzer, String text) {
@@ -294,9 +259,27 @@ public final class TextNormalizer {
         return flat(searchWordsOfEach(tokens(ANALYZER, withFullForms(normalize(text)))));
     }
 
-    /** The search words that each of these words stands for: [q5, hcm] are [quan, 5] and [ho, chi, minh]. */
-    public static List<List<String>> searchWordsOfEach(List<String> words) {
-        return writtenOut(words, words, Written::plain);
+    /**
+     * The search words that each of these words stands for: [q5, hcm] are [quan, 5] and [ho, chi, minh]. When several
+     * words stand for something together, the first one has all of it.
+     */
+    private static List<List<String>> searchWordsOfEach(List<String> words) {
+        return wordsOfEach(words, false);
+    }
+
+    /** The same for a query, whose last word can be the start of a short form: [cof] is [ca, phe]. */
+    public static List<List<String>> queryWordsOfEach(List<String> words) {
+        return wordsOfEach(words, true);
+    }
+
+    private static List<List<String>> wordsOfEach(List<String> words, boolean typed) {
+        return Synonyms.current().writtenOut(new Synonyms.Form(words, words), typed).stream()
+                .map(Synonyms.Form::plain).toList();
+    }
+
+    /** Other words by which a place with these search words is found: "sài gòn" for [thanh, pho, ho, chi, minh]. */
+    public static List<AccentedWord> alternatives(List<String> searchWords) {
+        return Synonyms.current().alternatives(searchWords);
     }
 
     /**
@@ -318,7 +301,7 @@ public final class TextNormalizer {
         List<String> search = flat(searchWordsOfEach(tokens(ANALYZER, inFull)));
         return new Spellings(search, Stream.of(
                         flat(searchWordsOfEach(written)),
-                        haveOtherSpelling(written) ? written : List.<String>of(),
+                        Synonyms.current().haveOtherSpelling(new Synonyms.Form(written, written)) ? written : List.<String>of(),
                         search.stream().map(TextNormalizer::withOtherI).toList(),
                         search.stream().map(TextNormalizer::withoutDots).toList(),
                         flat(searchWordsOfEach(tokens(ANALYZER, DayStreets.otherForm(inFull)))))
@@ -341,48 +324,13 @@ public final class TextNormalizer {
         return words.stream().flatMap(List::stream).toList();
     }
 
-    /**
-     * What each word is written out as.
-     *
-     * @param words without accents, which decide what is a short form
-     * @param kept the same words as they are returned
-     */
-    private static List<List<String>> writtenOut(
-            List<String> words, List<String> kept, Function<Written, List<String>> spelling) {
-        List<List<String>> written = new ArrayList<>(words.size());
-        for (int i = 0; i < words.size(); i++) {
-            String word = words.get(i);
-            String previous = i > 0 ? words.get(i - 1) : "";
-            String next = i + 1 < words.size() ? words.get(i + 1) : "";
-            if (isGluedUnit(word)) {
-                List<String> unit = new ArrayList<>(spelling.apply(UNITS.get(word.substring(0, 1))));
-                unit.add(withoutLeadingZeros(word.substring(1)));
-                written.add(unit);
-            } else if (UNITS.containsKey(word) && !next.isEmpty() && !next.equals(BANK)
-                    && !(i + 2 == words.size() && next.length() > 2 && BANK.startsWith(next))) {
-                written.add(spelling.apply(UNITS.get(word)));
-            } else if (isNumber(word)
-                    && (NUMBERED_UNITS.containsKey(previous) || NUMBERED_UNITS.containsValue(previous))) {
-                written.add(List.of(withoutLeadingZeros(word)));
-            } else if (CITIES.containsKey(word)) {
-                written.add(spelling.apply(CITIES.get(word)));
-            } else if (SAME_WORDS.containsKey(word) && !(word.equals(ALSO_A_ROAD) && isNumber(next))) {
-                written.add(spelling.apply(SAME_WORDS.get(word)));
-            } else {
-                written.add(List.of(kept.get(i)));
-            }
+    /** Where the digits at the end of a word start. */
+    static int numberAt(String word) {
+        int start = word.length();
+        while (start > 0 && isDigit(word.charAt(start - 1))) {
+            start--;
         }
-        return written;
-    }
-
-    private static boolean haveOtherSpelling(List<String> words) {
-        for (int i = 0; i < words.size(); i++) {
-            boolean beforeName = i + 1 < words.size() && !isNumber(words.get(i + 1));
-            if (SAME_WORDS.containsKey(words.get(i)) || beforeName && NUMBERED_UNITS.containsKey(words.get(i))) {
-                return true;
-            }
-        }
-        return false;
+        return start;
     }
 
     /**
@@ -401,14 +349,16 @@ public final class TextNormalizer {
         List<String> words = words(text);
         List<AccentedWord> typed = accentedWords(text);
         List<NumberedUnit> units = new ArrayList<>();
+        Synonyms synonyms = Synonyms.current();
         for (int i = 0; i < words.size(); i++) {
             String word = words.get(i);
-            if (isGluedUnit(word)) {
-                units.add(new NumberedUnit(NUMBERED_UNITS.get(word.substring(0, 1)),
-                        withoutLeadingZeros(word.substring(1)), i == words.size() - 1));
+            Synonyms.Form glued = synonyms.gluedUnit(word);
+            if (glued != null) {
+                units.add(new NumberedUnit(glued.plain().getFirst(), glued.plain().getLast(), i == words.size() - 1));
             } else if (i + 1 < words.size() && isNumber(words.get(i + 1))) {
-                String kind = NUMBERED_UNITS.getOrDefault(word, word);
-                AccentedWord written = ACCENTED_UNITS.get(kind);
+                Synonyms.Form unit = synonyms.numberedUnit(word);
+                String kind = unit == null ? word : unit.plain().getFirst();
+                AccentedWord written = NUMBERED_UNITS.get(kind);
                 if (written != null && (!typed.get(i).hasAccents() || typed.get(i).matches(written, false))) {
                     units.add(new NumberedUnit(kind, withoutLeadingZeros(words.get(i + 1)), i + 2 == words.size()));
                 }
@@ -418,10 +368,10 @@ public final class TextNormalizer {
     }
 
     public static boolean isGluedUnit(String word) {
-        return word.length() > 1 && NUMBERED_UNITS.containsKey(word.substring(0, 1)) && isNumber(word.substring(1));
+        return Synonyms.current().gluedUnit(word) != null;
     }
 
-    private static String withoutLeadingZeros(String number) {
+    static String withoutLeadingZeros(String number) {
         int start = 0;
         while (start < number.length() - 1 && number.charAt(start) == '0') {
             start++;

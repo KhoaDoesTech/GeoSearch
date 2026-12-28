@@ -7,8 +7,12 @@ frontend/dist/
 *.log
 
 # Settings with secrets. Only the examples are shared.
-.env
-.env.*
+.env*
+env
+env.txt
+*.env
+Copy of .env*
+secrets/
 !.env.example
 
 # Lock files that Excel keeps while a file is open.

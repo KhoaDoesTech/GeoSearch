@@ -14,7 +14,7 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 import jakarta.annotation.PostConstruct;
 import java.io.IOException;
-import java.io.InputStream;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -192,20 +192,20 @@ public class DatasetService {
     }
 
     /** Replaces the places with those of a .xlsx, .csv or .json file. When it cannot be used, nothing changes. */
-    public DatasetChangeResponse replace(InputStream content, boolean deleteMissing) throws IOException {
-        return replace(() -> importer.read(content), deleteMissing);
+    public DatasetChangeResponse replace(Path file, boolean deleteMissing) throws IOException {
+        return replace(() -> importer.read(file), deleteMissing);
     }
 
-    public DatasetChangeResponse replaceJson(InputStream body, boolean deleteMissing) throws IOException {
-        return replace(() -> importer.readJson(body), deleteMissing);
+    public DatasetChangeResponse replaceJson(Path file, boolean deleteMissing) throws IOException {
+        return replace(() -> importer.readJson(file), deleteMissing);
     }
 
-    public DatasetChangeResponse upsert(InputStream content) throws IOException {
-        return upsert(() -> importer.read(content));
+    public DatasetChangeResponse upsert(Path file) throws IOException {
+        return upsert(() -> importer.read(file));
     }
 
-    public DatasetChangeResponse upsertJson(InputStream body) throws IOException {
-        return upsert(() -> importer.readJson(body));
+    public DatasetChangeResponse upsertJson(Path file) throws IOException {
+        return upsert(() -> importer.readJson(file));
     }
 
     /**

@@ -20,7 +20,7 @@ svg .light { fill: #fff; }
 <rect class="box" x="1" y="22" width="330" height="88" rx="5"/>
 <text class="name" x="16" y="46">Siêu Thị Mini Mỹ Hạnh Trần Phú</text>
 <text class="small" x="16" y="64">319 Điện Biên Phủ, Xã Minh Thạnh, TP Hồ Chí Minh</text>
-<text class="small" x="16" y="79">7.9 km · Open 24/7</text>
+<text class="small" x="16" y="79">7.9 km</text>
 <rect class="box main" x="250" y="82" width="70" height="19" rx="9"/>
 <text class="small light" x="285" y="95" text-anchor="middle">Your place</text>
 <rect class="box" x="1" y="140" width="330" height="88" rx="5"/>
@@ -35,14 +35,14 @@ svg .light { fill: #fff; }
 <path class="line dashed" d="M278 61H392"/>
 <text font-family="JetBrains Mono" font-size="10" x="400" y="64" xml:space="preserve">address</text>
 <text class="small" x="520" y="64">empty when unknown</text>
-<path class="line dashed" d="M124 76H392"/>
-<text font-family="JetBrains Mono" font-size="10" x="400" y="79" xml:space="preserve">distance, payload</text>
-<text class="small" x="520" y="79">kilometres, your columns</text>
+<path class="line dashed" d="M58 76H392"/>
+<text font-family="JetBrains Mono" font-size="10" x="400" y="79" xml:space="preserve">distance</text>
+<text class="small" x="520" y="79">kilometres</text>
 <path class="line dashed" d="M322 91H392"/>
 <text font-family="JetBrains Mono" font-size="10" x="400" y="94" xml:space="preserve">source</text>
 <text class="small" x="520" y="94">dataset</text>
 <text class="name" x="400" y="122">Remember</text>
-<text font-family="JetBrains Mono" font-size="10" x="472" y="122" xml:space="preserve">id, point</text>
+<text font-family="JetBrains Mono" font-size="10" x="472" y="122" xml:space="preserve">ref_id, point</text>
 <path class="line dashed" d="M82 160H392"/>
 <text font-family="JetBrains Mono" font-size="10" x="400" y="163" xml:space="preserve">name</text>
 <text class="small" x="520" y="163"></text>

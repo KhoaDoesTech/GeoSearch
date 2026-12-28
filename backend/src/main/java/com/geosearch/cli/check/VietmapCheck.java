@@ -1,7 +1,7 @@
 package com.geosearch.cli.check;
 
 import com.geosearch.cli.config.Settings;
-import com.geosearch.cli.support.Program;
+import com.geosearch.common.config.Program;
 import com.geosearch.vietmap.client.VietmapClient;
 import com.geosearch.vietmap.config.VietmapProperties;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;

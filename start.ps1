@@ -1,10 +1,11 @@
 <#
 .SYNOPSIS
-    Starts the backend and the web page of GeoSearch together. Ctrl+C stops both.
+    Builds GeoSearch from the source code and starts it. Ctrl+C stops it.
 .DESCRIPTION
     Needs Java 21 and Node.js 22.12 or newer. All settings are optional, they are read from backend/.env, see
     backend/.env.example. -BackendOnly starts the API without the web page and needs no Node.js. -Database also starts
-    a PostgreSQL with sample places (docker-compose.dev.yml, needs Docker) and loads the places from it.
+    a PostgreSQL with sample places (needs Docker) and loads the places from it. The port is GEOSEARCH_PORT or 8080,
+    -BackendPort chooses another.
 .EXAMPLE
     .\start.ps1
 .EXAMPLE
@@ -16,8 +17,7 @@
 param(
     [switch]$BackendOnly,
     [switch]$Database,
-    [int]$BackendPort = 0,
-    [int]$FrontendPort = 0
+    [string]$BackendPort
 )
 
 $ErrorActionPreference = 'Stop'
@@ -49,23 +49,15 @@ function Find-Java {
 }
 
 function Assert-Node {
-    if (-not (Get-Command node -ErrorAction SilentlyContinue)) { throw 'Node.js 22.12 or newer is needed. Install it, then open a new terminal.' }
+    if (-not (Get-Command node -ErrorAction SilentlyContinue)) { throw 'Node.js 22.12 or newer is needed. For the API alone: start.ps1 -BackendOnly' }
     $version = [version]((node --version).TrimStart('v') -split '-')[0]
     if ($version -lt [version]'22.12') { throw "Node.js 22.12 or newer is needed, found $version." }
 }
 
-# The settings of backend/.env, or else of .env, which was their place before, for the variables that are not set yet.
+# The settings of backend/.env for the variables that are not set yet.
 function Import-Settings {
     $file = Join-Path $backendDir '.env'
-    if (-not (Test-Path $file)) {
-        $file = Join-Path $PSScriptRoot '.env'
-        if (-not (Test-Path $file)) { return }
-        # For the server itself, which also knows which settings can be empty on purpose.
-        if (-not $env:SPRING_CONFIG_IMPORT) {
-            $env:SPRING_CONFIG_IMPORT = 'optional:file:../.env[.env]'
-            'SPRING_CONFIG_IMPORT'
-        }
-    }
+    if (-not (Test-Path $file)) { return }
     foreach ($line in Get-Content $file -Encoding UTF8) {
         if ($line -notmatch '^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$') { continue }
         $name, $value = $Matches[1], $Matches[2]
@@ -80,53 +72,68 @@ function Import-Settings {
 
 function Assert-PortFree([int]$Port) {
     if (Get-NetTCPConnection -State Listen -LocalPort $Port -ErrorAction SilentlyContinue) {
-        throw "Port $Port is in use. Stop the program that uses it, or choose another with -BackendPort or -FrontendPort."
+        throw "Port $Port is in use. Stop the program that uses it, or choose another with -BackendPort."
     }
 }
 
-# Also after an update of the code that changed the dependencies.
-function Install-Page {
+# The build of the backend puts the page into the jar.
+function Build-Page {
     $installed = Get-Item (Join-Path $frontendDir 'node_modules/.package-lock.json') -ErrorAction SilentlyContinue
     $wanted = Get-Item (Join-Path $frontendDir 'package-lock.json')
-    if ($installed -and $installed.LastWriteTime -ge $wanted.LastWriteTime) { return }
     Push-Location $frontendDir
-    try { npm ci; if ($LASTEXITCODE -ne 0) { throw 'npm ci failed.' } } finally { Pop-Location }
+    try {
+        # Also after an update of the code that changed the dependencies.
+        if (-not $installed -or $installed.LastWriteTime -lt $wanted.LastWriteTime) {
+            npm ci
+            if ($LASTEXITCODE -ne 0) { throw 'npm ci failed.' }
+        }
+        npm run --silent build -- --logLevel warn
+        if ($LASTEXITCODE -ne 0) { throw 'The web page did not build.' }
+    } finally { Pop-Location }
 }
 
 function Start-Database {
     if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { throw '-Database needs Docker Desktop.' }
-    if (-not $env:POSTGRES_PORT) { $env:POSTGRES_PORT = '5432' }
-    docker compose -f (Join-Path $PSScriptRoot 'docker-compose.yml') `
-        -f (Join-Path $PSScriptRoot 'docker-compose.dev.yml') up -d --wait db
+    $compose = 'compose', '-f', (Join-Path $PSScriptRoot 'docker/docker-compose.yml'),
+        '-f', (Join-Path $PSScriptRoot 'docker/docker-compose.dev.yml')
+    docker @compose up -d --wait db
     if ($LASTEXITCODE -ne 0) { throw 'PostgreSQL did not start. Is Docker Desktop running?' }
     Write-Host 'PostgreSQL keeps running after Ctrl+C. Stop it with: docker compose -p geosearch-dev --profile db down'
-    if (-not $env:GEOSEARCH_DATABASE_URL) {
-        $env:GEOSEARCH_DATABASE_URL = "postgresql://geosearch:geosearch@localhost:$env:POSTGRES_PORT/geosearch"
-    }
+    # Also when backend/.env names another database, which must not be changed while trying the samples.
+    $env:GEOSEARCH_DATABASE_URL = "postgresql://geosearch:geosearch@$(docker @compose port db 5432)/geosearch"
 }
 
 # Environment variables that are set here are put back afterwards, so that the next run starts clean.
 $saved = @{}
-'JAVA_HOME', 'MAVEN_USER_HOME', 'GEOSEARCH_BACKEND_URL', 'GEOSEARCH_DATABASE_URL', 'POSTGRES_PORT' |
+'JAVA_HOME', 'MAVEN_USER_HOME', 'GEOSEARCH_DATABASE_URL', 'GEOSEARCH_CLI_NAME' |
     ForEach-Object { $saved[$_] = [Environment]::GetEnvironmentVariable($_) }
-$processes = @()
-$stopped = $false
+$server = $null
+$result = 1
 try {
     if (-not (Test-JavaPath $PSScriptRoot)) {
-        throw "Java cannot run in $PSScriptRoot. Move GeoSearch to a path with English letters only, such as C:\GeoSearch"
+        throw "Java cannot run in $PSScriptRoot. Move GeoSearch to a path with English letters only."
+    }
+    if ($PSScriptRoot -match '[\[\]]') {
+        throw "PowerShell reads [ and ] as a pattern. Move GeoSearch from $PSScriptRoot to a path without them."
     }
     Import-Settings | ForEach-Object { if (-not $saved.ContainsKey($_)) { $saved[$_] = $null } }
-    if (-not $BackendPort) { $BackendPort = @($env:BACKEND_PORT, $env:GEOSEARCH_PORT, 8080 -ne $null)[0] }
-    if (-not $FrontendPort) { $FrontendPort = @($env:FRONTEND_PORT, 5173 -ne $null)[0] }
+    if (-not $BackendPort) { $BackendPort = if ($env:GEOSEARCH_PORT) { $env:GEOSEARCH_PORT } else { '8080' } }
+    if ($BackendPort -notmatch '^[1-9]\d{0,4}$' -or [int]$BackendPort -gt 65535) {
+        throw "The port must be a number from 1 to 65535, not $BackendPort."
+    }
+    # Where the backend answers, which is not localhost when it only listens on another address.
+    $address = if ($env:SERVER_ADDRESS -and $env:SERVER_ADDRESS -notin '0.0.0.0', '::') { $env:SERVER_ADDRESS } else { 'localhost' }
+    if ($address -match ':') { $address = "[$address]" }
+    $backend = "http://${address}:$BackendPort"
     $java = Find-Java
     Assert-PortFree $BackendPort
-    if (-not $BackendOnly) {
-        Assert-Node
-        Assert-PortFree $FrontendPort
-    }
+    if (-not $BackendOnly) { Assert-Node }
     if ($Database) { Start-Database }
 
-    if (-not $BackendOnly) { Install-Page }
+    if (-not $BackendOnly) {
+        Write-Host 'Building the web page...'
+        Build-Page
+    }
     Write-Host 'Building the backend...'
     # The build tool is otherwise kept in the folder of the user, whose name can have such letters too.
     if (-not $env:MAVEN_USER_HOME -and -not (Test-JavaPath $HOME)) { $env:MAVEN_USER_HOME = Join-Path $backendDir 'target\maven' }
@@ -142,44 +149,49 @@ try {
         '-jar', "`"$jar`"", "--server.port=$BackendPort"
     # A page that was built before is in the jar.
     if ($BackendOnly) { $arguments += '--spring.web.resources.add-mappings=false' }
-    $processes += Start-Process -FilePath $java -WorkingDirectory $backendDir -NoNewWindow -PassThru -ArgumentList $arguments
-    # Without its handle the exit code is lost.
-    $null = $processes[0].Handle
+    # The server names it in the command to stop it.
+    $env:GEOSEARCH_CLI_NAME = '.\geosearch.cmd'
+    $server = Start-Process -FilePath $java -WorkingDirectory $backendDir -NoNewWindow -PassThru -ArgumentList $arguments
+    # Held, so that Windows does not give its id to another program.
+    $null = $server.Handle
 
+    # The server has it beside its log while it runs, and it is left behind by a crash.
+    $log = if ($env:LOGGING_FILE_NAME) { $env:LOGGING_FILE_NAME } else { 'logs/geosearch.log' }
+    $processFile = [IO.Path]::Combine($backendDir, [IO.Path]::GetDirectoryName($log), "geosearch-$BackendPort.pid")
+    $written = $false
     $ready = $false
-    while (-not ($processes | Where-Object { $_.HasExited })) {
+    while (-not $server.HasExited) {
+        if (-not $written) { $written = Test-Path -LiteralPath $processFile }
         if (-not $ready) {
             try {
                 # Liveness: the server answers, also while a database is still being read.
-                Invoke-WebRequest "http://localhost:$BackendPort/actuator/health/liveness" -UseBasicParsing -TimeoutSec 2 |
+                Invoke-WebRequest "$backend/actuator/health/liveness" -UseBasicParsing -TimeoutSec 2 |
                     Out-Null
                 $ready = $true
             } catch { }
             if ($ready) {
-                # Only now, so that nobody searches on the page before the server answers.
-                if (-not $BackendOnly) {
-                    $env:GEOSEARCH_BACKEND_URL = "http://localhost:$BackendPort"
-                    $processes += Start-Process -FilePath node -WorkingDirectory $frontendDir -NoNewWindow -PassThru `
-                        -ArgumentList 'node_modules/vite/bin/vite.js', '--port', $FrontendPort, '--strictPort'
-                    $null = $processes[1].Handle
-                }
-                $started = if ($BackendOnly) { "API: http://localhost:$BackendPort" } else { "Web page: http://localhost:$FrontendPort" }
-                Write-Host "`nReady. $started, API docs: http://localhost:$BackendPort/scalar. Ctrl+C stops it." -ForegroundColor Green
+                $started = if ($BackendOnly) { 'API' } else { 'Web page' }
+                Write-Host "`nReady. ${started}: $backend, API docs: $backend/scalar. Ctrl+C stops it." -ForegroundColor Green
             }
         }
         Start-Sleep -Milliseconds 500
     }
-    $name = if ($processes[0].HasExited) { 'backend' } else { 'web page' }
-    $stopped = $true
-    Write-Host "The $name stopped. See the messages above, the backend also writes backend/logs." -ForegroundColor Red
+    # The command stop removes the file just after the end of the server.
+    Start-Sleep 1
+    if ($written -and -not (Test-Path -LiteralPath $processFile)) {
+        Write-Host 'GeoSearch was stopped.'
+        $result = 0
+    } else {
+        Write-Host 'GeoSearch stopped. See the messages above, which are also in backend/logs.' -ForegroundColor Red
+    }
+} catch {
+    Write-Host $_ -ForegroundColor Red
 } finally {
     $ErrorActionPreference = 'Continue'
-    foreach ($process in $processes) {
-        # Ctrl+C reaches them too, they get a moment to stop by themselves.
-        if (-not $process.HasExited -and -not $process.WaitForExit(5000)) {
-            taskkill /T /F /PID $process.Id | Out-Null
-        }
+    # Ctrl+C reaches it too, it gets a moment to stop by itself.
+    if ($server -and -not $server.HasExited -and -not $server.WaitForExit(5000)) {
+        taskkill /T /F /PID $server.Id | Out-Null
     }
     $saved.GetEnumerator() | ForEach-Object { [Environment]::SetEnvironmentVariable($_.Key, $_.Value) }
 }
-if ($stopped) { exit 1 }
+exit $result

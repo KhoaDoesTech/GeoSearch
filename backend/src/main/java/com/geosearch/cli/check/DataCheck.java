@@ -143,8 +143,7 @@ public final class DataCheck {
 
     private void checkDatabase(DatasetProperties properties) {
         try {
-            DatabasePlaceStore store =
-                    new DatabasePlaceStore(properties.database(), properties.maxRows(), importer);
+            DatabasePlaceStore store = new DatabasePlaceStore(properties.database(), importer);
             PlaceImporter.Result stored = store.read();
             places.addAll(stored.places());
             String found = String.format(Locale.ROOT, "Table %s, rows: %,d", properties.database().table(),
@@ -198,7 +197,7 @@ public final class DataCheck {
         String restore = "Restore it from a backup before the server starts";
         try {
             // Not through the store, which makes a copy of a damaged file.
-            PlaceImporter.Result saved = importer.readSaved(Files.readAllBytes(file));
+            PlaceImporter.Result saved = importer.readJson(file);
             places.addAll(saved.places());
             String found = String.format(Locale.ROOT, "%s, rows: %,d", file, saved.places().size());
             if (saved.skipped().isEmpty()) {

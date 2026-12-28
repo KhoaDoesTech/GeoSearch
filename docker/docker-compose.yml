@@ -1,17 +1,17 @@
-# Production: docker compose up -d --build
-# The page and the API are on http://localhost:8080. No settings are needed. To change one, copy backend/.env.example to
-# .env beside this file.
+# Run this in the folder docker: docker compose up -d --build
+# The page and the API are on http://localhost:8080. No settings are needed. Those of the server are in backend/.env,
+# those of Docker alone in .env beside this file. Both folders have a template .env.example.
 name: geosearch
 
 services:
   app:
-    build: .
+    build: ..
     image: geosearch:latest
     restart: unless-stopped
     ports:
-      - "${SERVER_ADDRESS:+$SERVER_ADDRESS:}${GEOSEARCH_PORT:-8080}:8080"
+      - "${HOST_ADDRESS:+$HOST_ADDRESS:}${HOST_PORT:-8080}:8080"
     env_file:
-      - path: .env
+      - path: ../backend/.env
         required: false
     environment:
       # Always the same inside the container. The port and address of this machine are in "ports", the folders in
@@ -21,10 +21,14 @@ services:
       GEOSEARCH_IMPORT_PATH: /app/import
       GEOSEARCH_DATA_DIR: /app/data
       LOGGING_FILE_NAME: ""
+      # The PostgreSQL below, once it has a password. Until then it is empty, and GEOSEARCH_DATABASE_URL counts.
+      GEOSEARCH_DATASET_DATABASE_URL: "${POSTGRES_PASSWORD:+postgresql://geosearch:$POSTGRES_PASSWORD@db:5432/geosearch}"
     volumes:
       - app-data:/app/data
       # Every .xlsx, .csv and .json file in it is read.
-      - ./backend/import:/app/import:ro
+      - ../backend/import:/app/import:ro
+      # synonyms.txt, the short forms and synonyms of the search.
+      - ../backend/config:/app/config:ro
     # So that host.docker.internal also reaches this machine on Linux.
     extra_hosts:
       - "host.docker.internal:host-gateway"
@@ -47,8 +51,7 @@ services:
         max-size: "10m"
         max-file: "5"
 
-  # An optional PostgreSQL, started with COMPOSE_PROFILES=db and POSTGRES_PASSWORD in .env. Its table is in
-  # docker/db/schema.sql.
+  # An optional PostgreSQL, started with COMPOSE_PROFILES=db and POSTGRES_PASSWORD in .env.
   db:
     profiles: [db]
     image: postgres:17-alpine
@@ -59,7 +62,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
     volumes:
       - db-data:/var/lib/postgresql/data
-      - ./docker/db/schema.sql:/docker-entrypoint-initdb.d/1-schema.sql:ro
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/1-schema.sql:ro
     healthcheck:
       # Over TCP: while the scripts run, PostgreSQL only listens on its socket.
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "geosearch", "-d", "geosearch"]

@@ -7,14 +7,15 @@ import com.geosearch.common.util.FreeMemory;
 import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.Path;
 import java.util.Collections;
+import java.util.Set;
 import javax.xml.stream.XMLInputFactory;
 import javax.xml.stream.XMLStreamConstants;
 import javax.xml.stream.XMLStreamException;
 import javax.xml.stream.XMLStreamReader;
 import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
 import org.apache.commons.compress.archivers.zip.ZipFile;
-import org.apache.commons.compress.utils.SeekableInMemoryByteChannel;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -28,8 +29,12 @@ final class ExcelLimits {
     /** The last column is XFD. */
     private static final int MAX_COLUMNS = 16_384;
     private static final int MAX_COLUMN_LETTERS = 3;
-    /** Of one cell, where Excel allows 32,767 characters, or between two cells. */
-    private static final int MAX_TEXT = 8 << 20;
+    /** Of one row, of a text that cells share, or between two tags. */
+    private static final int MAX_TEXT = Table.MAX_ROW_LENGTH;
+    /** What the reader of the workbook keeps as a whole: texts that cells share, and formats. It passes over the rest. */
+    private static final Set<String> KEPT = Set.of("si", "numFmt", "xf");
+    /** Of a short text in memory, for each byte of its XML. */
+    private static final int BYTES_PER_KEPT_BYTE = 4;
     private static final String CDATA = "<![CDATA[";
     private static final XMLInputFactory XML = xml();
     private static final Logger log = LoggerFactory.getLogger(ExcelLimits.class);
@@ -41,14 +46,15 @@ final class ExcelLimits {
      * @param maxUnpacked bytes of all parts together
      * @throws ApiException when a limit is exceeded
      */
-    static void check(byte[] content, long maxUnpacked) throws IOException {
+    static void check(Path file, long maxUnpacked) throws IOException {
         // The libraries that the reader of the workbook uses, so that both see the same parts and mistakes.
-        try (ZipFile zip = ZipFile.builder().setSeekableByteChannel(new SeekableInMemoryByteChannel(content)).get()) {
+        try (ZipFile zip = ZipFile.builder().setPath(file).get()) {
             long left = maxUnpacked;
+            long kept = 0;
             for (ZipArchiveEntry entry : Collections.list(zip.getEntries())) {
                 try (Unpacked part = new Unpacked(zip.getInputStream(entry), left)) {
                     try {
-                        checkCells(part);
+                        kept += checkCells(part) ? part.count : 0;
                     } catch (XMLStreamException e) {
                         // A picture or a broken part, which the reader of the workbook does not read any further either.
                         log.debug("{} is not XML", entry.getName());
@@ -56,23 +62,27 @@ final class ExcelLimits {
                     left -= part.count;
                 }
             }
-            // The texts that cells share are all read at once.
-            FreeMemory.require(maxUnpacked - left);
+            FreeMemory.require(kept * BYTES_PER_KEPT_BYTE);
         }
     }
 
-    private static void checkCells(InputStream part) throws XMLStreamException {
+    /** @return whether the part is kept in memory as a whole */
+    private static boolean checkCells(InputStream part) throws XMLStreamException {
         XMLStreamReader reader = XML.createXMLStreamReader(part);
         int cells = 0;
         long text = 0;
+        boolean kept = false;
         while (reader.hasNext()) {
             switch (reader.next()) {
                 case XMLStreamConstants.START_ELEMENT -> {
+                    kept |= KEPT.contains(reader.getLocalName());
                     switch (reader.getLocalName()) {
-                        case "row" -> cells = 0;
+                        case "row" -> {
+                            cells = 0;
+                            text = 0;
+                        }
                         case "c" -> {
                             cells++;
-                            text = 0;
                             if (cells > MAX_COLUMNS || columnLetters(reader.getAttributeValue(null, "r"))
                                     > MAX_COLUMN_LETTERS) {
                                 throw tooLarge("a row has more columns than Excel allows");
@@ -86,12 +96,13 @@ final class ExcelLimits {
                 case XMLStreamConstants.CHARACTERS, XMLStreamConstants.CDATA, XMLStreamConstants.SPACE -> {
                     text += reader.getTextLength();
                     if (text > MAX_TEXT) {
-                        throw tooLarge("a cell is too long");
+                        throw tooLarge("a row is too long");
                     }
                 }
                 default -> { }
             }
         }
+        return kept;
     }
 
     /** Of a cell like "AB12". */

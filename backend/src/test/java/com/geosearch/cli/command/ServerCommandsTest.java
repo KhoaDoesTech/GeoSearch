@@ -5,9 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.geosearch.cli.command.CommandRunner.Output;
 import com.geosearch.dataset.service.DatasetService;
 import com.geosearch.support.AdminKeyHeader;
-import java.io.ByteArrayInputStream;
+import jakarta.servlet.MultipartConfigElement;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -17,15 +16,23 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
+import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.test.context.bean.override.convention.TestBean;
 
 /** The commands that need a server, against a real one. */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT, properties = {
-        "geosearch.api.changes-per-minute=0", "spring.servlet.multipart.max-file-size=20KB",
-        "spring.servlet.multipart.max-request-size=20KB"})
+        "geosearch.api.changes-per-minute=0"})
 class ServerCommandsTest {
+
+    private static final long MAX_UPLOAD = 20 << 10;
+    @TestBean
+    private MultipartConfigElement uploads;
+
+    private static MultipartConfigElement uploads() {
+        return new MultipartConfigElement(System.getProperty("java.io.tmpdir"), MAX_UPLOAD, MAX_UPLOAD, 0);
+    }
 
     private static final String START = """
             Id,Name,Point,Address
@@ -44,7 +51,7 @@ class ServerCommandsTest {
 
     @BeforeEach
     void start() throws IOException {
-        dataset.replace(new ByteArrayInputStream(START.getBytes(StandardCharsets.UTF_8)), true);
+        dataset.replace(Files.writeString(folder.resolve("start.tmp"), START), true);
         geosearch = new CommandRunner(folder, Map.of("GEOSEARCH_ADMIN_KEY", AdminKeyHeader.KEY));
         url = "--url=http://localhost:" + port;
     }

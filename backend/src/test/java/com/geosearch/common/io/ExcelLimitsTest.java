@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 import com.geosearch.common.exception.ApiException;
+import com.geosearch.support.SampleData;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -28,13 +29,20 @@ class ExcelLimitsTest {
         return out.toByteArray();
     }
 
+    private static void check(byte[] file) {
+        SampleData.with(file, path -> {
+            ExcelLimits.check(path, 2 * PART);
+            return null;
+        });
+    }
+
     @Test
     void partsThatAreNotXmlCountForTheLimitToo() throws IOException {
         byte[] one = brokenParts(1);
         byte[] three = brokenParts(3);
 
-        assertThatCode(() -> ExcelLimits.check(one, 2 * PART)).doesNotThrowAnyException();
-        assertThatExceptionOfType(ApiException.class).isThrownBy(() -> ExcelLimits.check(three, 2 * PART))
+        assertThatCode(() -> check(one)).doesNotThrowAnyException();
+        assertThatExceptionOfType(ApiException.class).isThrownBy(() -> check(three))
                 .withMessageContaining("unpacks to more data");
     }
 }

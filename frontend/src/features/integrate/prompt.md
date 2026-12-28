@@ -35,14 +35,14 @@ Response 200. Results have more fields, see `{BASE_URL}/openapi`:
 {
   "query": "tran phu",
   "results": [
-    {"source": "dataset", "id": "HM-00074", "ref_id": null, "name": "Siêu Thị Mini Mỹ Hạnh Trần Phú",
+    {"source": "dataset", "ref_id": "HM-00074", "name": "Siêu Thị Mini Mỹ Hạnh Trần Phú",
      "address": "319 Điện Biên Phủ, Xã Minh Thạnh, Thành phố Hồ Chí Minh",
      "display": "Siêu Thị Mini Mỹ Hạnh Trần Phú, 319 Điện Biên Phủ, Xã Minh Thạnh, Thành phố Hồ Chí Minh",
-     "distance": 7.946, "point": "10.718067,106.742185", "payload": {"Id": "HM-00074", "Phone": "028 0000 2767"}},
-    {"source": "vietmap", "id": null, "ref_id": "auto:...", "name": "Trần Phú",
+     "distance": 7.946, "point": "10.718067,106.742185"},
+    {"source": "vietmap", "ref_id": "auto:...", "name": "Trần Phú",
      "address": "Phường Chợ Quán, Thành phố Hồ Chí Minh",
      "display": "Trần Phú, Phường Chợ Quán, Thành phố Hồ Chí Minh",
-     "distance": 0.8, "point": null, "payload": null}
+     "distance": 0.8, "point": null}
   ],
   "total": {"dataset": 8, "vietmap": 4},
   "dataset_error": null,
@@ -52,9 +52,9 @@ Response 200. Results have more fields, see `{BASE_URL}/openapi`:
 
 - Keep the order of `results`: it is the ranking. Show `display`.
 - `distance` is in kilometres, `null` without `focus`. For VietMap results it is up to 9% longer than the real one.
-- Identify a place by `source` with `id` (own places) or `ref_id` (VietMap, a text to pass on unchanged). An own place can have a `ref_id` too. Store the chosen `display` as well, not only the id.
+- Identify a place by `source` and `ref_id` together. `ref_id` is the id in the company's own data for `dataset` and the id of VietMap for `vietmap`: a text to pass on unchanged. Store the chosen `display` as well, not only the id.
 - `point` is the text `lat,lng` for own places and `null` for VietMap results. The position of a VietMap result comes from VietMap's Place API v4, called with its `ref_id` from a server that holds the VietMap key, once, after the user chose it: <https://maps.vietmap.vn/docs/map-api/place-v4/>. If the project needs the position and has no such call, say so. Never guess coordinates.
-- `payload` holds every column of an own place, all as text. The column names depend on the data.
+- Other columns of an own place, such as a phone number, are not in the results. `GET {BASE_URL}/api/v1/dataset/places/{id}`, no key, returns a list of its rows, one for each name, with every column as text: `[{"Id": "HM-00074", "Name": "...", "Phone": "028 0000 2767"}]`. The names depend on the data. Call it only after a choice, with the `ref_id` URL-encoded. For an id with `/`, `\`, `;` or `%` use `GET {BASE_URL}/api/v1/dataset/places?id=`.
 - `dataset_error` or `vietmap_error` is a text when one source failed. The status is still 200 and the other results are good: show them and log the text, not for users. With no result at all, treat it as failed.
 
 ## Errors
@@ -88,12 +88,12 @@ Errors are `application/problem+json`: `{"status": 400, "title": "Bad Request", 
 
 From a server or job, never from a browser or app.
 
-- `POST {BASE_URL}/api/v1/dataset/places` with `Content-Type: application/json` and a list of objects adds places and replaces those with the same `Id`: `[{"Id": "S-1", "Name": "Kho Trần Phú", "Point": "10.757,106.676", "Address": "197 Trần Phú, Phường 4, Quận 5, TP.HCM", "Phone": "028 0000 1234"}]`. Required: `Id`, `Name`, `Point` (or `Lat` and `Lng`). Other fields are kept in `payload`.
+- `POST {BASE_URL}/api/v1/dataset/places` with `Content-Type: application/json` and a list of objects adds places and replaces those with the same `Id`: `[{"Id": "S-1", "Name": "Kho Trần Phú", "Point": "10.757,106.676", "Address": "197 Trần Phú, Phường 4, Quận 5, TP.HCM", "Phone": "028 0000 1234"}]`. Required: `Id`, `Name`, `Point` (or `Lat` and `Lng`). Other fields are kept with the place.
 - `DELETE {BASE_URL}/api/v1/dataset/places?id=S-1&id=S-2` removes places. Send at most 200 ids at a time, because long URLs are refused.
 - `PUT {BASE_URL}/api/v1/dataset` with the same body replaces all places sent before, by any sender. With a database behind the server, deleting the missing rows needs `?delete_missing=true`, otherwise the answer is 409. Ask before you add it.
 - Places that disappeared from the source must be removed: with `PUT` when this is the only sender, otherwise keep a list of the ids you sent and `DELETE` the missing ones.
 - Leave out and log records without a position. Send nothing for an empty list, which is refused with 422.
-- Send many places in one request: by default 60 changes a minute and 50 MB a request are allowed. Repeating a request is safe.
+- Send many places in one request: by default 60 changes a minute are allowed, and a request can be as large as the memory of the server. Repeating a request is safe.
 - The answer counts `added`, `replaced`, `removed` and `skipped`. Log `skipped_rows` (`row`, `reason`; the first 100): these places were not saved.
 
 ## Security

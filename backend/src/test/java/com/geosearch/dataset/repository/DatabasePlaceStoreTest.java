@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.AdditionalAnswers.delegatesTo;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
@@ -13,12 +14,10 @@ import static org.mockito.Mockito.when;
 
 import com.geosearch.common.exception.ApiException;
 import com.geosearch.common.exception.ErrorCode;
-import com.geosearch.common.io.TableReader;
 import com.geosearch.dataset.config.DatasetProperties;
 import com.geosearch.dataset.importer.PlaceImporter;
 import com.geosearch.place.model.Place;
 import com.geosearch.support.SampleData;
-import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.Driver;
 import java.sql.DriverManager;
@@ -35,6 +34,8 @@ import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 /** Reads and changes a table, here of an H2 database in memory. */
 class DatabasePlaceStoreTest {
@@ -84,19 +85,19 @@ class DatabasePlaceStoreTest {
         }
     }
 
-    private static DatabasePlaceStore store(String url, String table, int maxRows) {
-        return new DatabasePlaceStore(new DatasetProperties.Database(url, table, Duration.ofMinutes(1)), maxRows,
-                new PlaceImporter(SampleData.DIRECTORY, new TableReader.Limits(maxRows, 50)));
+    private static DatabasePlaceStore store(String url, String table) {
+        return new DatabasePlaceStore(new DatasetProperties.Database(url, table, Duration.ofMinutes(1)),
+                new PlaceImporter(SampleData.DIRECTORY));
     }
 
     private static DatabasePlaceStore store() {
-        return store(URL, "places", 10_000);
+        return store(URL, "places");
     }
 
     /** Places as the API reads them from a JSON body. */
     private static List<Place> places(String... objects) {
         String json = "[" + String.join(",", objects) + "]";
-        return SampleData.IMPORTER.readJson(json.getBytes(StandardCharsets.UTF_8)).places();
+        return SampleData.readJson(json).places();
     }
 
     private static void assertFails(ThrowingCallable call, ErrorCode code, String message) {
@@ -195,7 +196,7 @@ class DatabasePlaceStoreTest {
     void numberIdsAreComparedAsNumbers() throws SQLException {
         execute("CREATE TABLE numbered (id INTEGER, name VARCHAR(50), point VARCHAR(50))");
         execute("INSERT INTO numbered VALUES (7, 'Chợ', '10,105')");
-        DatabasePlaceStore store = store(URL, "numbered", 100);
+        DatabasePlaceStore store = store(URL, "numbered");
 
         store.upsert(places("{\"Id\":\"007\",\"Name\":\"Chợ Bảy\",\"Point\":\"10,105\"}"));
 
@@ -210,24 +211,15 @@ class DatabasePlaceStoreTest {
     }
 
     @Test
-    void theTableNeverGetsMoreRowsThanAreRead() throws SQLException {
-        DatabasePlaceStore store = store(URL, "places", 2);
-
-        assertFails(() -> store.upsert(places("{\"Id\":\"s3\",\"Name\":\"Chợ\",\"Point\":\"10,105\"}")),
-                ErrorCode.INVALID_DATA, "would have more than 2 rows");
-
-        assertThat(store.read().places()).hasSize(2);
-        assertThat(store.upsert(places("{\"Id\":\"s1\",\"Name\":\"Chợ\",\"Point\":\"10,105\"}")).places()).hasSize(1);
-    }
-
-    @Test
     void whatCannotBeReadBackIsNotChanged() throws SQLException {
-        DatabasePlaceStore narrow = new DatabasePlaceStore(
-                new DatasetProperties.Database(URL, "places", Duration.ofMinutes(1)), 10,
-                new PlaceImporter(SampleData.DIRECTORY, new TableReader.Limits(10, 5)));
+        PlaceImporter full = mock(PlaceImporter.class);
+        when(full.read(anyList())).thenThrow(new ApiException(ErrorCode.DATA_TOO_LARGE, "Not enough memory"));
+        DatabasePlaceStore store = new DatabasePlaceStore(
+                new DatasetProperties.Database(URL, "places", Duration.ofMinutes(1)), full);
+        List<Place> added = places("{\"Id\":\"s3\",\"Name\":\"Chợ\",\"Point\":\"10,105\"}");
 
-        assertFails(() -> narrow.replace(places("{\"Id\":\"s3\",\"Name\":\"Chợ\",\"Point\":\"10,105\"}"), true),
-                ErrorCode.INVALID_DATA, "more than 5 columns");
+        assertFails(() -> store.replace(added, true), ErrorCode.DATA_TOO_LARGE, "Not enough memory");
+        assertFails(() -> store.upsert(added), ErrorCode.DATA_TOO_LARGE, "Not enough memory");
 
         assertThat(query("SELECT id FROM places ORDER BY id")).containsExactly("s1", "s2");
     }
@@ -235,7 +227,7 @@ class DatabasePlaceStoreTest {
     @Test
     void idsOfAFixedLengthAreReadWithoutTheirPadding() throws SQLException {
         execute("CREATE TABLE padded (id CHAR(10), name VARCHAR(50), point VARCHAR(50))");
-        DatabasePlaceStore store = store(URL, "padded", 100);
+        DatabasePlaceStore store = store(URL, "padded");
         store.upsert(places("{\"Id\":\"a\",\"Name\":\"Chợ\",\"Point\":\"10,105\"}"));
 
         store.upsert(places("{\"Id\":\"a\",\"Name\":\"Chợ Mới\",\"Point\":\"10,105\"}"));
@@ -251,10 +243,10 @@ class DatabasePlaceStoreTest {
         execute("CREATE TABLE lenient (id VARCHAR_IGNORECASE(10), name VARCHAR(50), point VARCHAR(50))");
         execute("INSERT INTO lenient VALUES ('ab', 'Chợ', '10,105')");
 
-        assertFails(() -> store(URL, "lenient", 100).upsert(
+        assertFails(() -> store(URL, "lenient").upsert(
                         places("{\"Id\":\"AB\",\"Name\":\"Chợ\",\"Point\":\"10,105\"}")),
                 ErrorCode.INVALID_DATA, "Send it as ab");
-        assertThat(store(URL, "lenient", 100).remove(List.of("AB")).ids()).as("as it was read").contains("ab");
+        assertThat(store(URL, "lenient").remove(List.of("AB")).ids()).as("as it was read").contains("ab");
     }
 
     @Test
@@ -262,7 +254,7 @@ class DatabasePlaceStoreTest {
         String id = "6f0c1a52-9f1e-4c39-8a55-0d6c5a1c2b3d";
         execute("CREATE TABLE unique_ids (id UUID, name VARCHAR(50), point VARCHAR(50))");
         execute("INSERT INTO unique_ids VALUES ('" + id + "', 'Chợ', '10,105')");
-        DatabasePlaceStore store = store(URL, "unique_ids", 100);
+        DatabasePlaceStore store = store(URL, "unique_ids");
 
         assertThat(store.remove(List.of("x")).rows()).isZero();
         assertThat(store.remove(List.of("x", id.toUpperCase(Locale.ROOT), "y")).ids()).contains(id);
@@ -274,10 +266,10 @@ class DatabasePlaceStoreTest {
         execute("CREATE TABLE sparse (id VARCHAR(10), name VARCHAR(50), point VARCHAR(50), payload VARCHAR(50))");
         execute("INSERT INTO sparse VALUES ('a', 'Chợ', '10,105', 'null')");
 
-        assertThat(store(URL, "sparse", 100).read().places()).singleElement()
+        assertThat(store(URL, "sparse").read().places()).singleElement()
                 .satisfies(place -> assertThat(place.payload()).doesNotContainKey("PAYLOAD"));
         execute("UPDATE sparse SET payload = NULL");
-        assertThat(store(URL, "sparse", 100).read().places()).singleElement()
+        assertThat(store(URL, "sparse").read().places()).singleElement()
                 .satisfies(place -> assertThat(place.payload()).doesNotContainKey("PAYLOAD").containsKey("POINT"));
     }
 
@@ -285,7 +277,7 @@ class DatabasePlaceStoreTest {
     void aTableCanHaveAPointAndOnlyOneOfLatAndLng() throws SQLException {
         execute("CREATE TABLE half (id VARCHAR(10), name VARCHAR(50), point VARCHAR(50), lat DECIMAL(9, 6))");
 
-        store(URL, "half", 100).upsert(places("{\"Id\":\"a\",\"Name\":\"Chợ\",\"Point\":\"10,105\"}"));
+        store(URL, "half").upsert(places("{\"Id\":\"a\",\"Name\":\"Chợ\",\"Point\":\"10,105\"}"));
 
         assertThat(query("SELECT point, lat FROM half")).containsExactly("10,105|10.000000");
     }
@@ -299,31 +291,30 @@ class DatabasePlaceStoreTest {
 
     @Test
     void saysWhatIsWrongWithoutThePassword() throws SQLException {
-        assertFails(store(URL, "missing", 10)::read, ErrorCode.SOURCE_UNAVAILABLE, "The database has no table missing");
-        assertFails(store(URL, "places", 1)::read, ErrorCode.INVALID_DATA, "There are more than 1 rows");
+        assertFails(store(URL, "missing")::read, ErrorCode.SOURCE_UNAVAILABLE, "The database has no table missing");
         execute("CREATE TABLE unusable (id VARCHAR(20))");
-        assertFails(store(URL, "unusable", 10)::read, ErrorCode.INVALID_DATA,
+        assertFails(store(URL, "unusable")::read, ErrorCode.INVALID_DATA,
                 "needs the columns id, name and either lat and lng or point");
-        assertFails(() -> store(URL, "unusable", 10).remove(List.of("a")), ErrorCode.INVALID_DATA,
+        assertFails(() -> store(URL, "unusable").remove(List.of("a")), ErrorCode.INVALID_DATA,
                 "needs the columns id, name and either lat and lng or point");
-        assertFails(store(URL + ";USER=sa;PASSWORD=hunter2", "places", 10)::read, ErrorCode.SOURCE_UNAVAILABLE,
+        assertFails(store(URL + ";USER=sa;PASSWORD=hunter2", "places")::read, ErrorCode.SOURCE_UNAVAILABLE,
                 "rejects the user or the password");
-        assertThat(store(URL + ";PASSWORD=hunter2", "places", 10).description()).doesNotContain("hunter2");
+        assertThat(store(URL + ";PASSWORD=hunter2", "places").description()).doesNotContain("hunter2");
     }
 
     @Test
     void tellsWhetherTheUserMayChangeTheTable() throws SQLException {
         assertThat(store().writable()).isTrue();
         assertThat(query("SELECT id FROM places ORDER BY id")).containsExactly("s1", "s2");
-        assertFails(store(URL, "missing", 10)::writable, ErrorCode.SOURCE_UNAVAILABLE,
+        assertFails(store(URL, "missing")::writable, ErrorCode.SOURCE_UNAVAILABLE,
                 "The database has no table missing");
 
         Driver readOnly =
                 database("jdbc:read-only", new SQLException("permission denied for table places", "42501"));
         DriverManager.registerDriver(readOnly);
         try {
-            assertThat(store("jdbc:read-only", "places", 10).writable()).isFalse();
-            assertThat(store("jdbc:read-only", "places", 10).read().places()).hasSize(2);
+            assertThat(store("jdbc:read-only", "places").writable()).isFalse();
+            assertThat(store("jdbc:read-only", "places").read().places()).hasSize(2);
         } finally {
             DriverManager.deregisterDriver(readOnly);
         }
@@ -350,17 +341,35 @@ class DatabasePlaceStoreTest {
         Driver refusing = database("jdbc:trigger", new SQLException("Phone is missing", "P0001"));
         DriverManager.registerDriver(refusing);
         try {
-            assertFails(() -> store("jdbc:trigger", "places", 10).writable(), ErrorCode.INVALID_DATA,
+            assertFails(() -> store("jdbc:trigger", "places").writable(), ErrorCode.INVALID_DATA,
                     "The database did not take the data: Phone is missing");
         } finally {
             DriverManager.deregisterDriver(refusing);
         }
     }
 
+    @ParameterizedTest
+    @CsvSource({
+            "08006, The database cannot be reached",
+            "57014, The database did not answer in time",
+            "57P01, The database is starting or was stopped",
+            "57P03, The database is starting or was stopped",
+    })
+    void saysWhyTheDatabaseIsGone(String state, String reason) throws SQLException {
+        Driver gone = mock(Driver.class);
+        when(gone.connect(eq("jdbc:gone"), any())).thenThrow(new SQLException("gone", state));
+        DriverManager.registerDriver(gone);
+        try {
+            assertFails(store("jdbc:gone", "places")::read, ErrorCode.SOURCE_UNAVAILABLE, reason);
+        } finally {
+            DriverManager.deregisterDriver(gone);
+        }
+    }
+
     @Test
     void refusesATableNameThatCouldChangeAQuery() {
-        assertThatThrownBy(() -> store(URL, "places; DROP TABLE places", 10))
+        assertThatThrownBy(() -> store(URL, "places; DROP TABLE places"))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThat(store(URL, "public.places", 10).read().places()).hasSize(2);
+        assertThat(store(URL, "public.places").read().places()).hasSize(2);
     }
 }

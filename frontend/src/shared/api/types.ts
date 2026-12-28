@@ -17,6 +17,7 @@ export interface Boundary {
 
 /** A place in the format of VietMap Autocomplete v4. What its source does not know is empty. */
 interface PlaceInfo {
+  /** Of the place in its source: the Id column of the data, or the id of VietMap. */
   ref_id: string | null
   /** From the focus in km. */
   distance: number | null
@@ -38,12 +39,8 @@ export type Row = Record<string, string>
 
 export interface Place extends PlaceInfo {
   source: Source
-  /** The Id column of the data, null for VietMap results. */
-  id: string | null
   /** "lat,lng", null for VietMap results. */
   point: string | null
-  /** All columns of the data, null for VietMap results. */
-  payload: Row | null
 }
 
 export interface PlaceResponse<P extends Place = Place> {

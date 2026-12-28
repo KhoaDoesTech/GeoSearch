@@ -397,11 +397,9 @@ public class PlaceSearchEngine {
         if (criteria.accented().isEmpty()) {
             return hits;
         }
-        List<Accents> checked = hits.stream().map(hit -> accents(hit, criteria.accented())).toList();
+        List<Accents> checked = hits.stream().map(hit -> withoutStreet(hit, criteria))
+                .map(hit -> accents(hit, criteria.accented())).toList();
         int most = checked.stream().mapToInt(Accents::found).max().orElse(0);
-        if (most == 0) {
-            return hits;
-        }
         return checked.stream()
                 // Decides between equal scores: "chợ phương" can be a half typed "Chợ Phượng", but is "Chợ Phương".
                 .sorted(Comparator.comparingInt(Accents::same).reversed())
@@ -424,6 +422,18 @@ public class PlaceSearchEngine {
     private record Accents(Hit hit, int found, int same) {
     }
 
+    /** "Đường" was looked for as "duong", which is also the "Dương" of a name. */
+    private Hit withoutStreet(Hit hit, SearchCriteria criteria) {
+        if (!criteria.namesStreet() || hit.score().match() != Score.MatchType.NAME) {
+            return hit;
+        }
+        List<AccentedWord> words = accented.get(hit.place(), this::accentedWords);
+        boolean isOnlyInName = !words.contains(SearchCriteria.STREET)
+                && words.stream().anyMatch(word -> word.plain().equals(SearchCriteria.STREET.plain()));
+        return !isOnlyInName ? hit
+                : new Hit(hit.place(), hit.text(), criteria.withoutStreet(hit.score(), hit.distanceKm()), hit.distanceKm());
+    }
+
     private Accents accents(Hit hit, List<AccentedWord> query) {
         List<AccentedWord> words = accented.get(hit.place(), this::accentedWords);
         int found = 0;
@@ -444,7 +454,9 @@ public class PlaceSearchEngine {
 
     private List<AccentedWord> accentedWords(Place place) {
         return Stream.of(place.name(), place.address().text(), place.address().areas().names())
-                .flatMap(text -> TextNormalizer.accentedSearchWords(text).stream())
+                .map(TextNormalizer::accentedSearchWords)
+                .flatMap(words -> Stream.concat(words.stream(),
+                        TextNormalizer.alternatives(words.stream().map(AccentedWord::plain).toList()).stream()))
                 .map(word -> accentedWords.get(word, Function.identity()))
                 .toList();
     }

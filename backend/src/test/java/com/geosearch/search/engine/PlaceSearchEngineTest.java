@@ -1,7 +1,6 @@
 package com.geosearch.search.engine;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.geosearch.common.exception.ApiException;
@@ -1250,6 +1249,19 @@ class PlaceSearchEngineTest {
             assertThat(hit.place().id()).isEqualTo("sun");
             assertThat(hit.score().signals().phrase()).isEqualTo(1);
         });
+    }
+
+    @Test
+    void aStreetTypedWithItsAccentsIsNoPartOfAName() {
+        PlaceSearchEngine places = engineWith(List.of(
+                new Place("sun", "Ánh Dương Trần Phú", Address.of("5 Lê Lợi, Hà Nội"), new GeoPoint(21, 105.8), Map.of()),
+                place("near", "Tiệm Bánh", "12 Trần Phú, Quận 5"),
+                place("road", "Phở Đường Trần Phú", "8 Lê Lợi, Quận 5")));
+
+        assertThat(search(places, "đường trần phú", new GeoPoint(10, 105), 10)).extracting(hit -> hit.place().id())
+                .containsExactly("road", "near", "sun");
+        assertThat(search(places, "ánh dương trần phú", new GeoPoint(10, 105), 10)).first()
+                .extracting(hit -> hit.place().id()).isEqualTo("sun");
     }
 
     @Test

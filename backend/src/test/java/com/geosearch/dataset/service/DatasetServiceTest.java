@@ -4,12 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.spy;
 
 import com.geosearch.common.exception.ApiException;
 import com.geosearch.common.exception.ErrorCode;
-import com.geosearch.common.io.TableReader;
 import com.geosearch.dataset.config.DatasetProperties;
 import com.geosearch.dataset.dto.DatasetChangeResponse;
 import com.geosearch.dataset.importer.PlaceImporter;
@@ -18,16 +18,14 @@ import com.geosearch.place.model.Place;
 import com.geosearch.search.engine.PlaceSearchEngine;
 import com.geosearch.support.SampleData;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import java.io.ByteArrayInputStream;
-import java.io.FilterInputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.IntStream;
@@ -42,12 +40,12 @@ class DatasetServiceTest {
     @TempDir
     private Path folder;
 
+    private final PlaceImporter importer = spy(new PlaceImporter(SampleData.DIRECTORY));
     private PlaceSearchEngine engine = new PlaceSearchEngine();
 
     /** A server that starts: the saved places are restored. */
-    private DatasetService start(String file, int maxRows) {
-        PlaceImporter importer = new PlaceImporter(SampleData.DIRECTORY, new TableReader.Limits(maxRows, 50));
-        DatasetProperties properties = new DatasetProperties(maxRows, 50, folder.toString(), file,
+    private DatasetService start(String file) {
+        DatasetProperties properties = new DatasetProperties(folder.toString(), file,
                 new DatasetProperties.Database("", "places", null));
         DatasetService service = new DatasetService(engine, importer,
                 new LocalPlaceStore(folder.toString(), importer), properties, new SimpleMeterRegistry());
@@ -56,15 +54,15 @@ class DatasetServiceTest {
     }
 
     private DatasetService start() {
-        return start("", 10_000);
+        return start("");
     }
 
     private void restart() {
         engine = new PlaceSearchEngine();
     }
 
-    private static InputStream json(String body) {
-        return new ByteArrayInputStream(body.getBytes(StandardCharsets.UTF_8));
+    private Path json(String body) throws IOException {
+        return Files.writeString(folder.resolve("body-" + UUID.randomUUID() + ".tmp"), body);
     }
 
     private static String place(String id, String name) {
@@ -111,13 +109,13 @@ class DatasetServiceTest {
     }
 
     @Test
-    void aRestartKeepsPlacesAddedByManyRequestsBeyondTheLimitOfOne() throws Exception {
-        DatasetService dataset = start("", 2);
+    void aRestartKeepsPlacesAddedByManyRequests() throws Exception {
+        DatasetService dataset = start();
         dataset.replaceJson(json("[" + place("a", "A") + "]"), false);
         dataset.upsertJson(json("[" + place("b", "B") + "," + place("c", "C") + "]"));
 
         restart();
-        start("", 2);
+        start();
 
         assertThat(engine.size()).isEqualTo(3);
     }
@@ -193,7 +191,7 @@ class DatasetServiceTest {
         assertThat(engine.lacksPlaces()).as("all deleted").isFalse();
 
         restart();
-        DatasetService withFile = start(csv("Id,Name,Point\na,Chợ,\"10,105\"").toString(), 10);
+        DatasetService withFile = start(csv("Id,Name,Point\na,Chợ,\"10,105\"").toString());
         assertThat(engine.lacksPlaces()).as("not read yet").isTrue();
         withFile.sync();
         assertThat(engine.lacksPlaces()).isFalse();
@@ -205,7 +203,7 @@ class DatasetServiceTest {
     @Test
     void savedPlacesThatAreDamagedAreStillMissingAfterReadingAnEmptyFolder() throws Exception {
         Files.writeString(folder.resolve("places.json"), "[{\"Id\":\"a\",\"Name\":\"Chợ");
-        DatasetService dataset = start(Files.createDirectory(folder.resolve("import")).toString(), 10);
+        DatasetService dataset = start(Files.createDirectory(folder.resolve("import")).toString());
 
         dataset.sync();
 
@@ -285,8 +283,7 @@ class DatasetServiceTest {
     @Test
     void savedPlacesThatCannotBeReadForLackOfMemoryAreNotReplacedByAChange() throws Exception {
         start().replaceJson(json("[" + place("a", "Chợ") + "]"), false);
-        PlaceImporter importer = spy(SampleData.IMPORTER);
-        doThrow(new ApiException(ErrorCode.DATA_TOO_LARGE, "Not enough memory")).when(importer).readSaved(any());
+        doThrow(new ApiException(ErrorCode.DATA_TOO_LARGE, "Not enough memory")).when(importer).readJson(any(Path.class));
         LocalPlaceStore restarted = new LocalPlaceStore(folder.toString(), importer);
 
         assertFails(restarted::read, ErrorCode.DATA_TOO_LARGE);
@@ -296,9 +293,24 @@ class DatasetServiceTest {
     }
 
     @Test
+    void twoServersWithTheSameFolderDoNotOverwriteEachOther() throws Exception {
+        LocalPlaceStore first = new LocalPlaceStore(folder.toString(), importer);
+        LocalPlaceStore second = new LocalPlaceStore(folder.toString(), importer);
+        List<Place> places = importer.readJson(json("[" + place("a", "Chợ") + "," + place("b", "Chợ") + "]")).places();
+        first.read();
+        second.read();
+        first.upsert(places);
+
+        assertFails(() -> second.upsert(places.subList(0, 1)), ErrorCode.SOURCE_UNAVAILABLE);
+
+        assertThat(new LocalPlaceStore(folder.toString(), importer).read().places()).hasSize(2);
+        assertThat(first.remove(List.of("a", "b")).rows()).isEqualTo(2);
+    }
+
+    @Test
     void runningOutOfMemoryIsReportedLikeEveryOtherFailure() throws Exception {
         engine = spy(new PlaceSearchEngine());
-        DatasetService dataset = start(csv("Id,Name,Point\nf1,Chợ Mới,\"10,105\"\n").toString(), 10_000);
+        DatasetService dataset = start(csv("Id,Name,Point\nf1,Chợ Mới,\"10,105\"\n").toString());
         doThrow(new OutOfMemoryError("Java heap space")).when(engine).replace(anyList());
 
         assertFails(dataset::sync, ErrorCode.SOURCE_UNAVAILABLE);
@@ -313,13 +325,11 @@ class DatasetServiceTest {
                 .mapToObj(i -> place("l" + i, "Chợ " + i))
                 .toList()) + "]";
         CountDownLatch reading = new CountDownLatch(1);
-        InputStream body = new FilterInputStream(json(large)) {
-            @Override
-            public byte[] readAllBytes() throws IOException {
-                reading.countDown();
-                return super.readAllBytes();
-            }
-        };
+        Path body = json(large);
+        doAnswer(read -> {
+            reading.countDown();
+            return read.callRealMethod();
+        }).when(importer).readJson(body);
 
         Thread first = Thread.ofPlatform().start(() -> {
             try {
@@ -351,7 +361,7 @@ class DatasetServiceTest {
 
     @Test
     void aPlaceThatOverridesOneOfTheFileCanBeRemoved() throws Exception {
-        DatasetService dataset = start(csv("Id,Name,Point\nf1,Chợ Mới,\"10,105\"\n").toString(), 10_000);
+        DatasetService dataset = start(csv("Id,Name,Point\nf1,Chợ Mới,\"10,105\"\n").toString());
         dataset.sync();
         dataset.upsertJson(json("[" + place("f1", "Chợ Sửa") + "]"));
 
@@ -366,7 +376,7 @@ class DatasetServiceTest {
     @Test
     void thePlacesOfTheFileAreKeptAndCanBeAddedToAndOverridden() throws Exception {
         Path file = csv("Id,Name,Point\nf1,Chợ Mới,\"10,105\"\nf2,Chợ Cũ,\"10,105\"\n");
-        DatasetService dataset = start(file.toString(), 10_000);
+        DatasetService dataset = start(file.toString());
         assertThat(dataset.status().hasSource()).isTrue();
         dataset.sync();
 
@@ -388,7 +398,7 @@ class DatasetServiceTest {
     @Test
     void theFileIsReadAgainOnRequestAndAFileThatCannotBeReadLeavesThePlaces() throws Exception {
         Path file = csv("Id,Name,Point\nf1,Chợ Mới,\"10,105\"\n");
-        DatasetService dataset = start(file.toString(), 10_000);
+        DatasetService dataset = start(file.toString());
         dataset.sync();
         csv("Id,Name,Point\nf1,Chợ Mới,\"10,105\"\nf2,Chợ Cũ,\"10,105\"\n");
 

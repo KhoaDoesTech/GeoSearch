@@ -16,7 +16,7 @@ It is written in Java 21 with Spring Boot 4. Apache Lucene 10 is used as a libra
 
 Each feature is a package with the usual layers inside. `ArchitectureTest` checks the rules in every build: no cycles between features, `common` knows no feature, and services know nothing of the web.
 
-**The command line is in the same JAR.** `check` and `validate` have to judge settings and files exactly as the server does, so they run its code. A separate program would need a copy of these rules, which would soon differ. The other commands call the API of the running server, because only the server may change its memory and its files.
+**The command line is in the same JAR.** `check` and `validate` have to judge settings and files exactly as the server does, so they run its code. A separate program would need a copy of these rules, which would soon differ. `stop` ends the process of a server on the same machine. The other commands call the API of the running server, because only the server may change its memory and its files.
 
 ## How a search works
 
@@ -28,7 +28,7 @@ Each feature is a package with the usual layers inside. `ArchitectureTest` check
 
 ### Understanding the text
 
-`TextNormalizer` treats the query and the data in the same way: no accents, lower case, split into words, and short forms written out.
+`TextNormalizer` treats the query and the data in the same way: no accents, lower case, split into words, and short forms written out. `Synonyms` reads those from the [file of the server](data-guide.md#short-forms-and-synonyms) with the `SolrSynonymParser` of Lucene.
 
 <!-- cols: 30 70 -->
 
@@ -198,7 +198,7 @@ The joined entry is yours. It takes what it lacks from VietMap, and the better o
 | Strangers change data | Everything except reading needs the admin key, which is compared in constant time |
 | A foreign page uses the browser of a user | No cookies or sessions. Without a key, changes from other origins are refused |
 | Guessing the key, overload | Limits for each client address. Wrong keys count too |
-| Hostile files | Limits on size, rows, columns and unpacked size. No external references in XML |
+| Hostile files | Limits on the size, the columns, the length of a row and the unpacked size. No external references in XML |
 | Injection | SQL values are parameters. Search text is never parsed as query syntax |
 | Secrets in logs | Keys, passwords and search texts are not logged |
 
@@ -209,9 +209,11 @@ Reading is open on purpose, because most installations feed a public search fiel
 ![From a file to the search](images/data-flow.svg)
 
 - **One change at a time.** It is written to the database or to `places.json` first. If that fails, nothing has happened.
+- **A broken upload changes nothing.** The server has the whole request on its disk before the change begins. The page sends a file through a service worker, `frontend/public/upload-worker.js`, which goes on when the page is closed.
 - **Searches never wait.** Each works on one immutable snapshot. A change builds a new one beside it, reuses the segments that did not change, and swaps them in one step.
 - **Memory is checked before.** While a file is read, GeoSearch looks at the free memory. Then `MemoryBudget` estimates old and new places together. What does not fit into 90% of the heap is refused, and the server goes on.
 - **A broken source keeps the last good data.** `sync_error` names it. At the start the server tries again after 2 seconds, then in growing steps up to 1 minute, and is not ready until then.
+- **Synonyms are read once**, before the first place, because places are kept as words that are already written out.
 - **Nothing is polled.** `sync` says when files or rows are complete.
 
 For the same `Id`, the database or `places.json` wins over the import folder.
@@ -230,7 +232,7 @@ For the same `Id`, the database or `places.json` wins over the import folder.
 What follows from this:
 
 - Each server holds all places. Its memory sets the limit, and each one has to be told about changes.
-- `phượng`, `phường` and `phương` are the same word for finding. Of other spellings only a short list is known, `SAME_WORDS` in `TextNormalizer`.
+- `phượng`, `phường` and `phương` are the same word for finding. Of other spellings only those in the [synonyms file](data-guide.md#short-forms-and-synonyms) are known.
 - The area of a place comes from its address or ids, never from its position.
 - An unknown id of an area returns the own places whose area is not known.
 - Branches with the same name stay separate entries, unless they also have the same address and position. Then the list shows one of them. Rows with the same `Id` are one place with several names.
@@ -243,7 +245,8 @@ The [automated tests](test-results.md#automated-tests) run in every build, with 
 
 | To change | Look at, in `com.geosearch` |
 |---|---|
-| Short forms and words | `common.util.TextNormalizer`, `search.model.PlaceText`, `BusinessKind` for the kinds of businesses |
+| Short forms and synonyms | `backend/config/synonyms.txt`, read by `common.util.Synonyms` |
+| How texts become words | `common.util.TextNormalizer`, `search.model.PlaceText`, `BusinessKind` for the kinds of businesses |
 | The formula and the order | `search.model.ScoringWeights`, `Score`, `SearchQuery` |
 | Which places are found | `search.engine` |
 | When two entries are the same place | `search.service.DuplicateMerger`, `NameComparison` for the names, `PlaceName` for the kinds of places |
@@ -251,7 +254,8 @@ The [automated tests](test-results.md#automated-tests) run in every build, with 
 | A parameter or field of the search | `search.dto`, `search.service.SearchQueryFactory` |
 | Names of columns | `dataset.model.PlaceColumn` |
 | Another file format or storage | A `TableReader` in `common.io`, a `PlaceStore` in `dataset.repository` |
-| Units and addresses | `geography.service` |
+| How addresses are read | `geography.service` |
+| Provinces, districts and wards after a change by law | The files of `resources/vietnam-admin`, `OTHER_NAMES` of `geography.service.AddressParser`, and `features/search/provinces.ts` of the web page |
 | Access and limits | `common.security` |
 | A command | `cli` |
 

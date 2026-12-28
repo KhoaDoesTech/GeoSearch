@@ -143,7 +143,7 @@ jobs:
           merge-multiple: true
       - name: Create the release with its downloads
         run: |
-          cp packaging/docker-compose.yml dist/
+          cp packaging/docker-compose.yml backend/config/synonyms.txt dist/
           cp docs/GeoSearch.postman_collection.json dist/geosearch.postman_collection.json
           (cd dist && sha256sum -- * > SHA256SUMS)
           options=()

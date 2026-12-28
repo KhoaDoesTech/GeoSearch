@@ -3,6 +3,10 @@ package com.geosearch.common.io;
 import com.geosearch.common.exception.ApiException;
 import com.geosearch.common.exception.ErrorCode;
 import com.geosearch.common.util.Encodings;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Arrays;
 
 /** Chooses the reader of a file by its content and not by its name. */
@@ -20,23 +24,30 @@ public final class TableReaders {
     }
 
     /** @throws ApiException when it is empty or a format that is not supported */
-    public static TableReader forFile(byte[] content) {
-        if (content.length == 0) {
+    public static TableReader forFile(Path file) throws IOException {
+        byte[] start = startOf(file, START_LENGTH);
+        if (start.length == 0) {
             throw new ApiException(ErrorCode.INVALID_FILE, "The file is empty");
         }
-        if (startsWith(content, OLE)) {
+        if (startsWith(start, OLE)) {
             throw new ApiException(ErrorCode.INVALID_FILE,
                     "Old .xls files and files with a password are not supported. Save it as .xlsx or CSV");
         }
-        if (startsWith(content, ZIP)) {
+        if (startsWith(start, ZIP)) {
             return new ExcelReader();
         }
-        return looksLikeJson(content) ? new JsonReader() : new CsvReader();
+        return looksLikeJson(start) ? new JsonReader() : new CsvReader();
+    }
+
+    static byte[] startOf(Path file, int length) throws IOException {
+        try (InputStream in = Files.newInputStream(file)) {
+            return in.readNBytes(length);
+        }
     }
 
     /** Whether a bracket comes first, which the first column name of a CSV file is not expected to start with. */
     private static boolean looksLikeJson(byte[] content) {
-        String start = new String(content, 0, Math.min(content.length, START_LENGTH), Encodings.of(content))
+        String start = new String(content, Encodings.of(content))
                 .replace(BYTE_ORDER_MARK, ' ').stripLeading();
         return start.startsWith("[") || start.startsWith("{");
     }

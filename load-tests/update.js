@@ -61,7 +61,7 @@ export function change() {
 
     const found = http.get(`${BASE_URL}/api/v1/autocomplete?sources=dataset&text=${encodeURIComponent(places[0].Name)}`,
         { tags: { name: 'autocomplete' } });
-    check(found, { 'a new place is found at once': (r) => r.json('results.0.id') === places[0].Id });
+    check(found, { 'a new place is found at once': (r) => r.json('results.0.ref_id') === places[0].Id });
 
     const ids = places.map((place) => `id=${encodeURIComponent(place.Id)}`).join('&');
     const removed = http.del(`${BASE_URL}/api/v1/dataset/places?${ids}`, null,

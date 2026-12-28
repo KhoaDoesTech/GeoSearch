@@ -1,17 +1,20 @@
 package com.geosearch.cli.config;
 
 import com.geosearch.cli.support.CommandFailedException;
-import com.geosearch.cli.support.Program;
 import com.geosearch.common.config.ApiProperties;
 import com.geosearch.common.config.EmptyVariables;
-import com.geosearch.common.io.TableReader;
+import com.geosearch.common.config.EnvFile;
+import com.geosearch.common.config.InvalidSettingException;
+import com.geosearch.common.config.LocalUrl;
+import com.geosearch.common.config.ServerProcess;
+import com.geosearch.common.config.SynonymsLoader;
 import com.geosearch.dataset.config.DatasetProperties;
-import com.geosearch.dataset.config.UploadLimit;
 import com.geosearch.dataset.importer.PlaceImporter;
 import com.geosearch.geography.service.AdminDirectory;
 import com.geosearch.search.config.SearchProperties;
 import com.geosearch.vietmap.config.VietmapProperties;
 import jakarta.validation.Validation;
+import java.io.IOException;
 import java.net.InetAddress;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -37,7 +40,6 @@ import org.springframework.boot.context.properties.bind.validation.BindValidatio
 import org.springframework.boot.context.properties.bind.validation.ValidationBindHandler;
 import org.springframework.boot.context.properties.source.ConfigurationPropertyName;
 import org.springframework.boot.context.properties.source.ConfigurationPropertySources;
-import org.springframework.boot.servlet.autoconfigure.MultipartProperties;
 import org.springframework.boot.web.server.autoconfigure.ServerProperties;
 import org.springframework.core.NestedExceptionUtils;
 import org.springframework.core.annotation.AnnotationUtils;
@@ -47,7 +49,6 @@ import org.springframework.core.env.PropertySource;
 import org.springframework.core.env.StandardEnvironment;
 import org.springframework.core.env.SystemEnvironmentPropertySource;
 import org.springframework.util.ClassUtils;
-import org.springframework.util.unit.DataSize;
 import org.springframework.validation.FieldError;
 import org.springframework.validation.beanvalidation.SpringValidatorAdapter;
 
@@ -57,9 +58,7 @@ import org.springframework.validation.beanvalidation.SpringValidatorAdapter;
  */
 public final class Settings {
 
-    /** The scripts pass on what they know in variables with this start. They are no settings. */
-    public static final String OF_THE_SCRIPTS = "GEOSEARCH_CLI_";
-
+    private static final int DEFAULT_PORT = 8080;
     /** Only read by Docker Compose, for the published image. */
     private static final Set<String> OF_DOCKER_COMPOSE = Set.of("GEOSEARCH_VERSION");
     /** ${NAME:default} */
@@ -70,7 +69,6 @@ public final class Settings {
             Double.class, "a number, with a dot as in 0.5",
             Boolean.class, "true or false",
             Duration.class, "a time such as 3s or 500ms",
-            DataSize.class, "a size such as 50MB",
             InetAddress.class, "an IP address of this machine");
 
     private final ConfigurableEnvironment environment;
@@ -97,7 +95,8 @@ public final class Settings {
             ConfigDataEnvironmentPostProcessor.applyTo(environment);
         } catch (RuntimeException e) {
             // Not its message, which could show a value.
-            throw new CommandFailedException("The settings cannot be read. Is .env a text file in UTF-8?");
+            throw new CommandFailedException(
+                    "The settings cannot be read. May this user read .env, and is it a text file in UTF-8?");
         }
         ConfigurationPropertySources.attach(environment);
         for (PropertySource<?> source : environment.getPropertySources()) {
@@ -120,10 +119,16 @@ public final class Settings {
 
     /** Where a server with these settings answers on this machine. */
     public String localUrl() {
-        String host = environment.getProperty("server.address", "");
-        boolean everywhere = host.isBlank() || host.equals("0.0.0.0") || host.equals("::");
-        return "http://" + (everywhere ? "localhost" : host.contains(":") ? "[" + host + "]" : host) + ":"
-                + environment.getProperty("server.port");
+        return LocalUrl.of(environment, environment.getProperty("server.port"));
+    }
+
+    public int port() {
+        return server().map(ServerProperties::getPort).orElse(DEFAULT_PORT);
+    }
+
+    /** See {@link ServerProcess#running}. */
+    public List<ServerProcess> runningServers() throws IOException {
+        return ServerProcess.running(environment);
     }
 
     /** Blank without one. */
@@ -148,31 +153,31 @@ public final class Settings {
         return value(ServerProperties.class);
     }
 
-    public Optional<DataSize> maxUploadSize() {
-        return value(MultipartProperties.class).map(MultipartProperties::getMaxFileSize);
-    }
-
     public PlaceImporter importer() {
-        DatasetProperties properties = dataset()
-                .orElseThrow(() -> new CommandFailedException("A setting is wrong, see: " + Program.call("check")));
-        return new PlaceImporter(new AdminDirectory(),
-                new TableReader.Limits(properties.maxRows(), properties.maxColumns()));
+        return new PlaceImporter(new AdminDirectory());
     }
 
     public List<Problem> problems() {
         List<Problem> problems = new ArrayList<>();
-        for (Class<?> type : List.of(ServerProperties.class, MultipartProperties.class, ApiProperties.class,
+        for (Class<?> type : List.of(ServerProperties.class, ApiProperties.class,
                 DatasetProperties.class, SearchProperties.class, VietmapProperties.class)) {
             problems.addAll(bind(prefix(type), type).problems());
         }
         for (String property : List.of("spring.web.resources.add-mappings", "springdoc.api-docs.enabled")) {
             problems.addAll(bind(property, Boolean.class).problems());
         }
-        // The rule of DatasetController, which only the running server can apply.
-        maxUploadSize().filter(size -> !UploadLimit.allows(size))
-                .ifPresent(size -> problems.add(new Problem(UploadLimit.VARIABLE, UploadLimit.RULE)));
+        try {
+            SynonymsLoader.read(environment);
+        } catch (InvalidSettingException e) {
+            problems.add(new Problem(e.variable(), e.getMessage()));
+        }
         // One variable can set several properties.
         return problems.stream().distinct().toList();
+    }
+
+    /** Where the synonyms come from. Only when they can be read, see {@link #problems}. */
+    public String synonyms() {
+        return SynonymsLoader.describe(environment);
     }
 
     /** The names of the variables in the files .env that were read. Empty without one. */
@@ -204,7 +209,7 @@ public final class Settings {
     public Set<String> unknownNames() {
         Set<String> names = new TreeSet<>(namesInEnvFile());
         names.addAll(environment.getSystemEnvironment().keySet());
-        names.removeIf(name -> !NAME.matcher(name).matches() || name.startsWith(OF_THE_SCRIPTS));
+        names.removeIf(name -> !NAME.matcher(name).matches() || name.startsWith(EnvFile.OF_THE_SCRIPTS));
         names.removeAll(knownNames());
         // Spring also takes the name of a property, written as a variable.
         properties.forEach(property -> names.remove(asVariable(property)));

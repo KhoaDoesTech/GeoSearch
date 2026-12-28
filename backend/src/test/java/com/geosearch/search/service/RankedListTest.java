@@ -19,7 +19,7 @@ class RankedListTest {
 
     private static Ranked ranked(Source source, String score) {
         PlaceInfo info = new PlaceInfo(null, null, "", score, score, List.of(), List.of(), List.of(), null, null);
-        return new Ranked(new SearchResult(source, null, info, null, null), new Score(Score.MatchType.NAME,
+        return new Ranked(new SearchResult(source, null, info, null), new Score(Score.MatchType.NAME,
                 Integer.parseInt(score) / 100.0, new Score.Signals(1, 1, null, null, null)));
     }
 

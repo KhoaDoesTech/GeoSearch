@@ -7,7 +7,7 @@ import type { Dataset } from './useDataset'
 
 /** Loads a file as soon as it is chosen or dropped. One that deletes places has to be confirmed first. */
 export function UploadPanel({ dataset, dragging }: { dataset: Dataset; dragging: boolean }) {
-  const { status, file, mode, setMode, replacing, maxBytes, changing, chooseFile, receive, upload } = dataset
+  const { status, file, mode, setMode, replacing, changing, chooseFile, receive, upload } = dataset
   const chooser = useRef<HTMLButtonElement>(null)
   const sender = useRef<HTMLButtonElement>(null)
   const name = useId()
@@ -76,9 +76,7 @@ export function UploadPanel({ dataset, dragging }: { dataset: Dataset; dragging:
           <Icon name="upload" />
           <p>
             <strong>{dragging ? 'Thả file ra để nạp' : 'Kéo file vào đây hoặc chọn file'}</strong>
-            <span>
-              .xlsx, .csv (UTF-8) hoặc .json, tối đa {formatFileSize(maxBytes)}
-            </span>
+            <span>.xlsx, .csv (UTF-8) hoặc .json, lớn nhỏ đều được</span>
           </p>
           <FileButton ref={chooser} label="Chọn file" disabled={changing} onFile={receive} />
         </div>

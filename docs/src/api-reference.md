@@ -39,12 +39,7 @@ A running server describes itself. The administrator can switch both addresses o
 
 ### Authentication
 
-Requests with `GET` need no key. All others need the admin key when the server has one, in one of these headers:
-
-```http
-X-API-Key: <admin key>
-Authorization: Bearer <admin key>
-```
+Requests with `GET` need no key. All others need the admin key when the server has one, in the header `X-API-Key: <admin key>` or `Authorization: Bearer <admin key>`.
 
 > [!WARNING]
 > Without an admin key on the server, everyone who can reach it can change data. Only changes from the page of a foreign site in a browser are refused, with 403.
@@ -92,8 +87,8 @@ The status is 200 also when one source or both have failed, so read the error fi
 
 | Parameter | Default | Meaning |
 |---|---|---|
-| `text` | | What the user typed, up to 200 characters. Your places are found with or without accents, capitals and usual short forms. VietMap gets the text as it was typed. Empty text gives an empty list |
-| `focus` | | Position of the user or the centre of the map. Nearer places rank higher, and `distance` is filled in |
+| `text` | | What the user typed, up to 200 characters. Your places are found with or without accents, capitals and [short forms](data-guide.md#short-forms-and-synonyms). VietMap gets the text as it was typed. Empty text gives an empty list |
+| `focus` | | Position of the user or the centre of the map, as `lat,lng`. In Vietnam, `lng,lat` is understood too. Nearer places rank higher, and `distance` is filled in |
 | `limit` | `20` | Length of the list, 1 to 100 |
 | `display_type` | `3` | Form of the addresses: `1` with the units after the merger of July 2025, `2` before it, `3` your places as in your data and VietMap in the form of the typed text. `5` is `1` with the old form in `data_old`, `6` is `2` with the new form in `data_new` |
 | `sources` | Both | `dataset`, `vietmap`, or both separated by a comma |
@@ -116,8 +111,7 @@ When both sources have enough good matches, each keeps a quarter of the list, ro
 | Field | Type | Meaning |
 |---|---|---|
 | `source` | text | `dataset` or `vietmap` |
-| `id` | text, `null` | Your id. `null` for VietMap |
-| `ref_id` | text, `null` | Id for the Place API of VietMap. Pass it on unchanged, its form can differ. Also set for a place of yours that VietMap returned too |
+| `ref_id` | text, `null` | Id of the place in its `source`. `dataset`: the id in your data, to [read the place](#read-a-place). `vietmap`: the id for the Place API of VietMap, to pass on unchanged |
 | `name`, `address` | text | `address` is empty when unknown |
 | `display` | text | Both in one line, for the user |
 | `distance` | number, `null` | Kilometres from `focus`, `null` without it. For a result of VietMap as VietMap returns it, which is up to 9% more than the real distance from east to west |
@@ -126,7 +120,8 @@ When both sources have enough good matches, each keeps a quarter of the list, ro
 | `categories` | list of texts | From VietMap |
 | `entry_points` | list | Entrances of large places, from VietMap: `ref_id` (or `null`) and `name` |
 | `data_old`, `data_new` | object, `null` | The other address form for `display_type` `5` or `6`: the fields `ref_id`, `distance`, `name`, `address`, `display`, `boundaries`, `categories` and `entry_points`. `null` when it is not certain. For a place of both sources whose address in your data names no area, it is the entry of VietMap |
-| `payload` | object, `null` | All columns of your row, always as text. `null` for VietMap |
+
+Your other columns are not in the list, which keeps it small. [Read a place](#read-a-place) returns them.
 
 ### GET /search
 
@@ -159,7 +154,7 @@ The answer also has the `weights` that were used, and each place has:
 
 `GET /info` tells a client what this server offers:
 
-```json
+```json title="GET /api/v1/info"
 {
   "version": "{{version}}",
   "vietmap_enabled": true,
@@ -172,6 +167,26 @@ The answer also has the `weights` that were used, and each place has:
 
 ## Your places
 
+### Read a place
+
+`GET /dataset/places/{id}` returns every column of one place, always as text and with the names of your data. The answer is a list, because a place with several names has one row for each of them:
+
+```json title="GET /api/v1/dataset/places/SHOP-1"
+[
+  {
+    "Id": "SHOP-1",
+    "Name": "Cửa Hàng Trần Phú",
+    "Address": "197 Trần Phú, Phường 4, Quận 5, TP.HCM",
+    "Point": "10.757,106.676",
+    "Phone": "028 0000 1234"
+  }
+]
+```
+
+The values are written as in your data, so `Point` can also have brackets or a decimal comma. For calculations take `point` of a search result, which always is `lat,lng`.
+
+It needs no key, and answers with 404 when there is no such place. For an id with `/`, `\`, `;` or `%`, which cannot be part of a path, use `GET /dataset/places?id=`.
+
 ### Send places
 
 `POST /dataset/places` adds the sent places and replaces those with the same `Id`. `PUT /dataset` makes your places equal to the sent ones and removes all others, whoever added them. Places of the import folder always stay.
@@ -183,14 +198,7 @@ The answer also has the `weights` that were used, and each place has:
 | `application/json` | A JSON array of objects, encoded as UTF-8 |
 | `multipart/form-data` | One part named `file` with an `.xlsx`, `.csv` or `.json` file |
 
-```json
-[
-  { "Id": "SHOP-1", "Name": "Cửa Hàng Trần Phú", "Point": "10.757,106.676",
-    "Address": "197 Trần Phú, Phường 4, Quận 5, TP.HCM", "Phone": "028 0000 1234" }
-]
-```
-
-`Id`, `Name` and `Point`, or `Lat` and `Lng`, are required. All other columns are returned in `payload`. The [rules](data-guide.md#columns) are the same as for files. Without a database a place is replaced as a whole. With a database, columns of the table that were not sent keep their value, but those in `payload` are replaced together, and a place with several names is written anew. So always send every column.
+The objects look like those in [Read a place](#read-a-place). `Id`, `Name` and `Point`, or `Lat` and `Lng`, are required. All other columns are kept too. The [rules](data-guide.md#columns) are the same as for files. Without a database a place is replaced as a whole. With a database, columns of the table that were not sent keep their value, but those in its column `payload` are replaced together, and a place with several names is written anew. So always send every column.
 
 > [!IMPORTANT]
 > With a database, `PUT` deletes rows only with the parameter `delete_missing=true`. Without it, a request that would delete rows is refused with 409 and `DELETIONS_NOT_CONFIRMED`.
@@ -211,9 +219,13 @@ A place of the import folder cannot be deleted here. The request is refused with
 
 All changes except the deletion of one place return this answer when the new data is searched:
 
-```json
+```json title="One place was added, one row had no name"
 {
-  "places": 109, "added": 1, "replaced": 0, "removed": 0, "skipped": 1,
+  "places": 109,
+  "added": 1,
+  "replaced": 0,
+  "removed": 0,
+  "skipped": 1,
   "skipped_rows": [{ "row": 2, "reason": "Name is empty" }],
   "updated_at": "2026-12-22T10:24:46.045041100Z"
 }
@@ -223,10 +235,9 @@ All changes except the deletion of one place return this answer when the new dat
 - `skipped_rows` lists the first 100 rows that could not be used. `row` is the number that a spreadsheet shows, or the position in a JSON array from 1. All other rows were taken.
 - `updated_at` is the last change, `null` before the first one.
 - Changes are applied one after the other. A change that fails leaves everything as it was.
+- When the connection breaks while the data is still being sent, nothing changes. Once the server has all of it, it finishes the change without you, and `GET /dataset` shows the result.
 
-### Read places
-
-`GET /dataset/places/{id}` returns the rows of one place as a list, one for each name, with your columns. For an id with `/`, `\`, `;` or `%`, use `GET /dataset/places?id=`.
+### Status of your data
 
 `GET /dataset` returns the status:
 
@@ -265,7 +276,7 @@ All changes except the deletion of one place return this answer when the new dat
 | Code | Status | Cause and remedy |
 |---|---|---|
 | `INVALID_PARAMETER` | 400 | A parameter is missing or wrong. `detail` says what is allowed |
-| `INVALID_REQUEST` | 400 | The query or the path cannot be read, the body or a `.json` file is not a JSON array in UTF-8, or the part `file` is missing. `detail` says which |
+| `INVALID_REQUEST` | 400, 408 | The query or the path cannot be read, the body or a `.json` file is not a JSON array in UTF-8, or the part `file` is missing. `detail` says which. With 408, the request did not arrive completely: send it again |
 | `INVALID_FILE` | 400 | The `.xlsx` or `.csv` file is damaged, has a password, a wrong quote or another format |
 | `UNSUPPORTED_API_VERSION` | 400 | The path has another version than `v1` |
 | `UNAUTHORIZED` | 401 | The admin key is missing or wrong |
@@ -276,13 +287,13 @@ All changes except the deletion of one place return this answer when the new dat
 | `DATASET_READ_ONLY` | 409 | The place comes from the import folder, or the database user may not write |
 | `DELETIONS_NOT_CONFIRMED` | 409 | The request would delete places. Add `delete_missing=true` to `PUT`, or `confirm=true` to `DELETE /dataset`, if that is wanted |
 | `NO_DATA_SOURCE` | 409 | `sync` without an import folder and a database |
-| `PAYLOAD_TOO_LARGE` | 413 | Split the data, or raise the largest upload |
+| `PAYLOAD_TOO_LARGE` | 413 | Split the data, or give the server more [memory](installation-guide.md#requirements) |
 | `UNSUPPORTED_MEDIA_TYPE` | 415 | The body is neither JSON nor a file in a form |
-| `INVALID_DATA` | 422 | A column is missing or there twice, a value is a list or an object, no row can be used, the database refuses the data, or there are too many rows or columns. `detail` says which |
+| `INVALID_DATA` | 422 | A column is missing or there twice, a value is a list or an object, no row can be used, the database refuses the data, or there are too many columns. `detail` says which |
 | `DATA_TOO_LARGE` | 422 | The server has too little memory for these places |
 | `RATE_LIMITED` | 429 | Wait for the seconds in `Retry-After` |
 | `INTERNAL_ERROR` | 500 | Unexpected. Give the `request_id` to the administrator |
-| `SOURCE_UNAVAILABLE` | 502 | The database, the import files or the data folder cannot be used. Nothing was changed. Try again later |
+| `SOURCE_UNAVAILABLE` | 502 | The database, the import files or the data folder cannot be used, or the disk is full. `detail` says why. Nothing was changed. Try again later, or see [Troubleshooting](deployment-guide.md#troubleshooting) |
 
 Some errors are not JSON: 403 with the text `Invalid CORS request` for an origin that is not allowed, 400 and 414 in HTML for a URL that is too long or has characters that must be encoded, and whatever a reverse proxy sends.
 
@@ -294,8 +305,8 @@ Some errors are not JSON: 403 with the text `Invalid CORS request` for an origin
 |---|---|
 | Length of `text` | 200 characters |
 | Results of one search | 100, of these 10 from VietMap |
-| Size of one upload | 50 MB, a [setting](configuration-reference.md#data) |
-| Rows of one upload | 1,000,000 |
-| Columns | 500 |
+| Size of a file or JSON body | The memory of the server, `max_file_size` in its [status](#status-of-your-data) |
+| Number of places | As many as fit into the [memory](installation-guide.md#requirements) |
+| Columns | 16,384, as in Excel |
 
 Within `v1`, a new version of GeoSearch can add endpoints, optional parameters, fields and error codes, and it can improve the ranking. So ignore fields that you do not know, treat an unknown `code` by its status, and do not test for an exact order of results. Removing or renaming a field needs a new version in the path. As long as the product version starts with `0.`, read the release notes before an update.

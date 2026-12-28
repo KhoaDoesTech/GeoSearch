@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # Two images from one server:
-#   full     the API and the web page, the default. Build and run it with: docker compose up -d --build
+#   full     the API and the web page, the default. Run it in the folder docker with: docker compose up -d --build
 #   server   the API alone, for your own interface: docker build --target server -t geosearch:server .
 
 # The page and the JAR are the same for every processor, so they are built on the one of this machine.
@@ -18,6 +18,7 @@ WORKDIR /src/backend
 COPY backend/mvnw backend/pom.xml ./
 COPY backend/.mvn .mvn
 COPY backend/src src
+COPY backend/config config
 # The libraries and the application go into separate layers, so that an update only ships the small one.
 RUN --mount=type=cache,target=/root/.m2 \
     sh ./mvnw -B -ntp -q package -Dmaven.test.skip=true ${VERSION:+-Drevision="$VERSION"} \
@@ -62,8 +63,8 @@ HEALTHCHECK --interval=15s --timeout=3s --start-period=5m --retries=3 \
 # The heap may grow to 75% of the memory of the machine (JAVA_TOOL_OPTIONS=-Xmx... changes it), and running out of
 # memory restarts the container instead of leaving a broken server. /app/drivers: JDBC drivers of other databases.
 ENTRYPOINT ["/opt/java/bin/java", "-XX:MaxRAMPercentage=75", "-XX:+ExitOnOutOfMemoryError", \
-    "-XX:+UseStringDeduplication", \
-    "-cp", "/app/app.jar:/app/lib/*:/app/drivers/*", "com.geosearch.GeoSearchApplication"]
+    "-XX:+UseStringDeduplication", "-cp", "/app/app.jar:/app/lib/*:/app/drivers/*", \
+    "com.geosearch.GeoSearchApplication"]
 
 FROM base AS server
 COPY --from=build-server /layers/dependencies/ /layers/snapshot-dependencies/ ./

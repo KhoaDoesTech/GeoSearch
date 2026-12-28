@@ -3,7 +3,7 @@
     "_postman_id": "423ac04c-2ca6-4f82-9bb1-5f67ded04556",
     "name": "GeoSearch API",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Hybrid autocomplete over your own places and VietMap, in one ranked list.\n\nSet `baseUrl` to your server, and `adminKey` when it has one. Chapter 8 of `GeoSearch-Documentation.pdf` explains all fields and errors."
+    "description": "Hybrid autocomplete over your own places and VietMap, in one ranked list.\n\nSet `baseUrl` to your server, and `adminKey` when it has one. The chapter API reference of `GeoSearch-Documentation.pdf` explains all fields and errors."
   },
   "variable": [
     {
@@ -39,12 +39,12 @@
             {
               "key": "text",
               "value": "tran phu",
-              "description": "What the user typed: a name, an address or a part of one. Accents are optional, abbreviations such as `q5` and `tphcm` work. At most 200 characters"
+              "description": "What the user typed: a name, an address or a part of one. Accents are optional, and short forms such as `q5` and `tphcm` find your places, by the file `synonyms.txt` of the server. VietMap gets the text as it was typed. At most 200 characters"
             },
             {
               "key": "focus",
               "value": "10.7769,106.7009",
-              "description": "Location of the user as `lat,lng`. Nearer places rank higher"
+              "description": "Location of the user as `lat,lng`, in Vietnam also `lng,lat`. Nearer places rank higher"
             },
             {
               "key": "display_type",
@@ -73,7 +73,7 @@
             {
               "key": "circle_center",
               "value": "10.7769,106.7009",
-              "description": "Only places inside a circle around this `lat,lng`",
+              "description": "Only places inside a circle around this `lat,lng`, in Vietnam also `lng,lat`",
               "disabled": true
             },
             {
@@ -85,7 +85,7 @@
             {
               "key": "cats",
               "value": "1002-1",
-              "description": "VietMap category codes, comma separated. Only filter VietMap results",
+              "description": "VietMap category codes, comma separated. Only filter VietMap results: when none of them fits, only your places are left",
               "disabled": true
             },
             {
@@ -125,7 +125,7 @@
             }
           ]
         },
-        "description": "The search for applications: call it while the user types and when they submit. Searches your places and VietMap at the same time and returns one ranked list in the format of VietMap Autocomplete v4.\n\n- Debounce typing by 200 to 300 ms and send at least 2 characters.\n- Send `focus` whenever you know where the user is: nearer places rank higher.\n- Show `display` to users. `point` is only known for your own places.\n- When a source fails, the other one still answers: check `dataset_error` and `vietmap_error`."
+        "description": "The search for applications: call it while the user types and when they submit. Searches your places and VietMap at the same time and returns one ranked list in the format of VietMap Autocomplete v4.\n\n- Debounce typing by 200 to 300 ms and send at least 2 characters.\n- Send `focus` whenever you know where the user is: nearer places rank higher.\n- Keep the order of `results` and show `display`.\n- Save `source` and `ref_id` of the chosen place. `point` is only known for your own places.\n- The other columns of your data, such as a phone number, are not in the list. Read them with `GET /api/v1/dataset/places/{id}` and the `ref_id` when the user has chosen a place.\n- When a source fails, the other one still answers with status 200: check `dataset_error` and `vietmap_error`."
       },
       "response": [
         {
@@ -147,12 +147,12 @@
                 {
                   "key": "text",
                   "value": "tran phu",
-                  "description": "What the user typed: a name, an address or a part of one. Accents are optional, abbreviations such as `q5` and `tphcm` work. At most 200 characters"
+                  "description": "What the user typed: a name, an address or a part of one. Accents are optional, and short forms such as `q5` and `tphcm` find your places, by the file `synonyms.txt` of the server. VietMap gets the text as it was typed. At most 200 characters"
                 },
                 {
                   "key": "focus",
                   "value": "10.7769,106.7009",
-                  "description": "Location of the user as `lat,lng`. Nearer places rank higher"
+                  "description": "Location of the user as `lat,lng`, in Vietnam also `lng,lat`. Nearer places rank higher"
                 },
                 {
                   "key": "display_type",
@@ -181,7 +181,7 @@
                 {
                   "key": "circle_center",
                   "value": "10.7769,106.7009",
-                  "description": "Only places inside a circle around this `lat,lng`",
+                  "description": "Only places inside a circle around this `lat,lng`, in Vietnam also `lng,lat`",
                   "disabled": true
                 },
                 {
@@ -193,7 +193,7 @@
                 {
                   "key": "cats",
                   "value": "1002-1",
-                  "description": "VietMap category codes, comma separated. Only filter VietMap results",
+                  "description": "VietMap category codes, comma separated. Only filter VietMap results: when none of them fits, only your places are left",
                   "disabled": true
                 },
                 {
@@ -244,7 +244,7 @@
             }
           ],
           "cookie": [],
-          "body": "{\n  \"query\": \"tran phu\",\n  \"results\": [\n    {\n      \"source\": \"vietmap\",\n      \"id\": null,\n      \"ref_id\": \"vm:0\",\n      \"distance\": 0.8,\n      \"address\": \"Phường Chợ Quán, Thành phố Hồ Chí Minh\",\n      \"name\": \"Trần Phú\",\n      \"display\": \"Trần Phú, Phường Chợ Quán, Thành phố Hồ Chí Minh\",\n      \"boundaries\": [\n        {\n          \"type\": 2,\n          \"id\": 1,\n          \"name\": \"Chợ Quán\",\n          \"prefix\": \"Phường\",\n          \"full_name\": \"Phường Chợ Quán\"\n        },\n        {\n          \"type\": 0,\n          \"id\": 12,\n          \"name\": \"Hồ Chí Minh\",\n          \"prefix\": \"Thành phố\",\n          \"full_name\": \"Thành phố Hồ Chí Minh\"\n        }\n      ],\n      \"categories\": [\n        \"1002-1\"\n      ],\n      \"entry_points\": [],\n      \"data_old\": null,\n      \"data_new\": null,\n      \"point\": null,\n      \"payload\": null\n    },\n    {\n      \"source\": \"dataset\",\n      \"id\": \"HM-00131\",\n      \"ref_id\": null,\n      \"distance\": 1.9637,\n      \"address\": \"50 Phạm Văn Đồng, Phường Phước Long A, Thành Phố Thủ Đức, Thành phố Hồ Chí Minh\",\n      \"name\": \"Quán Cà Phê Tân Tiến Trần Phú\",\n      \"display\": \"Quán Cà Phê Tân Tiến Trần Phú, 50 Phạm Văn Đồng, Phường Phước Long A, Thành Phố Thủ Đức, Thành phố Hồ Chí Minh\",\n      \"boundaries\": [\n        {\n          \"type\": 2,\n          \"id\": 1512204,\n          \"name\": \"Phước Long A\",\n          \"prefix\": \"Phường\",\n          \"full_name\": \"Phường Phước Long A\"\n        },\n        {\n          \"type\": 1,\n          \"id\": 4876,\n          \"name\": \"Thủ Đức\",\n          \"prefix\": \"Thành phố\",\n          \"full_name\": \"Thành phố Thủ Đức\"\n        },\n        {\n          \"type\": 0,\n          \"id\": 12,\n          \"name\": \"Hồ Chí Minh\",\n          \"prefix\": \"Thành phố\",\n          \"full_name\": \"Thành phố Hồ Chí Minh\"\n        }\n      ],\n      \"categories\": [],\n      \"entry_points\": [],\n      \"data_old\": null,\n      \"data_new\": null,\n      \"point\": \"10.761621,106.691885\",\n      \"payload\": {\n        \"Id\": \"HM-00131\",\n        \"Name\": \"Quán Cà Phê Tân Tiến Trần Phú\",\n        \"Address\": \"50 Phạm Văn Đồng, Phường Phước Long A, Thành Phố Thủ Đức, Thành phố Hồ Chí Minh\",\n        \"Lat\": \"10.761621\",\n        \"Lng\": \"106.691885\",\n        \"Phone\": \"028 0000 8991\",\n        \"Category\": \"Quán Cà Phê\",\n        \"OpenHours\": \"06:00-22:00\"\n      }\n    },\n    {\n      \"source\": \"dataset\",\n      \"id\": \"HM-00074\",\n      \"ref_id\": null,\n      \"distance\": 7.946,\n      \"address\": \"319 Điện Biên Phủ, Xã Minh Thạnh, Thành phố Hồ Chí Minh\",\n      \"name\": \"Siêu Thị Mini Mỹ Hạnh Trần Phú\",\n      \"display\": \"Siêu Thị Mini Mỹ Hạnh Trần Phú, 319 Điện Biên Phủ, Xã Minh Thạnh, Thành phố Hồ Chí Minh\",\n      \"boundaries\": [\n        {\n          \"type\": 2,\n          \"id\": 13324,\n          \"name\": \"Minh Thạnh\",\n          \"prefix\": \"Xã\",\n          \"full_name\": \"Xã Minh Thạnh\"\n        },\n        {\n          \"type\": 0,\n          \"id\": 12,\n          \"name\": \"Hồ Chí Minh\",\n          \"prefix\": \"Thành phố\",\n          \"full_name\": \"Thành phố Hồ Chí Minh\"\n        }\n      ],\n      \"categories\": [],\n      \"entry_points\": [],\n      \"data_old\": null,\n      \"data_new\": null,\n      \"point\": \"10.718067,106.742185\",\n      \"payload\": {\n        \"Id\": \"HM-00074\",\n        \"Name\": \"Siêu Thị Mini Mỹ Hạnh Trần Phú\",\n        \"Address\": \"319 Điện Biên Phủ, Xã Minh Thạnh, Thành phố Hồ Chí Minh\",\n        \"Lat\": \"10.718067\",\n        \"Lng\": \"106.742185\",\n        \"Phone\": \"028 0000 2767\",\n        \"Category\": \"Siêu Thị Mini\",\n        \"OpenHours\": \"24/7\"\n      }\n    }\n  ],\n  \"total\": {\n    \"dataset\": 27,\n    \"vietmap\": 4\n  },\n  \"dataset_error\": null,\n  \"vietmap_error\": null\n}"
+          "body": "{\n  \"query\": \"tran phu\",\n  \"results\": [\n    {\n      \"source\": \"vietmap\",\n      \"ref_id\": \"vm:STREET:1A2B\",\n      \"distance\": 0.8,\n      \"address\": \"Phường Chợ Quán, Thành phố Hồ Chí Minh\",\n      \"name\": \"Trần Phú\",\n      \"display\": \"Trần Phú, Phường Chợ Quán, Thành phố Hồ Chí Minh\",\n      \"boundaries\": [\n        {\n          \"type\": 2,\n          \"id\": 18700,\n          \"name\": \"Chợ Quán\",\n          \"prefix\": \"Phường\",\n          \"full_name\": \"Phường Chợ Quán\"\n        },\n        {\n          \"type\": 0,\n          \"id\": 12,\n          \"name\": \"Hồ Chí Minh\",\n          \"prefix\": \"Thành phố\",\n          \"full_name\": \"Thành phố Hồ Chí Minh\"\n        }\n      ],\n      \"categories\": [],\n      \"entry_points\": [],\n      \"data_old\": null,\n      \"data_new\": null,\n      \"point\": null\n    },\n    {\n      \"source\": \"dataset\",\n      \"ref_id\": \"HM-00074\",\n      \"distance\": 7.946,\n      \"address\": \"319 Điện Biên Phủ, Xã Minh Thạnh, Thành phố Hồ Chí Minh\",\n      \"name\": \"Siêu Thị Mini Mỹ Hạnh Trần Phú\",\n      \"display\": \"Siêu Thị Mini Mỹ Hạnh Trần Phú, 319 Điện Biên Phủ, Xã Minh Thạnh, Thành phố Hồ Chí Minh\",\n      \"boundaries\": [\n        {\n          \"type\": 2,\n          \"id\": 13324,\n          \"name\": \"Minh Thạnh\",\n          \"prefix\": \"Xã\",\n          \"full_name\": \"Xã Minh Thạnh\"\n        },\n        {\n          \"type\": 0,\n          \"id\": 12,\n          \"name\": \"Hồ Chí Minh\",\n          \"prefix\": \"Thành phố\",\n          \"full_name\": \"Thành phố Hồ Chí Minh\"\n        }\n      ],\n      \"categories\": [],\n      \"entry_points\": [],\n      \"data_old\": null,\n      \"data_new\": null,\n      \"point\": \"10.718067,106.742185\"\n    },\n    {\n      \"source\": \"dataset\",\n      \"ref_id\": \"HM-00066\",\n      \"distance\": 24.2375,\n      \"address\": \"368 Phan Đình Phùng, Xã An Phước, Tỉnh Đồng Nai\",\n      \"name\": \"Nhà Thuốc Tân Tiến Trần Phú\",\n      \"display\": \"Nhà Thuốc Tân Tiến Trần Phú, 368 Phan Đình Phùng, Xã An Phước, Tỉnh Đồng Nai\",\n      \"boundaries\": [\n        {\n          \"type\": 2,\n          \"id\": 7959,\n          \"name\": \"An Phước\",\n          \"prefix\": \"Xã\",\n          \"full_name\": \"Xã An Phước\"\n        },\n        {\n          \"type\": 0,\n          \"id\": 23,\n          \"name\": \"Đồng Nai\",\n          \"prefix\": \"Thành phố\",\n          \"full_name\": \"Thành phố Đồng Nai\"\n        }\n      ],\n      \"categories\": [],\n      \"entry_points\": [],\n      \"data_old\": null,\n      \"data_new\": null,\n      \"point\": \"10.931716,106.857136\"\n    }\n  ],\n  \"total\": {\n    \"dataset\": 8,\n    \"vietmap\": 1\n  },\n  \"dataset_error\": null,\n  \"vietmap_error\": null\n}"
         },
         {
           "name": "200 New units, old ones in data_old",
@@ -265,12 +265,12 @@
                 {
                   "key": "text",
                   "value": "tran phu",
-                  "description": "What the user typed: a name, an address or a part of one. Accents are optional, abbreviations such as `q5` and `tphcm` work. At most 200 characters"
+                  "description": "What the user typed: a name, an address or a part of one. Accents are optional, and short forms such as `q5` and `tphcm` find your places, by the file `synonyms.txt` of the server. VietMap gets the text as it was typed. At most 200 characters"
                 },
                 {
                   "key": "focus",
                   "value": "10.7769,106.7009",
-                  "description": "Location of the user as `lat,lng`. Nearer places rank higher"
+                  "description": "Location of the user as `lat,lng`, in Vietnam also `lng,lat`. Nearer places rank higher"
                 },
                 {
                   "key": "display_type",
@@ -298,7 +298,7 @@
                 {
                   "key": "circle_center",
                   "value": "10.7769,106.7009",
-                  "description": "Only places inside a circle around this `lat,lng`",
+                  "description": "Only places inside a circle around this `lat,lng`, in Vietnam also `lng,lat`",
                   "disabled": true
                 },
                 {
@@ -310,7 +310,7 @@
                 {
                   "key": "cats",
                   "value": "1002-1",
-                  "description": "VietMap category codes, comma separated. Only filter VietMap results",
+                  "description": "VietMap category codes, comma separated. Only filter VietMap results: when none of them fits, only your places are left",
                   "disabled": true
                 },
                 {
@@ -361,7 +361,7 @@
             }
           ],
           "cookie": [],
-          "body": "{\n  \"query\": \"tran phu\",\n  \"results\": [\n    {\n      \"source\": \"vietmap\",\n      \"id\": null,\n      \"ref_id\": \"vm:0\",\n      \"distance\": 0.8,\n      \"address\": \"Phường Chợ Quán, Thành phố Hồ Chí Minh\",\n      \"name\": \"Trần Phú\",\n      \"display\": \"Trần Phú, Phường Chợ Quán, Thành phố Hồ Chí Minh\",\n      \"boundaries\": [\n        {\n          \"type\": 2,\n          \"id\": 1,\n          \"name\": \"Chợ Quán\",\n          \"prefix\": \"Phường\",\n          \"full_name\": \"Phường Chợ Quán\"\n        },\n        {\n          \"type\": 0,\n          \"id\": 12,\n          \"name\": \"Hồ Chí Minh\",\n          \"prefix\": \"Thành phố\",\n          \"full_name\": \"Thành phố Hồ Chí Minh\"\n        }\n      ],\n      \"categories\": [\n        \"1002-1\"\n      ],\n      \"entry_points\": [],\n      \"data_old\": null,\n      \"data_new\": null,\n      \"point\": null,\n      \"payload\": null\n    },\n    {\n      \"source\": \"dataset\",\n      \"id\": \"HM-00131\",\n      \"ref_id\": null,\n      \"distance\": 1.9637,\n      \"address\": \"50 Phạm Văn Đồng, Phường Phước Long, Thành phố Hồ Chí Minh\",\n      \"name\": \"Quán Cà Phê Tân Tiến Trần Phú\",\n      \"display\": \"Quán Cà Phê Tân Tiến Trần Phú, 50 Phạm Văn Đồng, Phường Phước Long, Thành phố Hồ Chí Minh\",\n      \"boundaries\": [\n        {\n          \"type\": 2,\n          \"id\": 31244,\n          \"name\": \"Phước Long\",\n          \"prefix\": \"Phường\",\n          \"full_name\": \"Phường Phước Long\"\n        },\n        {\n          \"type\": 0,\n          \"id\": 12,\n          \"name\": \"Hồ Chí Minh\",\n          \"prefix\": \"Thành phố\",\n          \"full_name\": \"Thành phố Hồ Chí Minh\"\n        }\n      ],\n      \"categories\": [],\n      \"entry_points\": [],\n      \"data_old\": {\n        \"ref_id\": null,\n        \"distance\": 1.9637,\n        \"address\": \"50 Phạm Văn Đồng, Phường Phước Long A, Thành phố Thủ Đức, Thành phố Hồ Chí Minh\",\n        \"name\": \"Quán Cà Phê Tân Tiến Trần Phú\",\n        \"display\": \"Quán Cà Phê Tân Tiến Trần Phú, 50 Phạm Văn Đồng, Phường Phước Long A, Thành phố Thủ Đức, Thành phố Hồ Chí Minh\",\n        \"boundaries\": [\n          {\n            \"type\": 2,\n            \"id\": 1512204,\n            \"name\": \"Phước Long A\",\n            \"prefix\": \"Phường\",\n            \"full_name\": \"Phường Phước Long A\"\n          },\n          {\n            \"type\": 1,\n            \"id\": 4876,\n            \"name\": \"Thủ Đức\",\n            \"prefix\": \"Thành phố\",\n            \"full_name\": \"Thành phố Thủ Đức\"\n          },\n          {\n            \"type\": 0,\n            \"id\": 12,\n            \"name\": \"Hồ Chí Minh\",\n            \"prefix\": \"Thành phố\",\n            \"full_name\": \"Thành phố Hồ Chí Minh\"\n          }\n        ],\n        \"categories\": [],\n        \"entry_points\": []\n      },\n      \"data_new\": null,\n      \"point\": \"10.761621,106.691885\",\n      \"payload\": {\n        \"Id\": \"HM-00131\",\n        \"Name\": \"Quán Cà Phê Tân Tiến Trần Phú\",\n        \"Address\": \"50 Phạm Văn Đồng, Phường Phước Long A, Thành Phố Thủ Đức, Thành phố Hồ Chí Minh\",\n        \"Lat\": \"10.761621\",\n        \"Lng\": \"106.691885\",\n        \"Phone\": \"028 0000 8991\",\n        \"Category\": \"Quán Cà Phê\",\n        \"OpenHours\": \"06:00-22:00\"\n      }\n    }\n  ],\n  \"total\": {\n    \"dataset\": 27,\n    \"vietmap\": 4\n  },\n  \"dataset_error\": null,\n  \"vietmap_error\": null\n}"
+          "body": "{\n  \"query\": \"tran phu\",\n  \"results\": [\n    {\n      \"source\": \"vietmap\",\n      \"ref_id\": \"vm:STREET:1A2B\",\n      \"distance\": 0.8,\n      \"address\": \"Phường Chợ Quán, Thành phố Hồ Chí Minh\",\n      \"name\": \"Trần Phú\",\n      \"display\": \"Trần Phú, Phường Chợ Quán, Thành phố Hồ Chí Minh\",\n      \"boundaries\": [\n        {\n          \"type\": 2,\n          \"id\": 18700,\n          \"name\": \"Chợ Quán\",\n          \"prefix\": \"Phường\",\n          \"full_name\": \"Phường Chợ Quán\"\n        },\n        {\n          \"type\": 0,\n          \"id\": 12,\n          \"name\": \"Hồ Chí Minh\",\n          \"prefix\": \"Thành phố\",\n          \"full_name\": \"Thành phố Hồ Chí Minh\"\n        }\n      ],\n      \"categories\": [],\n      \"entry_points\": [],\n      \"data_old\": {\n        \"ref_id\": null,\n        \"distance\": null,\n        \"address\": \"Phường 4, Quận 5, Thành phố Hồ Chí Minh\",\n        \"name\": \"Trần Phú\",\n        \"display\": \"Trần Phú, Phường 4, Quận 5, Thành phố Hồ Chí Minh\",\n        \"boundaries\": [\n          {\n            \"type\": 2,\n            \"id\": 1501507,\n            \"name\": \"4\",\n            \"prefix\": \"Phường\",\n            \"full_name\": \"Phường 4\"\n          },\n          {\n            \"type\": 1,\n            \"id\": 1100,\n            \"name\": \"5\",\n            \"prefix\": \"Quận\",\n            \"full_name\": \"Quận 5\"\n          },\n          {\n            \"type\": 0,\n            \"id\": 12,\n            \"name\": \"Hồ Chí Minh\",\n            \"prefix\": \"Thành phố\",\n            \"full_name\": \"Thành phố Hồ Chí Minh\"\n          }\n        ],\n        \"categories\": [],\n        \"entry_points\": []\n      },\n      \"data_new\": null,\n      \"point\": null\n    },\n    {\n      \"source\": \"dataset\",\n      \"ref_id\": \"HM-00074\",\n      \"distance\": 7.946,\n      \"address\": \"319 Điện Biên Phủ, Xã Minh Thạnh, Thành phố Hồ Chí Minh\",\n      \"name\": \"Siêu Thị Mini Mỹ Hạnh Trần Phú\",\n      \"display\": \"Siêu Thị Mini Mỹ Hạnh Trần Phú, 319 Điện Biên Phủ, Xã Minh Thạnh, Thành phố Hồ Chí Minh\",\n      \"boundaries\": [\n        {\n          \"type\": 2,\n          \"id\": 13324,\n          \"name\": \"Minh Thạnh\",\n          \"prefix\": \"Xã\",\n          \"full_name\": \"Xã Minh Thạnh\"\n        },\n        {\n          \"type\": 0,\n          \"id\": 12,\n          \"name\": \"Hồ Chí Minh\",\n          \"prefix\": \"Thành phố\",\n          \"full_name\": \"Thành phố Hồ Chí Minh\"\n        }\n      ],\n      \"categories\": [],\n      \"entry_points\": [],\n      \"data_old\": {\n        \"ref_id\": \"HM-00074\",\n        \"distance\": 7.946,\n        \"address\": \"319 Điện Biên Phủ, Huyện Dầu Tiếng, Tỉnh Bình Dương\",\n        \"name\": \"Siêu Thị Mini Mỹ Hạnh Trần Phú\",\n        \"display\": \"Siêu Thị Mini Mỹ Hạnh Trần Phú, 319 Điện Biên Phủ, Huyện Dầu Tiếng, Tỉnh Bình Dương\",\n        \"boundaries\": [\n          {\n            \"type\": 1,\n            \"id\": 1559,\n            \"name\": \"Dầu Tiếng\",\n            \"prefix\": \"Huyện\",\n            \"full_name\": \"Huyện Dầu Tiếng\"\n          },\n          {\n            \"type\": 0,\n            \"id\": 23,\n            \"name\": \"Bình Dương\",\n            \"prefix\": \"Tỉnh\",\n            \"full_name\": \"Tỉnh Bình Dương\"\n          }\n        ],\n        \"categories\": [],\n        \"entry_points\": []\n      },\n      \"data_new\": null,\n      \"point\": \"10.718067,106.742185\"\n    },\n    {\n      \"source\": \"dataset\",\n      \"ref_id\": \"HM-00066\",\n      \"distance\": 24.2375,\n      \"address\": \"368 Phan Đình Phùng, Xã An Phước, Thành phố Đồng Nai\",\n      \"name\": \"Nhà Thuốc Tân Tiến Trần Phú\",\n      \"display\": \"Nhà Thuốc Tân Tiến Trần Phú, 368 Phan Đình Phùng, Xã An Phước, Thành phố Đồng Nai\",\n      \"boundaries\": [\n        {\n          \"type\": 2,\n          \"id\": 7959,\n          \"name\": \"An Phước\",\n          \"prefix\": \"Xã\",\n          \"full_name\": \"Xã An Phước\"\n        },\n        {\n          \"type\": 0,\n          \"id\": 23,\n          \"name\": \"Đồng Nai\",\n          \"prefix\": \"Thành phố\",\n          \"full_name\": \"Thành phố Đồng Nai\"\n        }\n      ],\n      \"categories\": [],\n      \"entry_points\": [],\n      \"data_old\": {\n        \"ref_id\": \"HM-00066\",\n        \"distance\": 24.2375,\n        \"address\": \"368 Phan Đình Phùng, Huyện Long Thành, Tỉnh Đồng Nai\",\n        \"name\": \"Nhà Thuốc Tân Tiến Trần Phú\",\n        \"display\": \"Nhà Thuốc Tân Tiến Trần Phú, 368 Phan Đình Phùng, Huyện Long Thành, Tỉnh Đồng Nai\",\n        \"boundaries\": [\n          {\n            \"type\": 1,\n            \"id\": 1056,\n            \"name\": \"Long Thành\",\n            \"prefix\": \"Huyện\",\n            \"full_name\": \"Huyện Long Thành\"\n          },\n          {\n            \"type\": 0,\n            \"id\": 32,\n            \"name\": \"Đồng Nai\",\n            \"prefix\": \"Tỉnh\",\n            \"full_name\": \"Tỉnh Đồng Nai\"\n          }\n        ],\n        \"categories\": [],\n        \"entry_points\": []\n      },\n      \"data_new\": null,\n      \"point\": \"10.931716,106.857136\"\n    }\n  ],\n  \"total\": {\n    \"dataset\": 8,\n    \"vietmap\": 1\n  },\n  \"dataset_error\": null,\n  \"vietmap_error\": null\n}"
         },
         {
           "name": "400 text is missing",
@@ -382,7 +382,7 @@
                 {
                   "key": "focus",
                   "value": "10.7769,106.7009",
-                  "description": "Location of the user as `lat,lng`. Nearer places rank higher"
+                  "description": "Location of the user as `lat,lng`, in Vietnam also `lng,lat`. Nearer places rank higher"
                 },
                 {
                   "key": "display_type",
@@ -411,7 +411,7 @@
                 {
                   "key": "circle_center",
                   "value": "10.7769,106.7009",
-                  "description": "Only places inside a circle around this `lat,lng`",
+                  "description": "Only places inside a circle around this `lat,lng`, in Vietnam also `lng,lat`",
                   "disabled": true
                 },
                 {
@@ -423,7 +423,7 @@
                 {
                   "key": "cats",
                   "value": "1002-1",
-                  "description": "VietMap category codes, comma separated. Only filter VietMap results",
+                  "description": "VietMap category codes, comma separated. Only filter VietMap results: when none of them fits, only your places are left",
                   "disabled": true
                 },
                 {
@@ -497,12 +497,12 @@
             {
               "key": "text",
               "value": "tran phu",
-              "description": "What the user typed: a name, an address or a part of one. Accents are optional, abbreviations such as `q5` and `tphcm` work. At most 200 characters"
+              "description": "What the user typed: a name, an address or a part of one. Accents are optional, and short forms such as `q5` and `tphcm` find your places, by the file `synonyms.txt` of the server. VietMap gets the text as it was typed. At most 200 characters"
             },
             {
               "key": "focus",
               "value": "10.7769,106.7009",
-              "description": "Location of the user as `lat,lng`. Nearer places rank higher"
+              "description": "Location of the user as `lat,lng`, in Vietnam also `lng,lat`. Nearer places rank higher"
             },
             {
               "key": "display_type",
@@ -531,7 +531,7 @@
             {
               "key": "circle_center",
               "value": "10.7769,106.7009",
-              "description": "Only places inside a circle around this `lat,lng`",
+              "description": "Only places inside a circle around this `lat,lng`, in Vietnam also `lng,lat`",
               "disabled": true
             },
             {
@@ -543,7 +543,7 @@
             {
               "key": "cats",
               "value": "1002-1",
-              "description": "VietMap category codes, comma separated. Only filter VietMap results",
+              "description": "VietMap category codes, comma separated. Only filter VietMap results: when none of them fits, only your places are left",
               "disabled": true
             },
             {
@@ -641,12 +641,12 @@
                 {
                   "key": "text",
                   "value": "tran phu",
-                  "description": "What the user typed: a name, an address or a part of one. Accents are optional, abbreviations such as `q5` and `tphcm` work. At most 200 characters"
+                  "description": "What the user typed: a name, an address or a part of one. Accents are optional, and short forms such as `q5` and `tphcm` find your places, by the file `synonyms.txt` of the server. VietMap gets the text as it was typed. At most 200 characters"
                 },
                 {
                   "key": "focus",
                   "value": "10.7769,106.7009",
-                  "description": "Location of the user as `lat,lng`. Nearer places rank higher"
+                  "description": "Location of the user as `lat,lng`, in Vietnam also `lng,lat`. Nearer places rank higher"
                 },
                 {
                   "key": "display_type",
@@ -675,7 +675,7 @@
                 {
                   "key": "circle_center",
                   "value": "10.7769,106.7009",
-                  "description": "Only places inside a circle around this `lat,lng`",
+                  "description": "Only places inside a circle around this `lat,lng`, in Vietnam also `lng,lat`",
                   "disabled": true
                 },
                 {
@@ -687,7 +687,7 @@
                 {
                   "key": "cats",
                   "value": "1002-1",
-                  "description": "VietMap category codes, comma separated. Only filter VietMap results",
+                  "description": "VietMap category codes, comma separated. Only filter VietMap results: when none of them fits, only your places are left",
                   "disabled": true
                 },
                 {
@@ -774,7 +774,7 @@
             }
           ],
           "cookie": [],
-          "body": "{\n  \"query\": \"tran phu\",\n  \"results\": [\n    {\n      \"source\": \"vietmap\",\n      \"id\": null,\n      \"ref_id\": \"vm:0\",\n      \"distance\": 0.8,\n      \"address\": \"Phường Chợ Quán, Thành phố Hồ Chí Minh\",\n      \"name\": \"Trần Phú\",\n      \"display\": \"Trần Phú, Phường Chợ Quán, Thành phố Hồ Chí Minh\",\n      \"boundaries\": [\n        {\n          \"type\": 2,\n          \"id\": 1,\n          \"name\": \"Chợ Quán\",\n          \"prefix\": \"Phường\",\n          \"full_name\": \"Phường Chợ Quán\"\n        },\n        {\n          \"type\": 0,\n          \"id\": 12,\n          \"name\": \"Hồ Chí Minh\",\n          \"prefix\": \"Thành phố\",\n          \"full_name\": \"Thành phố Hồ Chí Minh\"\n        }\n      ],\n      \"categories\": [\n        \"1002-1\"\n      ],\n      \"entry_points\": [],\n      \"data_old\": null,\n      \"data_new\": null,\n      \"point\": null,\n      \"payload\": null,\n      \"score\": 0.9735,\n      \"match\": \"exact\",\n      \"signals\": {\n        \"text\": 1.0,\n        \"phrase\": 1.0,\n        \"distance\": 0.9259,\n        \"region\": null,\n        \"exact\": 1.0\n      }\n    },\n    {\n      \"source\": \"dataset\",\n      \"id\": \"HM-00131\",\n      \"ref_id\": null,\n      \"distance\": 1.9637,\n      \"address\": \"50 Phạm Văn Đồng, Phường Phước Long A, Thành Phố Thủ Đức, Thành phố Hồ Chí Minh\",\n      \"name\": \"Quán Cà Phê Tân Tiến Trần Phú\",\n      \"display\": \"Quán Cà Phê Tân Tiến Trần Phú, 50 Phạm Văn Đồng, Phường Phước Long A, Thành Phố Thủ Đức, Thành phố Hồ Chí Minh\",\n      \"boundaries\": [\n        {\n          \"type\": 2,\n          \"id\": 1512204,\n          \"name\": \"Phước Long A\",\n          \"prefix\": \"Phường\",\n          \"full_name\": \"Phường Phước Long A\"\n        },\n        {\n          \"type\": 1,\n          \"id\": 4876,\n          \"name\": \"Thủ Đức\",\n          \"prefix\": \"Thành phố\",\n          \"full_name\": \"Thành phố Thủ Đức\"\n        },\n        {\n          \"type\": 0,\n          \"id\": 12,\n          \"name\": \"Hồ Chí Minh\",\n          \"prefix\": \"Thành phố\",\n          \"full_name\": \"Thành phố Hồ Chí Minh\"\n        }\n      ],\n      \"categories\": [],\n      \"entry_points\": [],\n      \"data_old\": null,\n      \"data_new\": null,\n      \"point\": \"10.761621,106.691885\",\n      \"payload\": {\n        \"Id\": \"HM-00131\",\n        \"Name\": \"Quán Cà Phê Tân Tiến Trần Phú\",\n        \"Address\": \"50 Phạm Văn Đồng, Phường Phước Long A, Thành Phố Thủ Đức, Thành phố Hồ Chí Minh\",\n        \"Lat\": \"10.761621\",\n        \"Lng\": \"106.691885\",\n        \"Phone\": \"028 0000 8991\",\n        \"Category\": \"Quán Cà Phê\",\n        \"OpenHours\": \"06:00-22:00\"\n      },\n      \"score\": 0.8316,\n      \"match\": \"name\",\n      \"signals\": {\n        \"text\": 1.0,\n        \"phrase\": 0.6,\n        \"distance\": 0.8359,\n        \"region\": null,\n        \"exact\": null\n      }\n    }\n  ],\n  \"total\": {\n    \"dataset\": 27,\n    \"vietmap\": 4\n  },\n  \"dataset_error\": null,\n  \"vietmap_error\": null,\n  \"weights\": {\n    \"text\": 0.4,\n    \"phrase\": 0.3,\n    \"distance\": 0.5,\n    \"region\": 0.2,\n    \"exact\": 0.2,\n    \"half_distance_km\": 10.0\n  }\n}"
+          "body": "{\n  \"query\": \"tran phu\",\n  \"results\": [\n    {\n      \"source\": \"vietmap\",\n      \"ref_id\": \"vm:STREET:1A2B\",\n      \"distance\": 0.8,\n      \"address\": \"Phường Chợ Quán, Thành phố Hồ Chí Minh\",\n      \"name\": \"Trần Phú\",\n      \"display\": \"Trần Phú, Phường Chợ Quán, Thành phố Hồ Chí Minh\",\n      \"boundaries\": [\n        {\n          \"type\": 2,\n          \"id\": 18700,\n          \"name\": \"Chợ Quán\",\n          \"prefix\": \"Phường\",\n          \"full_name\": \"Phường Chợ Quán\"\n        },\n        {\n          \"type\": 0,\n          \"id\": 12,\n          \"name\": \"Hồ Chí Minh\",\n          \"prefix\": \"Thành phố\",\n          \"full_name\": \"Thành phố Hồ Chí Minh\"\n        }\n      ],\n      \"categories\": [],\n      \"entry_points\": [],\n      \"data_old\": null,\n      \"data_new\": null,\n      \"point\": null,\n      \"score\": 0.9735,\n      \"match\": \"exact\",\n      \"signals\": {\n        \"text\": 1.0,\n        \"phrase\": 1.0,\n        \"distance\": 0.9259,\n        \"region\": null,\n        \"exact\": 1.0\n      }\n    },\n    {\n      \"source\": \"dataset\",\n      \"ref_id\": \"HM-00074\",\n      \"distance\": 7.946,\n      \"address\": \"319 Điện Biên Phủ, Xã Minh Thạnh, Thành phố Hồ Chí Minh\",\n      \"name\": \"Siêu Thị Mini Mỹ Hạnh Trần Phú\",\n      \"display\": \"Siêu Thị Mini Mỹ Hạnh Trần Phú, 319 Điện Biên Phủ, Xã Minh Thạnh, Thành phố Hồ Chí Minh\",\n      \"boundaries\": [\n        {\n          \"type\": 2,\n          \"id\": 13324,\n          \"name\": \"Minh Thạnh\",\n          \"prefix\": \"Xã\",\n          \"full_name\": \"Xã Minh Thạnh\"\n        },\n        {\n          \"type\": 0,\n          \"id\": 12,\n          \"name\": \"Hồ Chí Minh\",\n          \"prefix\": \"Thành phố\",\n          \"full_name\": \"Thành phố Hồ Chí Minh\"\n        }\n      ],\n      \"categories\": [],\n      \"entry_points\": [],\n      \"data_old\": null,\n      \"data_new\": null,\n      \"point\": \"10.718067,106.742185\",\n      \"score\": 0.7155,\n      \"match\": \"name\",\n      \"signals\": {\n        \"text\": 1.0,\n        \"phrase\": 0.6,\n        \"distance\": 0.5572,\n        \"region\": null,\n        \"exact\": null\n      }\n    },\n    {\n      \"source\": \"dataset\",\n      \"ref_id\": \"HM-00066\",\n      \"distance\": 24.2375,\n      \"address\": \"368 Phan Đình Phùng, Xã An Phước, Tỉnh Đồng Nai\",\n      \"name\": \"Nhà Thuốc Tân Tiến Trần Phú\",\n      \"display\": \"Nhà Thuốc Tân Tiến Trần Phú, 368 Phan Đình Phùng, Xã An Phước, Tỉnh Đồng Nai\",\n      \"boundaries\": [\n        {\n          \"type\": 2,\n          \"id\": 7959,\n          \"name\": \"An Phước\",\n          \"prefix\": \"Xã\",\n          \"full_name\": \"Xã An Phước\"\n        },\n        {\n          \"type\": 0,\n          \"id\": 23,\n          \"name\": \"Đồng Nai\",\n          \"prefix\": \"Thành phố\",\n          \"full_name\": \"Thành phố Đồng Nai\"\n        }\n      ],\n      \"categories\": [],\n      \"entry_points\": [],\n      \"data_old\": null,\n      \"data_new\": null,\n      \"point\": \"10.931716,106.857136\",\n      \"score\": 0.605,\n      \"match\": \"name\",\n      \"signals\": {\n        \"text\": 1.0,\n        \"phrase\": 0.6,\n        \"distance\": 0.2921,\n        \"region\": null,\n        \"exact\": null\n      }\n    }\n  ],\n  \"total\": {\n    \"dataset\": 8,\n    \"vietmap\": 1\n  },\n  \"dataset_error\": null,\n  \"vietmap_error\": null,\n  \"weights\": {\n    \"text\": 0.4,\n    \"phrase\": 0.3,\n    \"distance\": 0.5,\n    \"region\": 0.2,\n    \"exact\": 0.2,\n    \"half_distance_km\": 10.0\n  }\n}"
         }
       ]
     },
@@ -876,7 +876,7 @@
             }
           ],
           "cookie": [],
-          "body": "{\n  \"version\": \"0.3.0\",\n  \"vietmap_enabled\": true,\n  \"admin_key_required\": true,\n  \"api_docs_enabled\": true\n}"
+          "body": "{\n  \"version\": \"0.4.0\",\n  \"vietmap_enabled\": true,\n  \"admin_key_required\": true,\n  \"api_docs_enabled\": true\n}"
         }
       ]
     },
@@ -926,7 +926,7 @@
             }
           ],
           "cookie": [],
-          "body": "{\n  \"places\": 100,\n  \"updated_at\": \"2026-12-22T11:23:54.084709400Z\",\n  \"storage\": \"server\",\n  \"has_source\": true,\n  \"files\": [\n    \"places-basic.xlsx\"\n  ],\n  \"synced_at\": \"2026-12-22T11:23:54.096703800Z\",\n  \"sync_error\": null,\n  \"skipped_rows\": 0,\n  \"max_file_size\": 52428800\n}"
+          "body": "{\n  \"places\": 100,\n  \"updated_at\": \"2026-12-22T11:23:54.084709400Z\",\n  \"storage\": \"server\",\n  \"has_source\": true,\n  \"files\": [\n    \"places-basic.xlsx\"\n  ],\n  \"synced_at\": \"2026-12-22T11:23:54.096703800Z\",\n  \"sync_error\": null,\n  \"skipped_rows\": 0,\n  \"max_file_size\": 4294967296\n}"
         }
       ]
     },
@@ -953,7 +953,7 @@
             "places"
           ]
         },
-        "description": "Adds new places and replaces those with the same `Id`. Rows with the same `Id` are one place with several names. With a database, rows are updated or inserted in one transaction, and columns that are not sent keep their value; the extra fields kept in a `payload` column are replaced together. A place that has or gets several names is written anew, so send every column of it.\n\nColumns: `Id`, `Name` and `Point` (`\"lat,lng\"`) or `Lat` and `Lng` are required, `Address` is optional. Every other column is kept and returned in `payload`. Column names ignore case, accents, spaces and `_`, and the Vietnamese `Mã`, `Tên`, `Địa chỉ`, `Tọa độ`, `Vĩ độ`, `Kinh độ` work too. Rows that cannot be used are skipped and listed in the response.",
+        "description": "Adds new places and replaces those with the same `Id`. Rows with the same `Id` are one place with several names. With a database, rows are updated or inserted in one transaction, and columns that are not sent keep their value; the extra fields kept in a `payload` column are replaced together. A place that has or gets several names is written anew, so send every column of it.\n\nColumns: `Id`, `Name` and `Point` (`\"lat,lng\"`, in Vietnam also `\"lng,lat\"`) or `Lat` and `Lng` are required, `Address` is optional. Every other column is kept and returned by `GET /api/v1/dataset/places/{id}`, not by a search. Column names ignore case, accents, spaces and `_`, and the Vietnamese `Mã`, `Tên`, `Địa chỉ`, `Tọa độ`, `Vĩ độ`, `Kinh độ` work too. Rows that cannot be used are skipped and listed in the response.",
         "body": {
           "mode": "raw",
           "raw": "[\n  {\n    \"Id\": \"DEMO-1\",\n    \"Name\": \"Nhà Thuốc Hoa Mai Trần Phú\",\n    \"Address\": \"197 Trần Phú, Phường 4, Quận 5, TP.HCM\",\n    \"Point\": \"10.757,106.676\",\n    \"Phone\": \"028 0000 1234\"\n  }\n]",
@@ -1080,7 +1080,7 @@
             "places"
           ]
         },
-        "description": "Adds new places and replaces those with the same `Id`. Rows with the same `Id` are one place with several names. With a database, rows are updated or inserted in one transaction, and columns that are not sent keep their value; the extra fields kept in a `payload` column are replaced together. A place that has or gets several names is written anew, so send every column of it.\n\nColumns: `Id`, `Name` and `Point` (`\"lat,lng\"`) or `Lat` and `Lng` are required, `Address` is optional. Every other column is kept and returned in `payload`. Column names ignore case, accents, spaces and `_`, and the Vietnamese `Mã`, `Tên`, `Địa chỉ`, `Tọa độ`, `Vĩ độ`, `Kinh độ` work too. Rows that cannot be used are skipped and listed in the response.",
+        "description": "Adds new places and replaces those with the same `Id`. Rows with the same `Id` are one place with several names. With a database, rows are updated or inserted in one transaction, and columns that are not sent keep their value; the extra fields kept in a `payload` column are replaced together. A place that has or gets several names is written anew, so send every column of it.\n\nColumns: `Id`, `Name` and `Point` (`\"lat,lng\"`, in Vietnam also `\"lng,lat\"`) or `Lat` and `Lng` are required, `Address` is optional. Every other column is kept and returned by `GET /api/v1/dataset/places/{id}`, not by a search. Column names ignore case, accents, spaces and `_`, and the Vietnamese `Mã`, `Tên`, `Địa chỉ`, `Tọa độ`, `Vĩ độ`, `Kinh độ` work too. Rows that cannot be used are skipped and listed in the response.",
         "body": {
           "mode": "formdata",
           "formdata": [
@@ -1113,7 +1113,7 @@
             "{{placeId}}"
           ]
         },
-        "description": "The rows of one place with every column, one row per name."
+        "description": "Every column of one of your places, as text and with the names of your data: also those that search results do not have, such as a phone number or opening hours. A place with several names has one row for each of them.\n\nLike searching, this needs no key. So do not load columns that users must not see."
       },
       "response": [
         {
@@ -1460,11 +1460,11 @@
               "key": "delete_missing",
               "value": "true",
               "disabled": true,
-              "description": "Confirms that rows of the database that are not sent are deleted"
+              "description": "With a database, `true` confirms that rows which are not sent are deleted. Not needed without one"
             }
           ]
         },
-        "description": "Makes the places managed by the API equal to the sent ones: places that are not sent are removed. With a database this deletes rows, which must be confirmed with `delete_missing=true`, otherwise the request fails with `DELETIONS_NOT_CONFIRMED`, and columns that are not sent keep their value. Places of the import files stay.\n\nColumns: `Id`, `Name` and `Point` (`\"lat,lng\"`) or `Lat` and `Lng` are required, `Address` is optional. Every other column is kept and returned in `payload`. Column names ignore case, accents, spaces and `_`, and the Vietnamese `Mã`, `Tên`, `Địa chỉ`, `Tọa độ`, `Vĩ độ`, `Kinh độ` work too. Rows that cannot be used are skipped and listed in the response.",
+        "description": "Makes the places managed by the API equal to the sent ones: places that are not sent are removed. With a database this deletes rows, which must be confirmed with `delete_missing=true`, otherwise the request fails with `DELETIONS_NOT_CONFIRMED`, and columns that are not sent keep their value. Places of the import files stay.\n\nColumns: `Id`, `Name` and `Point` (`\"lat,lng\"`, in Vietnam also `\"lng,lat\"`) or `Lat` and `Lng` are required, `Address` is optional. Every other column is kept and returned by `GET /api/v1/dataset/places/{id}`, not by a search. Column names ignore case, accents, spaces and `_`, and the Vietnamese `Mã`, `Tên`, `Địa chỉ`, `Tọa độ`, `Vĩ độ`, `Kinh độ` work too. Rows that cannot be used are skipped and listed in the response.",
         "body": {
           "mode": "formdata",
           "formdata": [
@@ -1504,7 +1504,7 @@
                   "key": "delete_missing",
                   "value": "true",
                   "disabled": true,
-                  "description": "Confirms that rows of the database that are not sent are deleted"
+                  "description": "With a database, `true` confirms that rows which are not sent are deleted. Not needed without one"
                 }
               ]
             },

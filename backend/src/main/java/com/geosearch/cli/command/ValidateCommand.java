@@ -1,6 +1,5 @@
 package com.geosearch.cli.command;
 
-import com.geosearch.cli.config.Settings;
 import com.geosearch.cli.support.DataFiles;
 import com.geosearch.cli.support.DataFiles.DataFile;
 import com.geosearch.cli.support.SharedIds;
@@ -10,8 +9,6 @@ import com.geosearch.dataset.importer.PlaceImporter;
 import com.geosearch.dataset.model.PlaceColumn;
 import com.geosearch.place.model.Place;
 import java.io.IOException;
-import java.io.InputStream;
-import java.nio.file.Files;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -19,7 +16,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.stream.Collectors;
-import org.springframework.util.unit.DataSize;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
 import picocli.CommandLine.Parameters;
@@ -53,13 +49,11 @@ class ValidateCommand implements Callable<Integer> {
     @Override
     public Integer call() throws IOException {
         List<DataFile> data = DataFiles.of(files, tool.folder());
-        Settings settings = tool.settings().get();
-        PlaceImporter importer = settings.importer();
+        PlaceImporter importer = tool.settings().get().importer();
         SharedIds sharedIds = new SharedIds();
         boolean complete = true;
         for (DataFile file : data) {
             complete &= validate(file, importer, sharedIds);
-            settings.maxUploadSize().ifPresent(allowed -> warnAboutSize(file, allowed));
         }
         if (!sharedIds.isEmpty()) {
             tool.terminal().out().println(sharedIds + ". The file read last counts");
@@ -70,8 +64,8 @@ class ValidateCommand implements Callable<Integer> {
     private boolean validate(DataFile file, PlaceImporter importer, SharedIds sharedIds) throws IOException {
         Terminal terminal = tool.terminal();
         PlaceImporter.Result result;
-        try (InputStream content = Files.newInputStream(file.path())) {
-            result = importer.read(content);
+        try {
+            result = importer.read(file.path());
         } catch (ApiException e) {
             terminal.out().println(file.name() + ": cannot be used. " + Terminal.printable(e.getMessage()));
             return false;
@@ -105,14 +99,6 @@ class ValidateCommand implements Callable<Integer> {
         }
         if (!positions.containsKey(PlaceColumn.ADDRESS)) {
             tool.terminal().out().println("  There is no column Address, so places are only found by their names");
-        }
-    }
-
-    private void warnAboutSize(DataFile file, DataSize allowed) {
-        if (file.path().toFile().length() > allowed.toBytes()) {
-            tool.terminal().out().println("  The file is too large to be sent to the server ("
-                    + Sizes.text(allowed.toBytes()) + "). Put it into the import folder, or raise "
-                    + "GEOSEARCH_MAX_UPLOAD_SIZE");
         }
     }
 }

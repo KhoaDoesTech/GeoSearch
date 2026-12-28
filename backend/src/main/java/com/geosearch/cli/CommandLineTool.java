@@ -4,6 +4,7 @@ import com.geosearch.cli.command.GeoSearchCommand;
 import com.geosearch.cli.command.Tool;
 import com.geosearch.cli.config.Settings;
 import com.geosearch.cli.support.Terminal;
+import com.geosearch.common.config.EnvFile;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.Set;
@@ -19,9 +20,9 @@ public final class CommandLineTool {
      * Set by geosearch.cmd. The Java launcher of Windows reads arguments in the old code page of the system, which has
      * no "ạ" or "ộ", but Java reads variables as they are.
      */
-    private static final String ARGUMENTS = Settings.OF_THE_SCRIPTS + "ARGS";
+    private static final String ARGUMENTS = EnvFile.OF_THE_SCRIPTS + "ARGS";
     /** Set by the scripts, which change to the folder of the installation: where the user called them. */
-    private static final String FOLDER = Settings.OF_THE_SCRIPTS + "DIR";
+    private static final String FOLDER = EnvFile.OF_THE_SCRIPTS + "DIR";
     private static final Pattern ARGUMENT = Pattern.compile("(?:[^\\s\"]|\"[^\"]*\"?)+");
     private static final Set<String> OPTIONS_OF_THE_TOOL = Set.of("-h", "--help", "-V", "--version");
 
