@@ -50,4 +50,8 @@ expect '<div id="root">' curl -fsS "http://127.0.0.1:$port/"
 expect '"openapi"' curl -fsS "http://127.0.0.1:$port/openapi"
 expect 100 geosearch import "../cửa hàng.xlsx"
 expect 'Nhà Thuốc' geosearch search nha thuoc
+# Not the built-in ones.
+expect 'synonyms.txt' grep 'Synonyms: [^t]' server.log
 expect 100 geosearch status
+expect 'was stopped' geosearch stop
+! curl -fs -o /dev/null "http://127.0.0.1:$port/" || { echo "The server still runs" >&2; exit 1; }
