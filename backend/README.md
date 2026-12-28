@@ -1,9 +1,11 @@
 # GeoSearch server
 
 GeoSearch searches your own places and VietMap at the same time and returns one list. It also works with only one of the
-two. This is its API, without the web page. This folder works on its own: copy it, or clone the whole project, and use
-only this part. It needs a **JDK, version 21 or newer**, and neither Node.js nor a database. The first build downloads its
-libraries from the internet. To run it with Docker instead, see chapter 4 of the [documentation](https://github.com/KhoaDoesTech/GeoSearch/blob/main/docs/GeoSearch-Documentation.pdf).
+two. This is its API, without the web page.
+
+This folder works on its own: copy it, or clone the whole project, and use only this part. It needs a **JDK, version 21
+or newer**, and neither Node.js nor a database. The first build downloads its libraries from the internet. For Docker,
+there is the image `ghcr.io/khoadoestech/geosearch:server`, or use the whole project.
 
 On Windows, choose a folder whose path has English letters only.
 
@@ -13,32 +15,36 @@ Run these commands in this folder:
 
 ```powershell
 # Windows, in PowerShell
-Copy-Item .env.example .env
 .\mvnw.cmd -q package "-Dmaven.test.skip=true"
 java -jar target\geosearch.jar
 ```
 
 ```bash
 # Linux, macOS
-cp .env.example .env
 sh ./mvnw -q package -Dmaven.test.skip=true
 java -jar target/geosearch.jar
 ```
 
 It is ready when <http://localhost:8080/actuator/health/readiness> answers `UP`. The description of the API, where you can
-also try it, is on <http://localhost:8080/scalar>. `Ctrl+C` stops the server.
+also try it, is on <http://localhost:8080/scalar>. `Ctrl+C` stops the server. If its window is gone, run
+`java -jar target/geosearch.jar stop` in this folder.
 
 Stop the server before you build it again. When the build does not start on Windows and the name of your user has letters
 such as `Đ`, run this first: `$env:MAVEN_USER_HOME = "$PWD\target\maven"`.
 
 ## Settings
 
-They are in `.env` in this folder. All are optional, and [`.env.example`](.env.example) lists them with their defaults.
-Write the key of VietMap behind `VIETMAP_API_KEY=` for the hybrid search. Without it, the server searches your own places.
-Start the server again after a change.
+All are optional. To change one, copy [`.env.example`](.env.example), which lists them with their defaults, to `.env` in
+this folder, and edit the copy. Write the key of VietMap behind `VIETMAP_API_KEY=` for the hybrid search. Without it, the
+server searches your own places. Start the server again after a change. The log then says which `.env` was read.
 
 Set `GEOSEARCH_ADMIN_KEY` before other machines can reach the server, and `GEOSEARCH_ALLOWED_ORIGINS` when web pages of
 another address call it.
+
+## Short forms and synonyms
+
+`config/synonyms.txt` says that `bv` is `bệnh viện` and `cafe` is `cà phê`. Add your own lines, such as
+`nthm => nhà thuốc hoa mai`, and start the server again. Its first lines explain the format.
 
 ## Load places
 
@@ -66,4 +72,5 @@ java -jar target/geosearch.jar check     # finds wrong settings and data
 sh ./mvnw verify                         # the tests, on Windows: .\mvnw.cmd verify
 ```
 
-The documentation explains the data (chapter 3), the operation on a server (4), every setting (5) and the API (7 and 8).
+The [documentation](https://github.com/KhoaDoesTech/GeoSearch/blob/main/docs/GeoSearch-Documentation.pdf)
+explains the data, the operation on a server, every setting and the API.

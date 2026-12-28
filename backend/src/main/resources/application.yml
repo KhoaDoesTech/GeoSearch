@@ -8,9 +8,9 @@ server:
   tomcat:
     # A client that stops sending is dropped, so that it cannot hold a connection for a minute.
     connection-timeout: 20s
-    # A refused upload is read to its end up to this size, so that the client gets the 413 answer instead of a
-    # closed connection.
-    max-swallow-size: 100MB
+    # -1: a refused upload is read to its end whatever its size, without keeping it. Otherwise the connection breaks and
+    # the client sends the file again, instead of getting the answer that says why.
+    max-swallow-size: -1
 
 spring:
   application:
@@ -28,9 +28,7 @@ spring:
     property-naming-strategy: SNAKE_CASE
   servlet:
     multipart:
-      # Also the largest JSON body of /api/v1/dataset. 50 MB is about 300,000 rows of a usual file.
-      max-file-size: ${GEOSEARCH_MAX_UPLOAD_SIZE:50MB}
-      max-request-size: ${GEOSEARCH_MAX_UPLOAD_SIZE:50MB}
+      # Larger ones wait on the disk. How large a file can be is set by the memory, see DatasetConfig.
       file-size-threshold: 2MB
       # Reads the upload inside the controller, which can then explain what is wrong with it.
       resolve-lazily: true
@@ -95,6 +93,8 @@ logging:
 geosearch:
   # Where the server writes the places added without a database.
   data-dir: ${GEOSEARCH_DATA_DIR:data}
+  # Short forms and synonyms, in the format of Solr. Read at the start, without the file the built-in ones are used.
+  synonyms-file: ${GEOSEARCH_SYNONYMS_FILE:config/synonyms.txt}
   api:
     # Per client address, 0 turns a limit off. Behind a reverse proxy also set server.forward-headers-strategy, otherwise
     # all clients share the address of the proxy.
@@ -105,11 +105,8 @@ geosearch:
     # Origins of web pages that may call the API from a browser, separated by commas, for example
     # https://app.example.com
     allowed-origins: ${GEOSEARCH_ALLOWED_ORIGINS:}
-  # The places, kept in RAM. See docs/GeoSearch-Documentation.pdf, chapter 3.
+  # The places, kept in RAM. See docs/GeoSearch-Documentation.pdf, chapter Your data.
   dataset:
-    # Of one file, JSON body or database. A larger one is refused as a whole.
-    max-rows: 1000000
-    max-columns: 500
     # Without a database, places added through the API are saved here.
     storage-dir: ${geosearch.data-dir}
     # A folder whose .xlsx, .csv and .json files are read at the start and on request, or one such file. Never written.
@@ -128,7 +125,7 @@ geosearch:
     # other. 0 cuts the list by order alone.
     min-source-share: 0.25
 
-  # See docs/GeoSearch-Documentation.pdf, chapter 9.
+  # See docs/GeoSearch-Documentation.pdf, chapter Architecture.
   weights:
     # Ranking signals. Relative to each other, they do not have to add up to 1.
     text: ${GEOSEARCH_WEIGHTS_TEXT:0.40}

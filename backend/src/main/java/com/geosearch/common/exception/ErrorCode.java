@@ -15,7 +15,7 @@ public enum ErrorCode {
     UNSUPPORTED_API_VERSION(HttpStatus.BAD_REQUEST),
     /** A file that cannot be read: not .xlsx, CSV or JSON, broken, not UTF-8. */
     INVALID_FILE(HttpStatus.BAD_REQUEST),
-    /** Data that was read but cannot be used: missing columns, no usable row, too many rows. */
+    /** Data that was read but cannot be used: missing columns, no usable row, too many columns. */
     INVALID_DATA(HttpStatus.UNPROCESSABLE_CONTENT),
     /** More places than the memory of the server can index. */
     DATA_TOO_LARGE(HttpStatus.UNPROCESSABLE_CONTENT),
@@ -50,7 +50,7 @@ public enum ErrorCode {
     /** The code of an error that the framework raised, by its status. */
     public static ErrorCode of(HttpStatusCode status) {
         return switch (status.value()) {
-            case 400 -> INVALID_REQUEST;
+            case 400, 408 -> INVALID_REQUEST;
             case 401 -> UNAUTHORIZED;
             case 403 -> FORBIDDEN;
             case 404 -> NOT_FOUND;

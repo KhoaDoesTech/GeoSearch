@@ -1,5 +1,6 @@
 package com.geosearch;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasItem;
@@ -12,9 +13,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.jayway.jsonpath.JsonPath;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -110,6 +116,58 @@ class ApiContractTest {
         mvc.perform(get("/scalar")).andExpect(status().isOk());
     }
 
+    @ParameterizedTest
+    @CsvSource({
+            "/api/v1/autocomplete, AutocompleteResponse, Place",
+            "/api/v1/search,       SearchResponse,       ScoredPlace",
+    })
+    void theExamplesHaveTheFieldsOfTheirSchemas(String path, String answer, String place) throws Exception {
+        String api = mvc.perform(get("/openapi")).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        String response = "$.paths['" + path + "'].get.responses['200'].content['application/json']";
+        Map<String, Object> example = JsonPath.read(api, response + ".examples['The first three of both sources'].value");
+
+        assertThat(JsonPath.<String>read(api, response + ".schema.$ref")).endsWith("/" + answer);
+        assertThat(example.keySet()).containsExactlyInAnyOrderElementsOf(required(api, answer));
+        assertThat(JsonPath.<List<Map<String, Object>>>read(example, "$.results"))
+                .allSatisfy(result ->
+                        assertThat(result.keySet()).containsExactlyInAnyOrderElementsOf(required(api, place)))
+                .extracting(result -> result.get("source")).contains("dataset", "vietmap");
+    }
+
+    /** Scalar sends every parameter that has an example, so a filter with one would hide results from the start. */
+    @ParameterizedTest
+    @ValueSource(strings = {"/api/v1/autocomplete", "/api/v1/search"})
+    void theFirstRequestOfAReaderHasNoFilter(String path) throws Exception {
+        mvc.perform(get("/openapi")).andExpect(
+                jsonPath("$.paths['" + path + "'].get.parameters[?(@.example)].name")
+                        .value(containsInAnyOrder("text", "focus", "sources")));
+    }
+
+    /** What a reader sees at /scalar. */
+    @Test
+    void everythingIsDescribed() throws Exception {
+        String api = mvc.perform(get("/openapi")).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        Map<String, Map<String, Map<String, Object>>> paths = JsonPath.read(api, "$.paths");
+        Map<String, Map<String, Object>> schemas = JsonPath.read(api, "$.components.schemas");
+
+        assertThat(paths.keySet()).first().isEqualTo("/api/v1/autocomplete");
+        assertThat(JsonPath.<List<String>>read(api, "$.tags[*].name")).containsExactly("Search", "Dataset", "Info");
+        assertThat(paths.values()).flatExtracting(Map::values).allSatisfy(operation -> {
+            assertThat(operation).containsKeys("summary", "description");
+            assertThat(JsonPath.<List<String>>read(operation, "$.responses[*].description")).doesNotContain("OK");
+        });
+        assertThat(JsonPath.<List<String>>read(api, "$.paths..parameters[?(!@.description)].name")).isEmpty();
+        schemas.forEach((name, schema) -> {
+            assertThat(schema).as(name).containsKey("description");
+            JsonPath.<Map<String, Map<String, Object>>>read(schema, "$.properties").forEach((field, type) ->
+                    assertThat(type.keySet()).as(name + "." + field).containsAnyOf("description", "$ref"));
+        });
+    }
+
+    private static List<String> required(String api, String schema) {
+        return JsonPath.read(api, "$.components.schemas." + schema + ".required");
+    }
+
     /** For generated clients, which only know what the description says. */
     @Test
     void theDescriptionIsCompleteEnoughToGenerateAClient() throws Exception {
@@ -127,9 +185,14 @@ class ApiContractTest {
                 .andExpect(jsonPath(upsert + ".responses.keys()").value(containsInAnyOrder(
                         "200", "400", "401", "403", "409", "413", "415", "422", "429", "502", "default")))
                 .andExpect(jsonPath("$.paths['/api/v1/dataset/places/{id}'].get.responses['404']").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/dataset/places'].get.responses['404']").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/dataset'].delete.responses['409'].content[*].example.code")
+                        .value("DELETIONS_NOT_CONFIRMED"))
+                .andExpect(jsonPath("$.paths[*][*].responses['400'].content[*].example.parameter")
+                        .value(containsInAnyOrder("text", "text", "id", "id", "confirm")))
                 .andExpect(jsonPath("$.paths['/api/v1/search'].get.parameters[?(@.name == 'limit')].schema.maximum")
                         .value(100))
-                .andExpect(jsonPath(place + ".required", hasSize(14)))
+                .andExpect(jsonPath(place + ".required", hasSize(12)))
                 .andExpect(jsonPath(place + ".properties.point.type").value(containsInAnyOrder("string", "null")))
                 .andExpect(jsonPath(place + ".properties.data_old.anyOf[1].type").value("null"))
                 .andExpect(jsonPath("$.components.schemas.Problem.required").value(containsInAnyOrder(

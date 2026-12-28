@@ -4,11 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.geosearch.geography.model.Boundary;
 import com.geosearch.place.model.GeoPoint;
-import com.geosearch.place.model.PlaceInfo;
 import com.geosearch.support.VietmapStub;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.util.Collections;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;

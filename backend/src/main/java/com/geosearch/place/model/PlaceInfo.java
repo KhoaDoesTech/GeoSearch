@@ -20,7 +20,10 @@ public record PlaceInfo(
         String refId, Double distance, String address, String name, String display, List<Boundary> boundaries,
         List<String> categories, List<EntryPoint> entryPoints, PlaceInfo dataOld, PlaceInfo dataNew) {
 
-    public record EntryPoint(@Schema(nullable = true) String refId, String name) {
+    @Schema(description = "An entrance of a large place, from VietMap")
+    public record EntryPoint(
+            @Schema(nullable = true, description = "VietMap id of the entrance for the VietMap Place API") String refId,
+            @Schema(description = "Name of the entrance", example = "Cổng 1") String name) {
     }
 
     PlaceInfo withVariants(PlaceInfo dataOld, PlaceInfo dataNew) {

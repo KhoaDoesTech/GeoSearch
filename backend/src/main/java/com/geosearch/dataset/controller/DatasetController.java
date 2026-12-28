@@ -1,11 +1,9 @@
 package com.geosearch.dataset.controller;
 
-import com.geosearch.common.config.InvalidSettingException;
 import com.geosearch.common.config.OpenApiConfig;
 import com.geosearch.common.config.WebConfig;
 import com.geosearch.common.exception.ApiException;
 import com.geosearch.common.exception.ErrorCode;
-import com.geosearch.dataset.config.UploadLimit;
 import com.geosearch.dataset.dto.DatasetChangeResponse;
 import com.geosearch.dataset.dto.DatasetStatusResponse;
 import com.geosearch.dataset.service.DatasetService;
@@ -14,13 +12,17 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.parameters.RequestBody;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.MultipartConfigElement;
 import jakarta.servlet.http.HttpServletRequest;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -29,12 +31,10 @@ import java.util.Locale;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.util.MultiValueMap;
 import org.springframework.util.StreamUtils;
-import org.springframework.util.unit.DataSize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -60,9 +60,9 @@ public class DatasetController {
     private static final int MAX_IDS = 1_000;
     private static final String NOT_FOUND = "There is no place with this id";
     private static final String COLUMNS = """
-            Columns: `Id`, `Name` and `Point` (`"lat,lng"`) or `Lat` and `Lng` are required, `Address` is optional. \
-            Every other column is kept and returned in `payload`. Column names ignore case, accents, spaces and `_`, and \
-            the Vietnamese `Mã`, `Tên`, `Địa chỉ`, `Tọa độ`, `Vĩ độ`, `Kinh độ` work too. Rows that cannot be used are \
+            Columns: `Id`, `Name` and `Point` (`"lat,lng"`, in Vietnam also `"lng,lat"`) or `Lat` and `Lng` are required, `Address` is optional. \
+            Every other column is kept and returned by `GET /api/v1/dataset/places/{id}`, not by a search. Column names \
+            ignore case, accents, spaces and `_`, and the Vietnamese `Mã`, `Tên`, `Địa chỉ`, `Tọa độ`, `Vĩ độ`, `Kinh độ` work too. Rows that cannot be used are \
             skipped and listed in the response.""";
     private static final String REPLACE = """
             Makes the places managed by the API equal to the sent ones: places that are not sent are removed. With a \
@@ -81,17 +81,21 @@ public class DatasetController {
     private static final String EXAMPLE = """
             {"Id": "HM-00001", "Name": "Nhà Thuốc Hoa Mai Trần Phú", "Point": "10.757,106.676",
              "Address": "197 Trần Phú, Phường 4, Quận 5, TP HCM", "Phone": "028 0000 1234"}""";
+    private static final String ROWS = "[" + EXAMPLE + "]";
+    private static final String ID = "Id of the place, as in your data";
+    private static final String FILE = "One `.xlsx`, `.csv` or `.json` file, up to `max_file_size` of the status";
+    private static final String DELETE_MISSING = "With a database, `true` confirms that rows which are not sent are "
+            + "deleted. Not needed without one";
 
     private final DatasetService dataset;
-    private final DataSize maxSize;
+    private final long maxSize;
+    /** Where files wait. */
+    private final Path uploads;
 
-    public DatasetController(DatasetService dataset,
-            @Value("${spring.servlet.multipart.max-file-size}") DataSize maxSize) {
-        if (!UploadLimit.allows(maxSize)) {
-            throw new InvalidSettingException(UploadLimit.VARIABLE, "The size " + UploadLimit.RULE);
-        }
+    public DatasetController(DatasetService dataset, MultipartConfigElement uploads) {
         this.dataset = dataset;
-        this.maxSize = maxSize;
+        this.maxSize = uploads.getMaxFileSize();
+        this.uploads = Path.of(uploads.getLocation());
     }
 
     @Operation(operationId = "getDatasetStatus", summary = "Status", description = "How many places are searched, "
@@ -101,7 +105,7 @@ public class DatasetController {
         DatasetService.Status status = dataset.status();
         return new DatasetStatusResponse(status.places(), status.updatedAt(),
                 status.storage().name().toLowerCase(Locale.ROOT), status.hasSource(), status.files(), status.syncedAt(),
-                status.syncError(), status.skippedRows(), maxSize.toBytes());
+                status.syncError(), status.skippedRows(), maxSize);
     }
 
     @Operation(operationId = "syncDataset", summary = "Reload", description = """
@@ -119,11 +123,10 @@ public class DatasetController {
     @Operation(operationId = "replacePlaces", summary = "Replace all", description = REPLACE,
             security = @SecurityRequirement(name = OpenApiConfig.ADMIN_KEY))
     @PutMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public DatasetChangeResponse replace(@RequestParam MultipartFile file,
+    public DatasetChangeResponse replace(@Parameter(description = FILE) @RequestParam MultipartFile file,
+            @Parameter(description = DELETE_MISSING)
             @RequestParam(name = "delete_missing", defaultValue = "false") boolean deleteMissing) throws IOException {
-        try (InputStream in = file.getInputStream()) {
-            return logged("Replaced", file.getSize(), dataset.replace(in, deleteMissing));
-        }
+        return change("Replaced", file::transferTo, data -> dataset.replace(data, deleteMissing));
     }
 
     @Operation(operationId = "replacePlaces", summary = "Replace all", description = REPLACE,
@@ -133,17 +136,16 @@ public class DatasetController {
                     array = @ArraySchema(schema = @Schema(type = "object", example = EXAMPLE)))))
     @PutMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     public DatasetChangeResponse replace(HttpServletRequest request,
+            @Parameter(description = DELETE_MISSING)
             @RequestParam(name = "delete_missing", defaultValue = "false") boolean deleteMissing) throws IOException {
-        return change("Replaced", request, body -> dataset.replaceJson(body, deleteMissing));
+        return change("Replaced", bodyOf(request), data -> dataset.replaceJson(data, deleteMissing));
     }
 
     @Operation(operationId = "upsertPlaces", summary = "Add or update", description = UPSERT,
             security = @SecurityRequirement(name = OpenApiConfig.ADMIN_KEY))
     @PostMapping(path = "/places", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public DatasetChangeResponse upsert(@RequestParam MultipartFile file) throws IOException {
-        try (InputStream in = file.getInputStream()) {
-            return logged("Added or updated", file.getSize(), dataset.upsert(in));
-        }
+    public DatasetChangeResponse upsert(@Parameter(description = FILE) @RequestParam MultipartFile file) throws IOException {
+        return change("Added or updated", file::transferTo, dataset::upsert);
     }
 
     @Operation(operationId = "upsertPlaces", summary = "Add or update", description = UPSERT,
@@ -153,13 +155,21 @@ public class DatasetController {
                     array = @ArraySchema(schema = @Schema(type = "object", example = EXAMPLE)))))
     @PostMapping(path = "/places", consumes = MediaType.APPLICATION_JSON_VALUE)
     public DatasetChangeResponse upsert(HttpServletRequest request) throws IOException {
-        return change("Added or updated", request, dataset::upsertJson);
+        return change("Added or updated", bodyOf(request), dataset::upsertJson);
     }
 
     @Operation(operationId = "getPlace", summary = "Get place",
-            description = "The rows of one place with every column, one row per name.")
+            description = """
+                    Every column of one of your places, as text and with the names of your data: also those that search \
+                    results do not have, such as a phone number or opening hours. A place with several names has one \
+                    row for each of them.
+
+                    Like searching, this needs no key. So do not load columns that users must not see.""")
+    @ApiResponse(responseCode = "200", description = "The rows of the place", useReturnTypeSchema = true,
+            content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
+                    examples = @ExampleObject(name = "One name", value = ROWS)))
     @GetMapping("/places/{id}")
-    public List<Map<String, String>> find(@PathVariable String id) {
+    public List<Map<String, String>> find(@Parameter(description = ID, example = "HM-00001") @PathVariable String id) {
         List<Map<String, String>> rows = dataset.find(id);
         if (rows.isEmpty()) {
             throw new ApiException(ErrorCode.NOT_FOUND, NOT_FOUND);
@@ -169,18 +179,22 @@ public class DatasetController {
 
     @Operation(operationId = "findPlace", summary = "Get place of any id",
             description = "The same for an id with `/`, `\\`, `;` or `%`, which a path cannot hold.")
+    @ApiResponse(responseCode = "200", description = "The rows of the place", useReturnTypeSchema = true,
+            content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
+                    examples = @ExampleObject(name = "One name", value = ROWS)))
     @GetMapping("/places")
-    public List<Map<String, String>> findByParameter(@RequestParam String id) {
+    public List<Map<String, String>> findByParameter(
+            @Parameter(description = ID, example = "HM-00001") @RequestParam String id) {
         return find(id);
     }
 
     @Operation(operationId = "deletePlace", summary = "Delete place", description = "Removes a place with all its "
             + "names. Places of the import files are removed in their file instead. An id with `/`, `\\`, `;` or `%` "
-            + "is removed with `DELETE /dataset/places?id=`.",
+            + "is removed with `DELETE /api/v1/dataset/places?id=`.",
             security = @SecurityRequirement(name = OpenApiConfig.ADMIN_KEY))
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @DeleteMapping("/places/{id}")
-    public void remove(@PathVariable String id) {
+    public void remove(@Parameter(description = ID, example = "HM-00001") @PathVariable String id) {
         if (removed(List.of(id)).removed() == 0) {
             throw new ApiException(ErrorCode.NOT_FOUND, NOT_FOUND);
         }
@@ -217,28 +231,38 @@ public class DatasetController {
         return change;
     }
 
-    private interface Change {
-        DatasetChangeResponse with(InputStream body) throws IOException;
+    private interface Body {
+        void saveTo(File file) throws IOException;
     }
 
-    /** Keeps the body on the disk while the change waits for its turn, as the server does with uploaded files. */
-    private DatasetChangeResponse change(String what, HttpServletRequest request, Change change) throws IOException {
-        Path file = Files.createTempFile("geosearch-", ".json");
+    private interface Change {
+        DatasetChangeResponse with(Path file) throws IOException;
+    }
+
+    /**
+     * Everything is on the disk before the change begins: it waits there for its turn without taking memory, and the
+     * client does not have to stay until it is made.
+     */
+    private DatasetChangeResponse change(String what, Body body, Change change) throws IOException {
+        Path file = Files.createTempFile(Files.createDirectories(uploads), "geosearch-", ".tmp");
         try {
-            long size;
-            try (OutputStream out = Files.newOutputStream(file)) {
-                // The end is included, so this is one byte more than allowed.
-                size = StreamUtils.copyRange(request.getInputStream(), out, 0, maxSize.toBytes());
-            }
-            if (size > maxSize.toBytes()) {
-                throw new ApiException(ErrorCode.PAYLOAD_TOO_LARGE, "Maximum upload size exceeded");
-            }
-            try (InputStream body = Files.newInputStream(file)) {
-                return logged(what, size, change.with(body));
-            }
+            body.saveTo(file.toFile());
+            long size = Files.size(file);
+            return logged(what, size, change.with(file));
         } finally {
             Files.deleteIfExists(file);
         }
+    }
+
+    private Body bodyOf(HttpServletRequest request) {
+        return file -> {
+            try (OutputStream out = new FileOutputStream(file)) {
+                // The end is included, so this is one byte more than allowed.
+                if (StreamUtils.copyRange(request.getInputStream(), out, 0, maxSize) > maxSize) {
+                    throw new ApiException(ErrorCode.PAYLOAD_TOO_LARGE, "Maximum upload size exceeded");
+                }
+            }
+        };
     }
 
     private DatasetChangeResponse removed(List<String> ids) {

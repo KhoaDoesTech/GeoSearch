@@ -5,10 +5,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.util.List;
 
-/**
- * What a change did, counted in rows. Rows that share an id are one place with several names.
- */
-@Schema(name = "DatasetChange", description = "What a change did, counted in rows")
+@Schema(name = "DatasetChange", description = "What a change did, counted in rows. Rows that "
+        + "share an id are one place with several names")
 public record DatasetChangeResponse(
         @Schema(description = "Rows in memory after the change", example = "10010")
         int places,
@@ -23,6 +21,7 @@ public record DatasetChangeResponse(
         int skipped,
         @Schema(description = "The first skipped rows with the reason")
         List<PlaceImporter.Skipped> skippedRows,
-        @Schema(nullable = true, description = "When the places last changed, which is not now when nothing changed")
+        @Schema(nullable = true, description = "When the places last changed, which is not now when nothing changed",
+                example = "2026-12-28T03:15:00Z")
         Instant updatedAt) {
 }

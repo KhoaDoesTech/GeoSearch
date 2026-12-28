@@ -2,7 +2,7 @@ package com.geosearch.cli.command;
 
 import com.geosearch.cli.client.Answer;
 import com.geosearch.cli.client.GeoSearchClient;
-import com.geosearch.cli.support.Program;
+import com.geosearch.common.config.Program;
 import com.geosearch.dataset.dto.DatasetStatusResponse;
 import com.geosearch.info.dto.InfoResponse;
 import java.time.Instant;

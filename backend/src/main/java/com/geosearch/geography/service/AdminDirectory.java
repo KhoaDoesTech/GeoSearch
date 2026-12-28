@@ -2,7 +2,6 @@ package com.geosearch.geography.service;
 
 import com.geosearch.common.io.ExcelReader;
 import com.geosearch.common.io.Table;
-import com.geosearch.common.io.TableReader;
 import com.geosearch.common.util.TextNormalizer;
 import com.geosearch.geography.model.Address;
 import com.geosearch.geography.model.AdminAreas;
@@ -91,8 +90,13 @@ public class AdminDirectory {
     }
 
     private void linkOldToNew() {
-        byte[] mapping = read("admin_mapping_old_to_new_10_25.xlsx");
-        for (Table.Row row : new ExcelReader().read(mapping, TableReader.Limits.NONE).rows()) {
+        Table mapping;
+        try {
+            mapping = ExcelReader.readTrusted(resource("admin_mapping_old_to_new_10_25.xlsx"));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        for (Table.Row row : mapping.rows()) {
             List<String> cells = row.cells();
             if (cells.size() > 8) {
                 AdminUnit.link(oldProvinces.get(id(cells.get(0))), provinces.get(id(cells.get(6))));
@@ -106,11 +110,15 @@ public class AdminDirectory {
     }
 
     private static byte[] read(String file) {
-        try (InputStream in = new ClassPathResource(FOLDER + file).getInputStream()) {
+        try (InputStream in = resource(file).getInputStream()) {
             return in.readAllBytes();
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    private static ClassPathResource resource(String file) {
+        return new ClassPathResource(FOLDER + file);
     }
 
     /** The street of an address and what comes before it, such as a floor or a building. */

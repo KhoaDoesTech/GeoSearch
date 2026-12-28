@@ -87,10 +87,9 @@ public record AdminAreas(List<Boundary> current, List<Boundary> old, List<Bounda
         return all;
     }
 
-    /** The full names of the units before and after the merger, so that a place is found by either, and by "Sài Gòn". */
+    /** The full names of the units before and after the merger, so that a place is found by either. */
     public String names() {
-        String names = names(current) + " " + names(old);
-        return names.contains("Hồ Chí Minh") ? names + " Sài Gòn" : names;
+        return names(current) + " " + names(old);
     }
 
     /** "Phường 4, Quận 5, Thành phố Hồ Chí Minh". */

@@ -4,13 +4,6 @@ import com.geosearch.search.model.SearchOutcome;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 
-/**
- * Only the places, for applications.
- *
- * @param total how many results each source had before the list was cut to the limit
- * @param datasetError why there are no places of the dataset, null when that search worked
- * @param vietmapError the same for VietMap
- */
 @Schema(description = "The ranked list for applications")
 public record AutocompleteResponse(
         @Schema(description = "The text that was searched", example = "tran phu")

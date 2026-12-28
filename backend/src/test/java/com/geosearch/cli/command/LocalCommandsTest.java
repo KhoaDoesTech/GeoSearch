@@ -43,6 +43,7 @@ class LocalCommandsTest {
                 "Changes need the admin key", "Everything is fine");
         assertThat(result.all()).doesNotContain(KEY, "secret-vietmap-key");
         assertThat(result.exitCode()).isZero();
+        assertThat(result.out()).containsPattern("OK +Synonyms +");
         assertThat(folder.resolve("data")).isDirectoryNotContaining("glob:**geosearch-check*");
     }
 
@@ -54,9 +55,6 @@ class LocalCommandsTest {
             SERVER_FORWARD_HEADERS_STRATEGY   | nginx        | SERVER_FORWARD_HEADERS_STRATEGY: must be native or
             GEOSEARCH_WEB_ENABLED             | perhaps      | GEOSEARCH_WEB_ENABLED: must be true or false
             GEOSEARCH_API_DOCS                | 2            | GEOSEARCH_API_DOCS: must be true or false
-            GEOSEARCH_MAX_UPLOAD_SIZE         | big          | GEOSEARCH_MAX_UPLOAD_SIZE: must be a size such as 50MB
-            GEOSEARCH_MAX_UPLOAD_SIZE         | 3GB          | GEOSEARCH_MAX_UPLOAD_SIZE: must be from 1KB to
-            GEOSEARCH_MAX_UPLOAD_SIZE         | 100          | written with its unit as in 50MB
             GEOSEARCH_VIETMAP_TIMEOUT         | soon         | GEOSEARCH_VIETMAP_TIMEOUT: must be a time such as 3s
             GEOSEARCH_VIETMAP_TIMEOUT         | 3            | GEOSEARCH_VIETMAP_TIMEOUT: must be at least 100ms
             GEOSEARCH_VIETMAP_TIMEOUT         | -3s          | GEOSEARCH_VIETMAP_TIMEOUT: must be at least 100ms
@@ -91,7 +89,7 @@ class LocalCommandsTest {
             Output result = check(Map.of("GEOSEARCH_PORT", String.valueOf(server.getAddress().getPort())));
 
             assertThat(result.out()).contains("GeoSearch is running", "PROBLEM", "places.xlsx: Not enough memory",
-                    "Stop the server, correct this");
+                    "Correct this, then run: ");
             assertThat(result.exitCode()).isEqualTo(1);
         } finally {
             server.stop(0);
@@ -102,12 +100,6 @@ class LocalCommandsTest {
     void thePagesOfAnAppCanHaveTheirOwnScheme() {
         assertThat(check(Map.of("GEOSEARCH_ALLOWED_ORIGINS", "capacitor://localhost,https://app.example.com")).out())
                 .doesNotContain("is no origin");
-    }
-
-    @Test
-    void aProblemOfTwoPropertiesIsListedOnce() {
-        assertThat(check(Map.of("GEOSEARCH_MAX_UPLOAD_SIZE", "big")).out())
-                .containsOnlyOnce("GEOSEARCH_MAX_UPLOAD_SIZE: must be");
     }
 
     @Test
@@ -231,13 +223,13 @@ class LocalCommandsTest {
         write("a.csv", rows.toString());
         write("b.csv", "Id,Name,Address,Lat,Lng\na,A,1 Lê Lợi,10,106\n");
         write("empty.csv", "");
-        CommandRunner geosearch = new CommandRunner(folder, Map.of("GEOSEARCH_MAX_UPLOAD_SIZE", "100B"));
+        CommandRunner geosearch = new CommandRunner(folder, Map.of());
 
         Output result = geosearch.run("validate", "a.csv", "b.csv", "empty.csv");
 
         assertThat(result.out()).contains("a.csv: 2 of 27 rows can be used, with 1 different ids",
                 "Columns read:  Mã (id), Tên (name), Tọa độ (point)", "Columns kept:  Phone",
-                "There is no column Address", "Row 4: Id is empty", "... and 5 more", "too large to be sent",
+                "There is no column Address", "Row 4: Id is empty", "... and 5 more",
                 "b.csv: 1 of 1 rows", "empty.csv: cannot be used. The file is empty", "1 id is in more than one file");
         assertThat(result.exitCode()).isEqualTo(1);
         assertThat(geosearch.run("validate", "--all", "a.csv").out()).contains("Row 28: ").doesNotContain("... and");

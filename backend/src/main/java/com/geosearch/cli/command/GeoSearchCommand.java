@@ -2,8 +2,8 @@ package com.geosearch.cli.command;
 
 import com.geosearch.cli.client.ServerException;
 import com.geosearch.cli.support.CommandFailedException;
-import com.geosearch.cli.support.Program;
 import com.geosearch.cli.support.Terminal;
+import com.geosearch.common.config.Program;
 import picocli.CommandLine;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.HelpCommand;
@@ -32,6 +32,7 @@ public class GeoSearchCommand implements Runnable {
         return new CommandLine(new GeoSearchCommand())
                 .setCommandName(Program.name())
                 .addSubcommand(new CheckCommand(tool))
+                .addSubcommand(new StopCommand(tool))
                 .addSubcommand(new ValidateCommand(tool))
                 .addSubcommand(new ImportCommand(tool))
                 .addSubcommand(new DeleteCommand(tool))

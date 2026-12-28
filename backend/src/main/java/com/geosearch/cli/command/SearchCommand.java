@@ -69,7 +69,8 @@ class SearchCommand extends ServerCommand {
         List<List<String>> rows = new ArrayList<>();
         rows.add(List.of("#", "Id", "Name", "Address"));
         for (JsonNode place : results) {
-            rows.add(List.of(Integer.toString(rows.size()), place.path("id").asString("(VietMap)"),
+            rows.add(List.of(Integer.toString(rows.size()),
+                    place.path("source").asString("").equals("dataset") ? place.path("ref_id").asString("") : "(VietMap)",
                     place.path("name").asString(""), place.path("address").asString("")));
         }
         return rows;

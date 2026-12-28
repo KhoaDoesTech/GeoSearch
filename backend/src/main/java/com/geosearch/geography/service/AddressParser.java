@@ -70,6 +70,9 @@ final class AddressParser {
             Map.entry("thanh pho hcm", "tp ho chi minh"),
             Map.entry("sai gon", "tp ho chi minh"),
             Map.entry("tp sai gon", "tp ho chi minh"),
+            Map.entry("saigon", "tp ho chi minh"),
+            Map.entry("sg", "tp ho chi minh"),
+            Map.entry("ho chi minh city", "tp ho chi minh"),
             Map.entry("hcmc", "tp ho chi minh"),
             Map.entry("br vt", "ba ria vung tau"),
             Map.entry("hn", "tp ha noi"),
@@ -229,10 +232,12 @@ final class AddressParser {
      * "Thuận Hóa".
      */
     private static AdminUnit childOfKind(Map<String, List<AdminUnit>> children, String part) {
-        String accented = withAccents(part);
+        // As it is written, and with the short forms written out: "Quận HBT".
+        List<String> written = List.of(withAccents(part), joined(TextNormalizer.accentedSearchWords(part)));
         boolean hasAccents = !OTHER_NAMES.containsKey(fold(part)) && hasAccents(part);
         List<Map.Entry<AdminUnit, String>> units = named(children, part).stream()
-                .filter(named -> !hasAccents || accented.endsWith(withAccents(named.getKey().boundary().name())))
+                .filter(named -> !hasAccents || written.stream()
+                        .anyMatch(text -> text.endsWith(withAccents(named.getKey().boundary().name()))))
                 .toList();
         List<AdminUnit> ofKind = units.stream().filter(named -> named.getValue().isEmpty() || isKind(named))
                 .map(Map.Entry::getKey).toList();
@@ -257,7 +262,12 @@ final class AddressParser {
     /** Every unit with this name, with the kind that the text says it is, which is empty when it does not say one. */
     private static List<Map.Entry<AdminUnit, String>> named(Map<String, List<AdminUnit>> units, String part) {
         String folded = fold(part);
-        String text = OTHER_NAMES.getOrDefault(folded, folded);
+        List<Map.Entry<AdminUnit, String>> found = withName(units, OTHER_NAMES.getOrDefault(folded, folded));
+        // By the short forms of the customer: "HP" with "hp => hải phòng".
+        return found.isEmpty() ? withName(units, String.join(" ", TextNormalizer.searchWords(part))) : found;
+    }
+
+    private static List<Map.Entry<AdminUnit, String>> withName(Map<String, List<AdminUnit>> units, String text) {
         List<Map.Entry<AdminUnit, String>> found = new ArrayList<>();
         units.getOrDefault(text, List.of()).forEach(unit -> found.add(Map.entry(unit, "")));
         PREFIXES.forEach((prefix, kind) -> {
@@ -275,7 +285,11 @@ final class AddressParser {
 
     /** Lower case, with the tone of each word at its end, because "Hòa" and "Hoà" are the same. */
     private static String withAccents(String text) {
-        return TextNormalizer.accentedWords(text).stream()
+        return joined(TextNormalizer.accentedWords(text));
+    }
+
+    private static String joined(List<TextNormalizer.AccentedWord> words) {
+        return words.stream()
                 .map(word -> word.letters() + word.tones())
                 .collect(Collectors.joining(" "));
     }

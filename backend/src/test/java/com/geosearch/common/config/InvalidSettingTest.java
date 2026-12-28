@@ -19,7 +19,7 @@ class InvalidSettingTest {
 
     @ParameterizedTest
     @CsvSource({
-            "spring.servlet.multipart.max-file-size, 100, GEOSEARCH_MAX_UPLOAD_SIZE",
+            "geosearch.synonyms-file, no-such-file.txt, GEOSEARCH_SYNONYMS_FILE",
             "geosearch.dataset.database.url, mysql://u:hidden@db/x, GEOSEARCH_DATABASE_URL",
     })
     void theServerSaysWhichOneItIs(String property, String value, String variable, CapturedOutput output) {
@@ -37,6 +37,9 @@ class InvalidSettingTest {
         FailureAnalysis analysis = new InvalidSettingAnalyzer().analyze(new IllegalStateException(error));
 
         assertThat(analysis.getDescription()).isEqualTo("GEOSEARCH_DATA_DIR: This is no path");
-        assertThat(analysis.getAction()).contains("GEOSEARCH_DATA_DIR", "check");
+        assertThat(analysis.getAction()).contains(".env", "check");
+        assertThat(new InvalidSettingAnalyzer()
+                .analyze(new InvalidSettingException("GEOSEARCH_SYNONYMS_FILE", "Line 3", "Correct the file.")).getAction())
+                .startsWith("Correct the file.").doesNotContain(".env");
     }
 }

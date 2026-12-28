@@ -1,4 +1,4 @@
-package com.geosearch.cli.support;
+package com.geosearch.common.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

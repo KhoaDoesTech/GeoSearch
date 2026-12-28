@@ -1,10 +1,11 @@
 package com.geosearch.cli.check;
 
 import com.geosearch.cli.config.Settings;
+import com.geosearch.common.config.EnvFile;
+import com.geosearch.common.config.SynonymsLoader;
 import com.geosearch.common.util.Encodings;
 import java.io.IOException;
 import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -17,7 +18,6 @@ import org.apache.lucene.search.spell.LevenshteinDistance;
 public final class SettingsCheck {
 
     private static final String TOPIC = "Settings";
-    private static final Path ENV_FILE = Path.of(".env");
     /** What EnvFileLoader reads as a setting. It may be empty, which counts as not set. */
     private static final Pattern SETTING = Pattern.compile("[A-Za-z_][A-Za-z0-9_]*\\s*=.*");
     /** From 0, nothing in common, to 1. Lower ones would be guesses. */
@@ -32,16 +32,14 @@ public final class SettingsCheck {
     }
 
     public void run() throws IOException {
+        EnvFile env = EnvFile.ofThisProgram();
         Set<String> names = settings.namesInEnvFile();
-        if (names.isEmpty()) {
-            report.ok(TOPIC, "No settings in " + ENV_FILE.toAbsolutePath() + ", the defaults and the variables of the "
-                    + "system count");
-        } else {
-            report.ok(TOPIC, names.size() + " settings in .env");
-        }
-        if (Files.isRegularFile(ENV_FILE)) {
+        report.ok(TOPIC, names.isEmpty() ? env.describe() : names.size() + (names.size() == 1 ? " setting in " : " settings in ") + env.path());
+        env.mistake().ifPresent(mistake ->
+                report.warning(TOPIC, mistake.file() + " is not read", mistake.advice()));
+        if (env.exists()) {
             // Not readAllLines, which fails when a comment is not in UTF-8. The server reads such a file.
-            byte[] content = Files.readAllBytes(ENV_FILE);
+            byte[] content = Files.readAllBytes(env.path());
             checkLines(new String(content, Encodings.of(content)).lines().toList());
         }
         for (String name : settings.unknownNames()) {
@@ -53,8 +51,12 @@ public final class SettingsCheck {
             report.warning(TOPIC, name + " in .env has no effect: the system has a variable with this name",
                     "Remove one of them");
         }
-        for (Settings.Problem problem : settings.problems()) {
+        List<Settings.Problem> problems = settings.problems();
+        for (Settings.Problem problem : problems) {
             report.problem(TOPIC, problem.variables() + ": " + problem.reason(), "The server does not start with it");
+        }
+        if (problems.stream().noneMatch(problem -> problem.variables().contains(SynonymsLoader.VARIABLE))) {
+            report.ok("Synonyms", settings.synonyms());
         }
     }
 

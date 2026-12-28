@@ -37,10 +37,10 @@ class DataCheckTest {
     private String check(boolean running) throws IOException {
         Files.writeString(folder.resolve("places.json"), "[]");
         PlaceImporter importer = mock(PlaceImporter.class);
-        when(importer.readSaved(any())).thenThrow(new ApiException(ErrorCode.DATA_TOO_LARGE, "Not enough memory"));
+        when(importer.readJson(any(Path.class))).thenThrow(new ApiException(ErrorCode.DATA_TOO_LARGE, "Not enough memory"));
         Settings settings = mock(Settings.class);
         when(settings.importer()).thenReturn(importer);
-        when(settings.dataset()).thenReturn(Optional.of(new DatasetProperties(1_000, 50, folder.toString(), "",
+        when(settings.dataset()).thenReturn(Optional.of(new DatasetProperties(folder.toString(), "",
                 new DatasetProperties.Database("", "places", Duration.ofMinutes(1)))));
         StringWriter out = new StringWriter();
         PrintWriter writer = new PrintWriter(out, true);

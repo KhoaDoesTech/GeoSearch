@@ -10,11 +10,13 @@ import io.swagger.v3.oas.annotations.media.Schema;
  */
 public record SearchParameters(
         @Parameter(name = "text", description = "What the user typed: a name, an address or a part of one. Accents are "
-                + "optional, abbreviations such as `q5` and `tphcm` work. At most 200 characters",
+                + "optional, and short forms such as `q5` and `tphcm` find your places, by the file `synonyms.txt` of "
+                + "the server. VietMap gets the text as it was typed. At most 200 characters",
                 required = true, example = "tran phu", schema = @Schema(maxLength = 200))
         String text,
-        @Parameter(name = "focus", description = "Location of the user as `lat,lng`. Nearer places rank higher",
-                example = "10.776,106.700")
+        @Parameter(name = "focus", description = "Location of the user as `lat,lng`, in Vietnam also `lng,lat`. "
+                + "Nearer places rank higher",
+                example = "10.7769,106.7009")
         String focus,
         @Parameter(name = "display_type", description = "Address format: `1` units after the 2025 merger, `2` units "
                 + "before it, `3` as typed (VietMap) and as in your data (default), `5` new with old in `data_old`, "
@@ -32,14 +34,15 @@ public record SearchParameters(
         @Parameter(name = "wardId", description = "Only places of this VietMap ward id, old or new",
                 schema = @Schema(type = "integer", minimum = "1"))
         String wardId,
-        @Parameter(name = "circle_center", description = "Only places inside a circle around this `lat,lng`")
+        @Parameter(name = "circle_center", description = "Only places inside a circle around this `lat,lng`, "
+                + "in Vietnam also `lng,lat`")
         String circleCenter,
         @Parameter(name = "circle_radius", description = "Radius of the circle in meters. Needed with "
                 + "`circle_center`",
                 schema = @Schema(type = "integer", minimum = "1", maximum = "2000000"))
         String circleRadius,
         @Parameter(name = "cats", description = "VietMap category codes, comma separated. Only filter VietMap "
-                + "results", example = "1002-1")
+                + "results: when none of them fits, only your places are left")
         String cats,
         @Parameter(name = "layers", description = "VietMap layers, comma separated: `POI`, `ADDRESS`, `VILLAGE`, "
                 + "`WARD`, `DIST`, `CITY`, `STREET`. Your places are `POI`")

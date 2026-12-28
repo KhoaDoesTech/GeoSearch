@@ -3,7 +3,6 @@ package com.geosearch.dataset.repository;
 import com.geosearch.common.config.InvalidSettingException;
 import com.geosearch.common.exception.ApiException;
 import com.geosearch.common.exception.ErrorCode;
-import com.geosearch.common.util.FreeMemory;
 import com.geosearch.dataset.importer.PlaceImporter;
 import com.geosearch.place.model.Place;
 import java.io.IOException;
@@ -145,18 +144,27 @@ public class ImportFiles {
         return String.valueOf(file.getFileName());
     }
 
+    /** A file that is being written would be read cut off, and the places after the cut would be removed. */
+    private static void requireUnchanged(Path file, FileTime modified) throws IOException {
+        if (!Files.getLastModifiedTime(file).equals(modified)) {
+            throw new ApiException(ErrorCode.SOURCE_UNAVAILABLE,
+                    "The file changed while it was read, sync again when it is complete");
+        }
+    }
+
     private PlaceImporter.Result read(Path file) {
         String name = name(file);
         try {
             FileTime modified = Files.getLastModifiedTime(file);
-            FreeMemory.require(Files.size(file));
-            byte[] content = Files.readAllBytes(file);
-            // A file that is being written would be read cut off, and the places after the cut would be removed.
-            if (!Files.getLastModifiedTime(file).equals(modified)) {
-                throw new ApiException(ErrorCode.SOURCE_UNAVAILABLE,
-                        "The file changed while it was read, sync again when it is complete");
+            PlaceImporter.Result result;
+            try {
+                result = importer.read(file);
+            } catch (ApiException e) {
+                requireUnchanged(file, modified);
+                throw e;
             }
-            return importer.read(content);
+            requireUnchanged(file, modified);
+            return result;
         } catch (ApiException e) {
             throw new ApiException(e.code(), name + ": " + e.getMessage(), e);
         } catch (NoSuchFileException e) {
