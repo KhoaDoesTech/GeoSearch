@@ -118,16 +118,20 @@ describe('the worker that sends files', () => {
     expect(second.answers).toEqual([null])
   })
 
-  it('tells a page that opens at the moment of the answer what it was', async () => {
-    const open = new Set(['two'])
-    const ask = startWorker(open, request)
+  it('tells a page that opens while the answer is kept what it was', async () => {
+    const stored = new Map<string, Response>()
+    const ask = startWorker(new Set(['two']), request, stored)
     const sent = ask(upload, 'closed')
     await nextTask()
+    let joined: ReturnType<typeof ask> | undefined
+    stored.set = (key, value) => {
+      joined = ask(FOLLOW, 'two')
+      return Map.prototype.set.call(stored, key, value)
+    }
     answerNow(answered())
-    while (!sent.answers.length) await null
-    const joined = ask(FOLLOW, 'two')
-    await joined.done()
-    expect(joined.answers).toMatchObject([{ name: 'kho.csv' }, { body: ANSWER }])
+    await sent.done()
+    await joined?.done()
+    expect(joined?.answers).toMatchObject([{ name: 'kho.csv' }, { body: ANSWER }])
   })
 
   it('says after a shutdown of the browser that the file did not arrive', async () => {
