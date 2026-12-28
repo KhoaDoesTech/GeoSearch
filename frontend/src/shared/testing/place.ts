@@ -3,8 +3,7 @@ import type { Boundary, Place } from '../api/types'
 /** A place for tests, with only what a test is about. */
 export const placeOf = (place: Partial<Place>): Place => ({
   source: 'dataset',
-  id: 'CH-001',
-  ref_id: null,
+  ref_id: 'CH-001',
   distance: null,
   address: '',
   name: '',
@@ -15,7 +14,6 @@ export const placeOf = (place: Partial<Place>): Place => ({
   data_old: null,
   data_new: null,
   point: '10.7731,106.7031',
-  payload: {},
   ...place,
 })
 

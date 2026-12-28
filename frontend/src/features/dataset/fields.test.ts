@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { fieldsOf, isIdColumn, rowOf, type Field } from './fields'
+import { isIdColumn } from '../../shared/lib/columns'
+import { fieldsOf, rowOf, type Field } from './fields'
 
 it.each(['Id', 'ID', 'Mã', 'ma'])('%s is the column of the Id', (column) => expect(isIdColumn(column)).toBe(true))
 it.each(['Name', 'Mã vùng', 'Paid'])('%s is another column', (column) => expect(isIdColumn(column)).toBe(false))

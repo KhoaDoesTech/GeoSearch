@@ -49,7 +49,6 @@ export function FilterBar({ search: { options, choose }, vietmap }: Props) {
             options={ORDERS}
             value={order.value}
             active={order !== ORDERS[0] && source === ''}
-            // With a single source there is nothing to put first.
             disabled={source !== ''}
             onChoose={(next) => choose(orderChange(next))}
           />

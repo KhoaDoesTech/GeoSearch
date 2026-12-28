@@ -2,12 +2,13 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { getRows } from '../../shared/api/dataset'
 import { hasCode, problemOf, type Problem } from '../../shared/api/errors'
 import type { Place, Row } from '../../shared/api/types'
-import { titleOf } from '../../shared/lib/place'
+import { isIdColumn } from '../../shared/lib/columns'
+import { ownIdOf, rowOfPlace, titleOf } from '../../shared/lib/place'
 import { Icon } from '../../shared/ui/Icon'
 import { Message } from '../../shared/ui/Message'
 import { Sheet } from '../../shared/ui/Sheet'
 import { ChangeNotice } from './ChangeNotice'
-import { fieldsOf, isIdColumn, NEW_PLACE, rowOf, type Field } from './fields'
+import { fieldsOf, NEW_PLACE, rowOf, type Field } from './fields'
 import type { Dataset } from './useDataset'
 
 const HINTS: Record<string, { label: string; placeholder: string; required: boolean }> = {
@@ -55,18 +56,17 @@ export function PlaceEditor({ place, dataset, onClose }: Props) {
     }
   }, [])
 
-  const id = place?.id
-  const payload = place?.payload
   useEffect(() => {
+    const id = place && ownIdOf(place)
     if (!id) return
     let stale = false
     getRows(id)
       .then(
         (rows) => {
           if (stale) return
-          const chosen = Math.max(0, rows.findIndex((row) => JSON.stringify(row) === JSON.stringify(payload)))
-          setOtherRows(rows.filter((_, i) => i !== chosen))
-          setFields(fieldsOf(rows[chosen]))
+          const chosen = rowOfPlace(rows, place) ?? {}
+          setOtherRows(rows.filter((row) => row !== chosen))
+          setFields(fieldsOf(chosen))
         },
         (cause: unknown) => !stale && setProblem(problemOf(cause)),
       )
@@ -74,7 +74,7 @@ export function PlaceEditor({ place, dataset, onClose }: Props) {
     return () => {
       stale = true
     }
-  }, [id, payload])
+  }, [place])
 
   const fieldId = (index: number) => `${formId}-${index}`
   // Focused after it is marked, so that a screen reader says both.

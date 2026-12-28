@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Place } from '../../shared/api/types'
 import { focusMain } from '../../shared/lib/focus'
 import { formatNumber } from '../../shared/lib/format'
-import { keyOf, titleOf } from '../../shared/lib/place'
+import { keyOf, ownIdOf, titleOf } from '../../shared/lib/place'
 import { PHONE, useMediaQuery } from '../../shared/lib/useMediaQuery'
 import { Message } from '../../shared/ui/Message'
 import { Sheet } from '../../shared/ui/Sheet'
@@ -73,7 +73,8 @@ export function SearchPage(props: Props) {
         onEdit(place)
       }}
       onRemove={() => {
-        if (place.id) dataset.remove(place.id, titleOf(place))
+        const id = ownIdOf(place)
+        if (id) dataset.remove(id, titleOf(place))
         // The message about it would be behind the details.
         if (phone) onCloseDetail()
       }}

@@ -1,6 +1,6 @@
 import type { Row } from '../../shared/api/types'
+import { ALIASES, isIdColumn, keyOfColumn, valueOf, type Kind } from '../../shared/lib/columns'
 import { parsePoint } from '../../shared/lib/numbers'
-import { fold } from '../../shared/lib/text'
 
 export interface Field {
   column: string
@@ -13,21 +13,6 @@ export interface Field {
 
 export const NEW_PLACE: Field[] = ['Id', 'Name', 'Address', 'Point'].map((column) => ({ column, value: '' }))
 
-/** The names that the server takes for the columns that a place needs. */
-const ALIASES = {
-  id: ['id', 'ma'],
-  name: ['name', 'ten'],
-  point: ['point', 'coordinates', 'toado'],
-  lat: ['lat', 'latitude', 'vido'],
-  lng: ['lng', 'lon', 'long', 'longitude', 'kinhdo'],
-}
-
-const keyOfColumn = (column: string) => fold(column).replace(/[\s_-]+/g, '')
-
-export const isIdColumn = (column: string) => ALIASES.id.includes(keyOfColumn(column))
-
-type Kind = keyof typeof ALIASES
-
 /** What has to be fixed, and the number of the field where. */
 export interface RowProblem {
   problem: string
@@ -39,13 +24,9 @@ export interface RowProblem {
  * the rows of a place are replaced together.
  */
 function rowProblem(row: Row): { problem: string; kinds: Kind[] } | null {
-  const keys = Object.entries(row).map(([column, value]) => [keyOfColumn(column), value])
-  // Of several names for one column, the first alias counts.
-  const valueOf = (kind: Kind) =>
-    ALIASES[kind].map((alias) => keys.find(([key]) => key === alias)).find((found) => found)?.[1] ?? ''
-  if (!valueOf('id')) return { problem: 'Mã (Id) không được để trống.', kinds: ['id'] }
-  if (!valueOf('name')) return { problem: 'Tên không được để trống.', kinds: ['name'] }
-  return parsePoint(valueOf('point') || `${valueOf('lat')};${valueOf('lng')}`)
+  if (!valueOf(row, 'id')) return { problem: 'Mã (Id) không được để trống.', kinds: ['id'] }
+  if (!valueOf(row, 'name')) return { problem: 'Tên không được để trống.', kinds: ['name'] }
+  return parsePoint(valueOf(row, 'point') || `${valueOf(row, 'lat')};${valueOf(row, 'lng')}`)
     ? null
     : { problem: 'Toạ độ cần có dạng vĩ độ,kinh độ. Ví dụ: 10.7731,106.7031', kinds: ['point', 'lat', 'lng'] }
 }

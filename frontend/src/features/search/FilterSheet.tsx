@@ -103,7 +103,6 @@ export function FilterSheet({ search: { options, choose }, vietmap }: Props) {
               onChoose={(next) => choose({ focus: next })}
             />
           </section>
-          {/* With a single source there is nothing to put first. */}
           {ordered && (
             <Select label="Thứ tự" options={ORDERS} value={order.value} onChoose={(next) => choose(orderChange(next))} />
           )}

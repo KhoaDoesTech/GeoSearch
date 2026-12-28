@@ -6,7 +6,6 @@ const RESULT_TIME_MS = 2_000
 
 interface Props {
   text: string
-  /** What the button says. */
   label?: string
   /** What is copied, for screen readers when the label does not say it. */
   what?: string
