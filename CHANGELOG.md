@@ -2,6 +2,53 @@
 
 The versions follow [Semantic Versioning](https://semver.org).
 
+## 0.4.0 - 2026-12-28
+
+### Changed
+
+- **Results of a search no longer have the field `payload`.** The list has what it needs to be shown, and its answers are
+  smaller. Read the other columns of a place of yours with `GET /api/v1/dataset/places/{id}`. A program that reads
+  `payload` of a result has to be changed. The column `payload` of your own database table stays as it is
+- **A result has one id, `ref_id`.** With the `source` `dataset` it is the id in your data, with `vietmap` that of
+  VietMap. A program that reads `id` of a result has to read `ref_id`. A place that both sources have is yours and has
+  your id
+- **The settings are where they are used, and the main folder of the source code has no `.env` any more.** Those of the
+  server are in `backend/.env`, also with Docker. Those of Docker alone are in `docker/.env`: `HOST_PORT` and
+  `HOST_ADDRESS`, before `GEOSEARCH_PORT` and `SERVER_ADDRESS`, and the two settings of its PostgreSQL, whose address no
+  longer has to be written. **Move your `.env` into the folder `backend` before you start this version with Docker**, or
+  copy its missing lines when `backend/.env` exists already. Otherwise it runs without your admin key
+- **The files of Docker Compose are in the folder `docker`.** Run `docker compose` there. The data in its volumes stays.
+  The download and the `docker-compose.yml` of a release work as before
+- `start.ps1 -Database` and `./start.sh --database` always use the database with sample places, also when `backend/.env`
+  names another one. Before, trying them could change your own database
+- `start.ps1` and `start.sh` build the page too, and all of GeoSearch is on <http://localhost:8080>. Before, the page was
+  on port 5173, and port 8080 could show an old one. Another port is chosen with `-BackendPort` or `--backend-port`,
+  which replaces the variables `BACKEND_PORT` and `FRONTEND_PORT`. `npm run dev` in `frontend` still shows changes of the
+  page at once
+
+### Added
+
+- **Your own short forms and synonyms.** They are in the file `config/synonyms.txt`, in the format of Apache Solr and
+  Lucene, such as `nthm => nhà thuốc hoa mai`. The usual ones are already there. The setting `GEOSEARCH_SYNONYMS_FILE`
+  names another file, and the command `check` finds wrong lines. With the published Docker image, take the
+  `docker-compose.yml` of this release
+- The short forms also count in the addresses of your places: with `hp => hải phòng`, the filters know the city of `HP`
+- **No fixed limit of rows or of the size of a file any more.** Files are read row by row from the disk, and there can be
+  as many places as fit into the memory. Data that does not fit is refused before anything changes. The setting
+  `GEOSEARCH_MAX_UPLOAD_SIZE` no longer exists, so remove it from your `.env`. Behind a proxy, allow large requests there
+- The log after a start and the command `check` say where the settings and the synonyms come from, and name an `.env`
+  with another name or in another folder, such as `.env.txt`
+- **The command `stop`** stops a server that has no window, such as one that was started by a double click on the JAR file.
+  The log after a start names it
+- **GeoSearch starts together with the computer** after a double click on `service\install.cmd` on Windows, or
+  `sudo ./service/install.sh` on Linux and macOS, from any folder. `uninstall` undoes it
+- **A file arrives also when something goes wrong.** After a lost connection or a restart of the server, the page sends it
+  again for about 40 seconds. The page can be closed meanwhile: the browser sends the rest for up to about five minutes,
+  and the page shows the result when it is opened again. Closing needs HTTPS, or a browser on the computer of the server
+- Clear answers when the disk of the server is full, or when a file does not arrive completely
+- The API reference has a complete answer for each search, sends its sample request to both sources, and explains how to
+  read all columns of a place
+
 ## 0.3.0 - 2026-12-25
 
 ### Changed
