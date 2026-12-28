@@ -9,16 +9,12 @@ const LAST = '/last-upload'
 /** The uploads that run: the file, the pages that wait for the answer, and the answer. */
 const running = new Set()
 
-const TASKS = new Map([
-  ['send', send],
-  ['follow', follow],
-  ['ping', (_, port) => port.postMessage(running.size > 0)],
-])
-
 self.addEventListener('message', (event) => {
   const { task, ...rest } = event.data
-  const run = TASKS.get(task)
-  if (run) event.waitUntil(run(event.source.id, event.ports[0], rest))
+  const [port] = event.ports
+  if (task === 'send') event.waitUntil(send(event.source.id, port, rest))
+  else if (task === 'follow') event.waitUntil(follow(event.source.id, port))
+  else if (task === 'ping') port.postMessage(running.size > 0)
 })
 
 async function send(page, port, { file, ...request }) {
