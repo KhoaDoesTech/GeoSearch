@@ -1,12 +1,16 @@
 package com.geosearch.common.exception;
 
 import com.geosearch.common.logging.RequestLoggingFilter;
+import java.io.FileNotFoundException;
+import java.io.IOException;
+import java.nio.file.FileSystemException;
 import java.util.Set;
 import org.apache.tomcat.util.http.InvalidParameterException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 import org.springframework.beans.TypeMismatchException;
+import org.springframework.core.NestedExceptionUtils;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
@@ -59,11 +63,27 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return api(new ApiException(ErrorCode.FORBIDDEN, e.getMessage()), request);
     }
 
-    /** Multipart bodies are read lazily, in the controller, so their errors come here and not to the base class. */
-    @ExceptionHandler
-    ResponseEntity<Object> unreadableMultipart(MultipartException e, WebRequest request) {
-        return api(new ApiException(ErrorCode.INVALID_REQUEST, "The request is not valid multipart/form-data"),
-                request);
+    /** Bodies are read lazily, in the controller, so their errors come here and not to the base class. */
+    @ExceptionHandler({MultipartException.class, IOException.class})
+    ResponseEntity<Object> unreadableBody(Exception e, WebRequest request) {
+        if (DisconnectedClientHelper.isClientDisconnectedException(e)) {
+            return unexpected(e, request);
+        }
+        if (isOfTheDisk(NestedExceptionUtils.getMostSpecificCause(e))) {
+            log.error("What a client sent cannot be kept on the disk", e);
+            return api(new ApiException(ErrorCode.SOURCE_UNAVAILABLE, "The server cannot keep the data on its disk while "
+                    + "it reads it, so nothing was changed. The disk may be full, see the server log", e), request);
+        }
+        return e instanceof MultipartException
+                ? api(new ApiException(ErrorCode.INVALID_REQUEST, "The request is not valid multipart/form-data"),
+                        request)
+                : unexpected(e, request);
+    }
+
+    /** Tomcat has classes of its own for a connection that breaks and for a body that is wrong. */
+    private static boolean isOfTheDisk(Throwable cause) {
+        return cause.getClass() == IOException.class || cause instanceof FileSystemException
+                || cause instanceof FileNotFoundException;
     }
 
     /** The query is read lazily too: Tomcat refuses a wrong encoding, such as "%ZZ", and more than 1000 parameters. */

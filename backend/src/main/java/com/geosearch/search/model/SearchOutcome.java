@@ -13,6 +13,7 @@ public record SearchOutcome(
         List<SearchResult.Ranked> results, Total total, String datasetError, String vietmapError) {
 
     /** How many results each source had before the list was cut, so that a client knows whether there are more. */
+    @Schema(description = "How many results each source had")
     public record Total(
             @Schema(description = "Matches in your data", example = "3") long dataset,
             @Schema(description = "Results from VietMap", example = "5") long vietmap) {

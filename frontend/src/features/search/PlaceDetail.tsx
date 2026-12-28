@@ -2,12 +2,13 @@ import type { ReactNode } from 'react'
 import type { DisplayType } from '../../shared/api/search'
 import type { Place } from '../../shared/api/types'
 import { formatDistance } from '../../shared/lib/format'
-import { otherColumns, titleOf } from '../../shared/lib/place'
+import { ownIdOf, titleOf } from '../../shared/lib/place'
 import { ConfirmButton } from '../../shared/ui/ConfirmButton'
 import { CopyButton } from '../../shared/ui/CopyButton'
 import { Icon } from '../../shared/ui/Icon'
 import { SourceMark } from '../../shared/ui/SourceMark'
 import { addressLines, areaNote } from './address'
+import { useOtherColumns } from './useOtherColumns'
 
 interface Props {
   place: Place
@@ -21,8 +22,9 @@ interface Props {
 /** Everything known about a place, with what is copied most often on top. */
 export function PlaceDetail({ place, displayType, onDisplayType, changing, onEdit, onRemove }: Props) {
   const { point, distance, source, ref_id: refId, entry_points: entryPoints } = place
+  const ownId = ownIdOf(place)
   const both = displayType === '5' || displayType === '6'
-  const columns = otherColumns(place)
+  const { columns, failed, retry } = useOtherColumns(place)
   return (
     <article className="detail">
       <header className={`card ${source}`}>
@@ -30,11 +32,11 @@ export function PlaceDetail({ place, displayType, onDisplayType, changing, onEdi
           <h2>{titleOf(place)}</h2>
           <p className="detail-meta">
             <SourceMark source={source} />
-            {place.id !== null && <span>Mã {place.id}</span>}
+            {ownId !== null && <span>Mã {ownId}</span>}
             {distance !== null && <span>Cách vị trí đã chọn {formatDistance(distance)}</span>}
           </p>
         </div>
-        {place.id !== null && (
+        {ownId !== null && (
           <div className="detail-actions">
             <button type="button" className="button" aria-disabled={changing} onClick={() => !changing && onEdit()}>
               <Icon name="edit" />
@@ -75,13 +77,21 @@ export function PlaceDetail({ place, displayType, onDisplayType, changing, onEdi
           )}
         </Fact>
         {entryPoints.length > 0 && <Fact label="Lối vào">{entryPoints.map(({ name }) => name).join(', ')}</Fact>}
-        {refId && (
+        {source === 'vietmap' && refId && (
           <Fact label="Mã VietMap" copy={refId} what="mã VietMap">
             <span className="code-text">{refId}</span>
           </Fact>
         )}
       </dl>
 
+      {failed && (
+        <p className="muted">
+          Chưa đọc được các cột khác trong file.{' '}
+          <button type="button" className="link" onClick={retry}>
+            Thử lại
+          </button>
+        </p>
+      )}
       {columns.length > 0 && (
         <section className="columns">
           <h3>Cột khác trong file</h3>

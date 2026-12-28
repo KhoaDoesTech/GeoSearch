@@ -1,5 +1,5 @@
 -- The table of GeoSearch. Runs once, when the database is created. Columns that the table does not have are kept in
--- payload. You can also add columns of your own: every column is returned in the payload of the results.
+-- payload. You can also add columns of your own: the API returns every column of a place.
 CREATE TABLE places (
     id      text PRIMARY KEY,
     name    text NOT NULL,

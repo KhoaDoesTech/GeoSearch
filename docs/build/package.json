@@ -13,6 +13,7 @@
   "dependencies": {
     "@fontsource/be-vietnam-pro": "^5.3.1",
     "@fontsource/jetbrains-mono": "^5.3.1",
+    "highlight.js": "^11.13.0",
     "js-yaml": "^5.6.1",
     "marked": "^18.4.4",
     "pdf-lib": "^1.17.1",

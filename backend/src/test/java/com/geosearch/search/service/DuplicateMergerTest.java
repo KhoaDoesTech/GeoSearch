@@ -63,7 +63,7 @@ class DuplicateMergerTest {
         assertThat(merged.vietmap()).as("in the order of VietMap")
                 .isEqualTo(vietmap.stream().map(Line::ranked).filter(merged.vietmap()::contains).toList());
         return Stream.concat(
-                merged.dataset().stream().map(place -> place.ranked().result()).map(result -> result.payload().get("Id")
+                merged.dataset().stream().map(place -> place.ranked().result()).map(result -> result.id()
                         + (result.info().refId() == null ? "" : "=" + result.info().refId())),
                 merged.vietmap().stream().map(ranked -> String.valueOf(ranked.result().info().refId()))).toList();
     }

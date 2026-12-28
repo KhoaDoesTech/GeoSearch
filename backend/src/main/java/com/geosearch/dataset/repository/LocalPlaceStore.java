@@ -3,7 +3,6 @@ package com.geosearch.dataset.repository;
 import com.geosearch.common.config.InvalidSettingException;
 import com.geosearch.common.exception.ApiException;
 import com.geosearch.common.exception.ErrorCode;
-import com.geosearch.common.util.FreeMemory;
 import com.geosearch.dataset.importer.PlaceImporter;
 import com.geosearch.place.model.Place;
 import java.io.BufferedOutputStream;
@@ -16,6 +15,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
+import java.nio.file.attribute.FileTime;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -45,6 +45,8 @@ public class LocalPlaceStore implements PlaceStore {
     private final PlaceImporter importer;
     /** The rows by id, in the order they were added. Null until read from the disk. Changed as a whole. */
     private Map<String, List<Place>> rows;
+    /** The file as this server read or wrote it last, null before that. */
+    private Version version;
     /** What the file had that cannot be used, null when nothing or after the next change. */
     private volatile String damage;
 
@@ -129,19 +131,26 @@ public class LocalPlaceStore implements PlaceStore {
         return rows;
     }
 
+    /** Time and size, both empty without a file. */
+    private record Version(FileTime time, long size) {
+
+        private static final Version NONE = new Version(null, 0);
+
+        private static Version of(Path file) throws IOException {
+            return Files.exists(file) ? new Version(Files.getLastModifiedTime(file), Files.size(file)) : NONE;
+        }
+    }
+
     private Map<String, List<Place>> load() {
-        if (file == null || !Files.exists(file)) {
+        if (file == null) {
             return new LinkedHashMap<>();
         }
-        byte[] content;
         try {
-            FreeMemory.require(Files.size(file));
-            content = Files.readAllBytes(file);
-        } catch (IOException e) {
-            throw unusable("read", e);
-        }
-        try {
-            PlaceImporter.Result saved = importer.readSaved(content);
+            version = Version.of(file);
+            if (version.equals(Version.NONE)) {
+                return new LinkedHashMap<>();
+            }
+            PlaceImporter.Result saved = importer.readJson(file);
             if (!saved.skipped().isEmpty()) {
                 PlaceImporter.Skipped first = saved.skipped().getFirst();
                 log.error("{} of the saved places cannot be used, such as number {}: {}", saved.skipped().size(),
@@ -151,6 +160,8 @@ public class LocalPlaceStore implements PlaceStore {
             }
             log.info("Restored {} places from {}", saved.places().size(), file);
             return Place.byId(saved.places());
+        } catch (IOException e) {
+            throw unusable("read", e);
         } catch (ApiException e) {
             if (e.code() == ErrorCode.DATA_TOO_LARGE) {
                 // Nothing is wrong with the file, so it must not be replaced by the next change.
@@ -188,8 +199,10 @@ public class LocalPlaceStore implements PlaceStore {
 
     private void save(Map<String, List<Place>> next) {
         if (file != null) {
+            requireOwnFile();
             try {
                 write(next);
+                version = Version.of(file);
             } catch (IOException | RuntimeException e) {
                 log.error("Cannot save the places to {}", file, e);
                 throw new ApiException(ErrorCode.SOURCE_UNAVAILABLE,
@@ -198,6 +211,21 @@ public class LocalPlaceStore implements PlaceStore {
         }
         rows = next;
         damage = null;
+    }
+
+    /** Another server with the same folder has its own places in memory, and would lose what this one writes over them. */
+    private void requireOwnFile() {
+        Version now;
+        try {
+            now = Version.of(file);
+        } catch (IOException e) {
+            throw unusable("read", e);
+        }
+        if (version != null && !now.equals(Version.NONE) && !now.equals(version)) {
+            throw new ApiException(ErrorCode.SOURCE_UNAVAILABLE, "Another program changed the places saved on the server, "
+                    + "perhaps a second GeoSearch in the same folder. Nothing was changed. Stop the other one and start "
+                    + "this one again, or give it its own GEOSEARCH_DATA_DIR");
+        }
     }
 
     private void write(Map<String, List<Place>> places) throws IOException {

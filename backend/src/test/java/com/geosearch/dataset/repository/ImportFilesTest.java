@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.geosearch.common.exception.ApiException;
 import com.geosearch.common.exception.ErrorCode;
-import com.geosearch.common.io.TableReader;
 import com.geosearch.dataset.importer.PlaceImporter;
 import com.geosearch.place.model.Place;
 import com.geosearch.support.SampleData;
@@ -24,7 +23,7 @@ class ImportFilesTest {
     private Path folder;
 
     private ImportFiles files(Path path) {
-        return new ImportFiles(path.toString(), new PlaceImporter(SampleData.DIRECTORY, new TableReader.Limits(100, 10)));
+        return new ImportFiles(path.toString(), new PlaceImporter(SampleData.DIRECTORY));
     }
 
     private Path write(String name, String content) throws IOException {

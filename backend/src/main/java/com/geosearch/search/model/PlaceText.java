@@ -1,6 +1,7 @@
 package com.geosearch.search.model;
 
 import com.geosearch.common.util.TextNormalizer;
+import com.geosearch.common.util.TextNormalizer.AccentedWord;
 import com.geosearch.common.util.TextNormalizer.NumberedUnit;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -16,7 +17,7 @@ import java.util.stream.Stream;
  * methods on hundreds of places, so they walk the words by position instead of copying them.
  *
  * @param firstLetters of the words, which rule out most of them without reading each
- * @param displayLength of name and address. After them come other names of the area, and address and name once more
+ * @param displayLength of name and address. After them come other names of the area, synonyms, and address and name once more
  *         when they have words that are compared in another spelling, see {@link TextNormalizer.Spellings}.
  * @param written where the words in another spelling start. The number of words when there are none.
  * @param writtenName the same for those of the name, up to the end
@@ -53,9 +54,12 @@ public record PlaceText(
     public static PlaceText of(String name, String address, String otherNames) {
         TextNormalizer.Spellings ofName = TextNormalizer.spellings(name);
         TextNormalizer.Spellings ofAddress = TextNormalizer.spellings(address);
+        List<String> areas = TextNormalizer.searchWords(otherNames);
+        List<String> alternatives = Stream.of(ofName.search(), ofAddress.search(), areas)
+                .map(TextNormalizer::alternatives).distinct().flatMap(List::stream).map(AccentedWord::plain).toList();
         // Millions of places share a few thousand words, so each word is kept in memory once.
-        List<String> words = Stream.of(ofName.search(), ofAddress.search(),
-                        TextNormalizer.searchWords(otherNames), ofAddress.written(), ofName.written())
+        List<String> words = Stream.of(
+                        ofName.search(), ofAddress.search(), areas, alternatives, ofAddress.written(), ofName.written())
                 .flatMap(List::stream)
                 .map(String::intern)
                 .toList();

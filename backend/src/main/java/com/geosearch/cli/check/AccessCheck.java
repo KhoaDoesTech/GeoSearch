@@ -4,6 +4,7 @@ import com.geosearch.cli.client.GeoSearchClient;
 import com.geosearch.cli.config.Settings;
 import com.geosearch.cli.support.CommandFailedException;
 import com.geosearch.common.config.ApiProperties;
+import com.geosearch.common.config.Program;
 import com.geosearch.dataset.dto.DatasetStatusResponse;
 import java.io.IOException;
 import java.net.InetAddress;
@@ -22,7 +23,6 @@ public final class AccessCheck {
     private static final String ACCESS = "Access";
     /** The program on the port may be another one, which never answers. */
     private static final Duration ANSWER_TIME = Duration.ofSeconds(5);
-    private static final int DEFAULT_PORT = 8080;
     /** Shorter keys can be guessed. */
     private static final int MIN_KEY_LENGTH = 16;
     private static final String ALL_ORIGINS = "*";
@@ -50,7 +50,7 @@ public final class AccessCheck {
     }
 
     private boolean checkPort(ServerProperties server) {
-        int port = server.getPort() == null ? DEFAULT_PORT : server.getPort();
+        int port = settings.port();
         InetSocketAddress address;
         try {
             address = server.getAddress() == null
@@ -77,7 +77,7 @@ public final class AccessCheck {
             report.ok(PORT, "GeoSearch is running on " + port);
             if (status.syncError() != null) {
                 report.problem(DATA, "The server could not read all of its data: " + status.syncError(),
-                        "Stop the server, correct this, then start it again");
+                        "Correct this, then run: " + Program.call("sync") + ". Only a change of the settings needs a new start");
             }
             return true;
         } catch (CommandFailedException e) {

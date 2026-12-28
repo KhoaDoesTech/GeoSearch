@@ -3,14 +3,12 @@ package com.geosearch.dataset.importer;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
+import com.geosearch.common.exception.ApiException;
 import com.geosearch.geography.model.Address;
 import com.geosearch.geography.model.AdminAreas;
 import com.geosearch.place.model.GeoPoint;
 import com.geosearch.place.model.Place;
-import com.geosearch.common.exception.ApiException;
-import com.geosearch.common.io.TableReader;
 import com.geosearch.support.SampleData;
-import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -22,11 +20,12 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
-import org.dhatim.fastexcel.Workbook;
 import org.dhatim.fastexcel.VisibilityState;
+import org.dhatim.fastexcel.Workbook;
 import org.dhatim.fastexcel.Worksheet;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -51,7 +50,7 @@ class PlaceImporterTest {
                 }
             }
         }
-        return SampleData.IMPORTER.read(new ByteArrayInputStream(out.toByteArray()));
+        return SampleData.read(out.toByteArray());
     }
 
     @Test
@@ -169,12 +168,12 @@ class PlaceImporterTest {
     void rejectsOldAndPasswordProtectedExcelFiles() {
         byte[] ole = Arrays.copyOf(new byte[] {(byte) 0xD0, (byte) 0xCF, 0x11, (byte) 0xE0}, 2048);
 
-        assertThatExceptionOfType(ApiException.class).isThrownBy(() -> SampleData.IMPORTER.read(new ByteArrayInputStream(ole)))
+        assertThatExceptionOfType(ApiException.class).isThrownBy(() -> SampleData.read(ole))
                 .withMessageContaining("password");
     }
 
     private static PlaceImporter.Result csv(String text) throws IOException {
-        return SampleData.IMPORTER.read(new ByteArrayInputStream(text.getBytes(StandardCharsets.UTF_8)));
+        return SampleData.read(text.getBytes(StandardCharsets.UTF_8));
     }
 
     @ParameterizedTest
@@ -196,7 +195,7 @@ class PlaceImporterTest {
         String text = "\uFEFFid,NAME,address,point\na,C:\\temp\\,,\"10,105\"\n";
 
         for (Charset charset : List.of(StandardCharsets.UTF_8, StandardCharsets.UTF_16LE, StandardCharsets.UTF_16BE)) {
-            assertThat(SampleData.IMPORTER.read(new ByteArrayInputStream(text.getBytes(charset))).places())
+            assertThat(SampleData.read(text.getBytes(charset)).places())
                     .singleElement().satisfies(place -> assertThat(place.name()).isEqualTo("C:\\temp\\"));
         }
     }
@@ -206,7 +205,7 @@ class PlaceImporterTest {
         String text = "\uFEFF\n [{\"Id\":\"a\",\"Name\":\"Chợ Mới\",\"Point\":\"10,105\"}]";
 
         for (Charset charset : List.of(StandardCharsets.UTF_8, StandardCharsets.UTF_16LE, StandardCharsets.UTF_16BE)) {
-            assertThat(SampleData.IMPORTER.read(new ByteArrayInputStream(text.getBytes(charset))).places())
+            assertThat(SampleData.read(text.getBytes(charset)).places())
                     .as("%s", charset).singleElement()
                     .satisfies(place -> assertThat(place.name()).isEqualTo("Chợ Mới"));
         }
@@ -226,7 +225,7 @@ class PlaceImporterTest {
         assertThat(result.places()).extracting(Place::id).containsExactly("b", "d");
         assertThat(result.skipped()).extracting(PlaceImporter.Skipped::row)
                 .as("comma without quotes, then too few columns").containsExactly(2, 5);
-        assertThat(result.skipped().getFirst().reason()).contains("comma without quotes");
+        assertThat(result.skipped().getFirst().reason()).contains("into double quotes");
     }
 
     @ParameterizedTest
@@ -258,22 +257,19 @@ class PlaceImporterTest {
 
     @Test
     void readsLineEndsOfOldMacFiles() throws IOException {
-        PlaceImporter small = new PlaceImporter(SampleData.DIRECTORY, new TableReader.Limits(10, 4));
-
-        assertThat(small.read("Id,Name,Lat,Lng\ra,A,10,105\rb,B,10,105\r".getBytes(StandardCharsets.UTF_8)).places())
+        assertThat(SampleData.read("Id,Name,Lat,Lng\ra,A,10,105\rb,B,10,105\r"
+                .getBytes(StandardCharsets.UTF_8)).places())
                 .extracting(Place::id).containsExactly("a", "b");
     }
 
     @Test
     void emptyColumnsAtTheEndDoNotCount() throws IOException {
-        PlaceImporter small = new PlaceImporter(SampleData.DIRECTORY, new TableReader.Limits(10, 6));
-
-        PlaceImporter.Result result = small.read("Id,Name,Point,Address,,\na,A,\"10,105\",197 Trần Phú, Phường 4,\n"
-                .concat("b,B,\"10,105\",,,\n").getBytes(StandardCharsets.UTF_8));
+        PlaceImporter.Result result = SampleData.read("Id,Name,Point,Address,,\n"
+                .concat("a,A,\"10,105\",197 Trần Phú, Phường 4,\nb,B,\"10,105\",,,\n").getBytes(StandardCharsets.UTF_8));
 
         assertThat(result.places()).extracting(Place::id).containsExactly("b");
         assertThat(result.skipped()).singleElement().satisfies(
-                row -> assertThat(row.reason()).contains("comma without quotes"));
+                row -> assertThat(row.reason()).contains("into double quotes"));
         String[] wide = Stream.concat(Stream.of("Id", "Name", "Point"), Stream.generate(() -> "").limit(600))
                 .toArray(String[]::new);
         assertThat(load(wide, new String[] {"a", "A", "10,105"}).places()).hasSize(1);
@@ -284,11 +280,11 @@ class PlaceImporterTest {
         byte[] latin = "Id,Name,Address,Point\na,Ch\u00e9,,\"1,1\"".getBytes(StandardCharsets.ISO_8859_1);
         byte[] binary = {'a', 0, 'b'};
 
-        assertThatExceptionOfType(ApiException.class).isThrownBy(() -> SampleData.IMPORTER.read(new ByteArrayInputStream(latin)))
+        assertThatExceptionOfType(ApiException.class).isThrownBy(() -> SampleData.read(latin))
                 .withMessageContaining("not UTF-8");
-        assertThatExceptionOfType(ApiException.class).isThrownBy(() -> SampleData.IMPORTER.read(new ByteArrayInputStream(binary)))
+        assertThatExceptionOfType(ApiException.class).isThrownBy(() -> SampleData.read(binary))
                 .withMessage("The file is not a .xlsx, .csv or .json file");
-        assertThatExceptionOfType(ApiException.class).isThrownBy(() -> SampleData.IMPORTER.read(new ByteArrayInputStream(new byte[0])))
+        assertThatExceptionOfType(ApiException.class).isThrownBy(() -> SampleData.read(new byte[0]))
                 .withMessage("The file is empty");
     }
 
@@ -366,7 +362,7 @@ class PlaceImporterTest {
                 Map.of("Id", 2, "Name", "Chợ Cũ", "Lat", 105.25, "Lng", 10, "Open", true),
                 Map.of("Id", "c", "Name", "Chợ Cá"));
 
-        PlaceImporter.Result result = new PlaceImporter(SampleData.DIRECTORY, TableReader.Limits.NONE).read(records);
+        PlaceImporter.Result result = SampleData.IMPORTER.read(records);
 
         assertThat(result.places()).extracting(Place::id).containsExactly("a", "2");
         assertThat(result.places().getFirst().payload()).containsEntry("Rating", "4.5").doesNotContainKey("Lat");
@@ -385,24 +381,9 @@ class PlaceImporterTest {
     }
 
     @Test
-    void refusesMoreRowsOrColumnsThanTheLimits() {
-        PlaceImporter small = new PlaceImporter(SampleData.DIRECTORY, new TableReader.Limits(2, 4));
-
-        assertThatExceptionOfType(ApiException.class).isThrownBy(() -> small.read(new ByteArrayInputStream(
-                        "Id,Name,Point\na,A,\"1,1\"\nb,B,\"1,1\"\nc,C,\"1,1\"\n".getBytes(StandardCharsets.UTF_8))))
-                .withMessage("There are more than 2 rows");
-        assertThatExceptionOfType(ApiException.class).isThrownBy(() -> small.read(new ByteArrayInputStream(
-                        "Id,Name,Point,A,B\n".getBytes(StandardCharsets.UTF_8))))
-                .withMessage("A row has more than 4 columns");
-        assertThat(small.read(List.of(Map.of("Id", "a", "Name", "A", "Point", "1,1"))).places()).hasSize(1);
-    }
-
-    @Test
-    void emptyRowsDoNotCountAndKeepTheRowNumbers() throws IOException {
-        PlaceImporter small = new PlaceImporter(SampleData.DIRECTORY, new TableReader.Limits(2, 4));
-
-        PlaceImporter.Result csv = small.read(("\n;;\nId;Name;Point\n\na;A;1,1\n" + ";;\n".repeat(20) + "b;;1,1\n;;\n")
-                .getBytes(StandardCharsets.UTF_8));
+    void emptyRowsKeepTheRowNumbers() throws IOException {
+        PlaceImporter.Result csv = SampleData.read(("\n;;\nId;Name;Point\n\na;A;1,1\n"
+                + ";;\n".repeat(20) + "b;;1,1\n;;\n").getBytes(StandardCharsets.UTF_8));
         PlaceImporter.Result excel = load(new String[] {}, new String[] {" ", ""}, new String[] {"Id", "Name", "Point"},
                 new String[] {}, new String[] {"a", "A", "1,1"}, new String[] {"", ""}, new String[] {"b", "", "1,1"});
 
@@ -425,7 +406,7 @@ class PlaceImporterTest {
                 Map.of("Id", "\u202Ab\u202C", "Name", "Chợ Cũ", "Point", "10.757,106.676")));
 
         for (PlaceImporter.Result result : List.of(load(header, first, second), json,
-                SampleData.IMPORTER.read(csv.getBytes(StandardCharsets.UTF_8)))) {
+                SampleData.read(csv.getBytes(StandardCharsets.UTF_8)))) {
             assertThat(result.skipped()).isEmpty();
             assertThat(result.places()).extracting(Place::id).containsExactly("a", "b");
             assertThat(result.places()).extracting(Place::name).containsExactly("Chợ Mới", "Chợ Cũ");
@@ -436,28 +417,40 @@ class PlaceImporterTest {
 
     @Test
     void refusesARecordThatIsTheWholeFileBeforeReadingIt() {
-        PlaceImporter small = new PlaceImporter(SampleData.DIRECTORY, new TableReader.Limits(10, 4));
-
-        assertThatExceptionOfType(ApiException.class).isThrownBy(() -> small.readJson(
-                        "[{\"a\":1,\"b\":1,\"c\":1,\"d\":1,\"e\":1, and so on".getBytes(StandardCharsets.UTF_8)))
-                .withMessage("A row has more than 4 columns");
+        assertThatExceptionOfType(ApiException.class).isThrownBy(() -> SampleData.readJson(
+                        ("[{" + IntStream.range(0, 20_000).mapToObj(i -> "\"c" + i + "\":1,").collect(Collectors.joining())
+                                + " and so on")))
+                .withMessage("A row has more than 16384 columns");
     }
 
     @Test
     void refusesARowThatIsTheWholeFileBeforeReadingIt() {
-        PlaceImporter small = new PlaceImporter(SampleData.DIRECTORY, new TableReader.Limits(10, 4));
-
-        assertThatExceptionOfType(ApiException.class).isThrownBy(() -> small.read(new ByteArrayInputStream(
-                        ("Id,Name,Point\na,\"A,B,C,D,E\",\"1,1\"\n" + ",".repeat(1_000)).getBytes(StandardCharsets.UTF_8))))
-                .withMessage("A row has more than 4 columns");
+        assertThatExceptionOfType(ApiException.class).isThrownBy(() -> SampleData.read(
+                        ("Id,Name,Point\na,\"A,B,C,D,E\",\"1,1\"\n" + ",".repeat(20_000)).getBytes(StandardCharsets.UTF_8)))
+                .withMessage("A row has more than 16384 columns");
     }
 
     @Test
-    void recordsCanNameTheirColumnsDifferently() {
-        PlaceImporter.Result result = SampleData.IMPORTER.readJson("""
+    void refusesARowThatWouldFillTheMemory() {
+        String text = "x".repeat(5 << 20);
+
+        assertThatExceptionOfType(ApiException.class)
+                .isThrownBy(() -> SampleData.read("Id,Name,Point\na,A,\"1,1\"," + text + "," + text))
+                .withMessageStartingWith("Row 2 is longer than");
+        assertThatExceptionOfType(ApiException.class)
+                .isThrownBy(() -> SampleData.read("Id,Name,Point\na,\"A" + "\n".repeat(9 << 20)))
+                .withMessage("Row 2 has a value whose quote is never closed");
+        assertThatExceptionOfType(ApiException.class)
+                .isThrownBy(() -> SampleData.readJson("[{}, {\"a\": \"" + text + "\", \"b\": \"" + text + "\"}]"))
+                .withMessageStartingWith("Row 2 is longer than");
+    }
+
+    @Test
+    void recordsCanNameTheirColumnsDifferently() throws IOException {
+        PlaceImporter.Result result = SampleData.readJson("""
                 [{"Id": "a", "Name": "A", "Point": "10,105"}, {"Mã": "b", "Tên": "B", "Toạ độ": "10,105"},
                  {"id": "c", "ten": "C", "Latitude": 10, "Longitude": 105}, {"Id": "d", "Name": "D"}]
-                """.getBytes(StandardCharsets.UTF_8));
+                """);
 
         assertThat(result.places()).extracting(Place::name).containsExactly("A", "B", "C");
         assertThat(result.skipped()).extracting(PlaceImporter.Skipped::row).containsExactly(4);
@@ -465,11 +458,10 @@ class PlaceImporterTest {
 
     @Test
     void aNumberWithAHugeExponentKeepsIt() throws IOException {
-        assertThat(SampleData.IMPORTER.readJson(
-                        "[{\"Id\":\"a\",\"Name\":\"A\",\"Point\":\"1,1\",\"X\":1E2000000000,\"Y\":1.50E2}]"
-                                .getBytes(StandardCharsets.UTF_8)).places().getFirst().payload())
+        assertThat(SampleData.readJson(
+                        "[{\"Id\":\"a\",\"Name\":\"A\",\"Point\":\"1,1\",\"X\":1E2000000000,\"Y\":1.50E2}]").places().getFirst().payload())
                 .containsEntry("X", "1E+2000000000").containsEntry("Y", "150");
-        assertThat(SampleData.IMPORTER.read(new ByteArrayInputStream(workbook("<c r=\"D2\"><v>1E2000000000</v></c>")))
+        assertThat(SampleData.read(workbook("<c r=\"D2\"><v>1E2000000000</v></c>"))
                 .places().getFirst().payload()).containsEntry("Opens", "1E+2000000000");
     }
 
@@ -477,8 +469,8 @@ class PlaceImporterTest {
     @ValueSource(strings = {"[1]", "[null]", "[{}, 2]", "[{}] x", "[{}]]", "[{\"Id\": \"a\"", "null", "7", "{}"})
     void jsonHasToBeOneArrayOfObjects(String json) {
         assertThatExceptionOfType(ApiException.class)
-                .isThrownBy(() -> SampleData.IMPORTER.readJson(json.getBytes(StandardCharsets.UTF_8)))
-                .withMessage("JSON must be an array of objects, in UTF-8");
+                .isThrownBy(() -> SampleData.readJson(json))
+                .withMessageMatching("(JSON must be|The JSON is not valid at line 1, column \\d+. It must be) an array of objects, in UTF-8");
     }
 
     @Test
@@ -493,8 +485,8 @@ class PlaceImporterTest {
         for (byte[] file : List.of(beyondTheLastColumn, manyCells, longText, longTextInPieces, longTextOfTags)) {
             assertThat(file.length).isLessThan(100_000);
             assertThatExceptionOfType(ApiException.class)
-                    .isThrownBy(() -> SampleData.IMPORTER.read(new ByteArrayInputStream(file)))
-                    .withMessageMatching("The .xlsx file cannot be read, a (row has more columns|cell is too long).*");
+                    .isThrownBy(() -> SampleData.read(file))
+                    .withMessageMatching("The .xlsx file cannot be read, a (row has more columns|row is too long|cell is too long).*");
         }
     }
 
@@ -502,7 +494,7 @@ class PlaceImporterTest {
     void readsCellsWithTextInCdata() throws IOException {
         byte[] file = workbook("<c r=\"D2\" t=\"inlineStr\"><is><t><![CDATA[7h < 22h]]]></t></is></c>");
 
-        assertThat(SampleData.IMPORTER.read(new ByteArrayInputStream(file)).places().getFirst().payload())
+        assertThat(SampleData.read(file).places().getFirst().payload())
                 .containsEntry("Opens", "7h < 22h]");
     }
 
@@ -527,7 +519,7 @@ class PlaceImporterTest {
             sheet.style(1, 6).format("#,##0").set();
         }
 
-        assertThat(SampleData.IMPORTER.read(new ByteArrayInputStream(out.toByteArray())).places().getFirst().payload())
+        assertThat(SampleData.read(out.toByteArray()).places().getFirst().payload())
                 .containsEntry("Opened", "2024-05-01")
                 .containsEntry("Checked", "2024-05-01 07:30:00")
                 .containsEntry("Sum", "0.3")
@@ -542,7 +534,7 @@ class PlaceImporterTest {
                 + "<c r=\"G2\" s=\"1\"><v>1E+30</v></c>"
                 + "<c r=\"H2\" t=\"e\"><v>#N/A</v></c>");
 
-        assertThat(SampleData.IMPORTER.read(new ByteArrayInputStream(file)).places().getFirst().payload())
+        assertThat(SampleData.read(file).places().getFirst().payload())
                 .containsEntry("Opens", "07:30")
                 .containsEntry("Opened", "2024-05-01")
                 .containsEntry("Negative", "-1")
@@ -559,7 +551,7 @@ class PlaceImporterTest {
                 + "<c r=\"G2\" t=\"str\"><v>12E3</v></c>"
                 + "<c r=\"H2\"><f>0.1+0.2</f><v>0.30000000000000004</v></c>");
 
-        assertThat(SampleData.IMPORTER.read(new ByteArrayInputStream(file)).places().getFirst().payload().values())
+        assertThat(SampleData.read(file).places().getFirst().payload().values())
                 .contains("0901234567", "007", "TRUE", "12E3", "0.3");
     }
 
@@ -569,7 +561,7 @@ class PlaceImporterTest {
                 + "<c r=\"E2\" t=\"str\"><f>VLOOKUP(1,A1,1)</f><v>#N/A</v></c>"
                 + "<c r=\"F2\" t=\"str\"><f>\"#1\"</f><v>#1</v></c>");
 
-        assertThat(SampleData.IMPORTER.read(new ByteArrayInputStream(file)).places().getFirst().payload())
+        assertThat(SampleData.read(file).places().getFirst().payload())
                 .containsEntry("Opens", "36:00")
                 .containsEntry("Opened", "")
                 .containsEntry("Negative", "#1");
@@ -589,7 +581,7 @@ class PlaceImporterTest {
             }
         }
 
-        assertThat(SampleData.IMPORTER.read(new ByteArrayInputStream(out.toByteArray())).places())
+        assertThat(SampleData.read(out.toByteArray()).places())
                 .extracting(Place::id).containsExactly("a");
     }
 
@@ -597,7 +589,7 @@ class PlaceImporterTest {
     void readsFilesWithoutStylesThatSomeProgramsWrite() throws IOException {
         byte[] file = workbook("<c r=\"D2\"><v>45413</v></c>", false);
 
-        assertThat(SampleData.IMPORTER.read(new ByteArrayInputStream(file)).places().getFirst().payload())
+        assertThat(SampleData.read(file).places().getFirst().payload())
                 .containsEntry("Opens", "45413");
     }
 
@@ -606,7 +598,7 @@ class PlaceImporterTest {
         byte[] file = workbook("<c r=\"D2\" t=\"d\"><v>2024-05-01T00:00:00</v></c>");
 
         assertThatExceptionOfType(ApiException.class)
-                .isThrownBy(() -> SampleData.IMPORTER.read(new ByteArrayInputStream(file)))
+                .isThrownBy(() -> SampleData.read(file))
                 .withMessage("The .xlsx file cannot be read. Open it in Excel and save it again");
     }
 
@@ -663,7 +655,7 @@ class PlaceImporterTest {
     @ParameterizedTest
     @MethodSource
     void filesThatAreNotExcel(byte[] file) {
-        assertThatExceptionOfType(ApiException.class).isThrownBy(() -> SampleData.IMPORTER.read(new ByteArrayInputStream(file)))
+        assertThatExceptionOfType(ApiException.class).isThrownBy(() -> SampleData.read(file))
                 .withMessage("The .xlsx file cannot be read. Open it in Excel and save it again");
     }
 }

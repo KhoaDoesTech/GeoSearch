@@ -16,7 +16,7 @@ class ResultLimitTest {
     private static Stream<Ranked> results(Source source, MatchType match, int count) {
         return IntStream.range(0, count).mapToObj(i -> new Ranked(
                 new SearchResult(source, null, new PlaceInfo(
-                        null, null, "", source.code() + i, "", List.of(), List.of(), List.of(), null, null), null, null),
+                        null, null, "", source.code() + i, "", List.of(), List.of(), List.of(), null, null), null),
                 new Score(match, 1, new Score.Signals(1, 1, null, null, null))));
     }
 

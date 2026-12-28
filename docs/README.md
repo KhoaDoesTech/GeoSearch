@@ -30,7 +30,6 @@ program file. Building the same sources again with the same browser gives the sa
 | `src/values.json` | Values that several chapters use: test results, addresses. In a text: `{{tests}}` |
 | `src/images/` | Diagrams as SVG, screenshots as PNG |
 | `build/` | The generator, with the letterhead of VIETMAP |
-| `prompts/` | The [prompt for AI assistants](prompts/integrate-geosearch.md). `frontend/src/features/integrate/prompt.md` is a copy of it, change both |
 
 The version of the product comes from `backend/pom.xml`. The test results are in `src/test-results.md`.
 `load-tests/README.md` tells how to run the load tests again.
@@ -51,7 +50,7 @@ Normal Markdown, plus:
 | `# Chapter` | The first line of each file. It starts on a new page |
 | `## Section`, `### Part` | A number, and for a section an entry in the contents. Either starts on a new page when it would be divided otherwise |
 | `> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` | A highlighted box |
-| ` ```ini title=".env" ` | A code block with a caption |
+| ` ```ini title=".env" ` | A code block. It needs a title and one of these languages: `bash`, `bat`, `console` for commands with their answer, `http`, `ini`, `json`, `powershell`, `sql`, `text`, `xml`, `yaml` |
 | `<!-- cols: 30 20 50 -->` above a table | Widths of its columns in percent |
 | A table with empty column names | A list of facts |
 | `![Caption](images/name.svg)`, or a PNG, alone in a paragraph | A numbered figure. Copy the `<style>` of another SVG into a new one |

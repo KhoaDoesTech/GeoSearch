@@ -6,7 +6,6 @@ import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
-import com.geosearch.common.io.TableReader;
 import com.geosearch.dataset.config.DatasetProperties;
 import com.geosearch.dataset.importer.PlaceImporter;
 import com.geosearch.dataset.repository.LocalPlaceStore;
@@ -36,10 +35,10 @@ class DatasetLoaderTest {
     @Test
     void triesSoonerThenLaterUntilTheSourceCanBeReadOnce() throws Exception {
         Path file = folder.resolve("places.csv");
-        PlaceImporter importer = new PlaceImporter(SampleData.DIRECTORY, TableReader.Limits.NONE);
+        PlaceImporter importer = new PlaceImporter(SampleData.DIRECTORY);
         DatasetService dataset = new DatasetService(new PlaceSearchEngine(), importer,
                 new LocalPlaceStore("", importer),
-                new DatasetProperties(100, 10, "", file.toString(), new DatasetProperties.Database("", "places", null)),
+                new DatasetProperties("", file.toString(), new DatasetProperties.Database("", "places", null)),
                 new SimpleMeterRegistry());
         DatasetLoader loader = new DatasetLoader(dataset, scheduler);
         DatasetHealthIndicator health = new DatasetHealthIndicator(dataset);

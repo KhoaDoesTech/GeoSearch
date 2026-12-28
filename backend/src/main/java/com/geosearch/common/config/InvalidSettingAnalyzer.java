@@ -9,7 +9,6 @@ class InvalidSettingAnalyzer extends AbstractFailureAnalyzer<InvalidSettingExcep
     @Override
     protected FailureAnalysis analyze(Throwable rootFailure, InvalidSettingException cause) {
         return new FailureAnalysis(cause.variable() + ": " + cause.getMessage(),
-                "Correct " + cause.variable() + " in .env or in the environment. The command \"check\" tests all settings.",
-                cause);
+                cause.advice() + " The command \"check\" tests all settings.", cause);
     }
 }

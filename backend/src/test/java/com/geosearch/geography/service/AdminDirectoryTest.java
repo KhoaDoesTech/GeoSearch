@@ -3,11 +3,13 @@ package com.geosearch.geography.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
+import com.geosearch.common.util.Synonyms;
 import com.geosearch.geography.model.Address;
 import com.geosearch.geography.model.AdminAreas;
 import com.geosearch.geography.model.Agreement;
 import com.geosearch.geography.model.Boundary;
 import com.geosearch.support.SampleData;
+import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
 import java.time.Duration;
 import java.util.List;
@@ -177,6 +179,34 @@ class AdminDirectoryTest {
             "45 Lê Lợi, Phường 4, TP.HCM;               45 Lê Lợi, Phường 4 | Thành phố Hồ Chí Minh |"})
     void aWardWithoutItsDistrictIsReadWhenTheProvinceHasOnlyOne(String text, String expected) {
         assertThat(describe(read(text)).strip()).isEqualTo(expected.strip());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Saigon", "SG", "Ho Chi Minh City"})
+    void otherNamesOfHoChiMinhCityAreRead(String city) {
+        assertThat(describe(read("12 Lê Lợi, Phường Bến Nghé, Quận 1, " + city)))
+                .isEqualTo(describe(read("12 Lê Lợi, Phường Bến Nghé, Quận 1, TP.HCM")));
+    }
+
+    @Test
+    void theSynonymsAlsoNameUnits() {
+        assertThat(describe(read("5 Lạch Tray, Quận Ngô Quyền, HP"))).doesNotContain("Hải Phòng");
+        try {
+            Synonyms.use(Synonyms.read("""
+                    q => quận
+                    hp => hải phòng
+                    nq => ngô quyền
+                    đđ => đống đa
+                    """.getBytes(StandardCharsets.UTF_8)));
+
+            assertThat(List.of("5 Lạch Tray, Quận Ngô Quyền, HP", "5 Lạch Tray, Q. NQ, HP",
+                    "5 Lạch Tray, Quận NQ, HP"))
+                    .allSatisfy(text -> assertThat(describe(read(text)))
+                            .isEqualTo(describe(read("5 Lạch Tray, Quận Ngô Quyền, Hải Phòng"))));
+            assertThat(describe(read("5 Láng Hạ, Q. ĐĐ, Hà Nội"))).contains("Quận Đống Đa");
+        } finally {
+            Synonyms.use(Synonyms.builtIn());
+        }
     }
 
     /** Ba Đình was a district, and is a ward in it now. */

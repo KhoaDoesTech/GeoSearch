@@ -6,7 +6,6 @@ import com.geosearch.common.io.JsonReader;
 import com.geosearch.common.io.Table;
 import com.geosearch.common.io.TableReader;
 import com.geosearch.common.io.TableReaders;
-import com.geosearch.common.util.FreeMemory;
 import com.geosearch.dataset.model.PlaceColumn;
 import com.geosearch.geography.model.Address;
 import com.geosearch.geography.service.AdminDirectory;
@@ -15,7 +14,7 @@ import com.geosearch.place.model.Payload;
 import com.geosearch.place.model.Place;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.io.IOException;
-import java.io.InputStream;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
@@ -40,14 +39,13 @@ public final class PlaceImporter {
     private static final int MAX_NAME_LENGTH = 500;
 
     private final AdminDirectory directory;
-    private final TableReader.Limits limits;
 
     /** @param row as a spreadsheet shows it, or the position of a record counted from 1 */
-    @Schema(name = "SkippedRow")
+    @Schema(name = "SkippedRow", description = "A row that could not be used")
     public record Skipped(
             @Schema(description = "Row as a spreadsheet shows it, or position of a JSON record from 1", example = "7")
             int row,
-            @Schema(example = "Name is empty") String reason) {
+            @Schema(description = "Why it was skipped", example = "Name is empty") String reason) {
     }
 
     public record Result(List<Place> places, List<Skipped> skipped) {
@@ -107,9 +105,8 @@ public final class PlaceImporter {
     private record Read(Place place, String reason) {
     }
 
-    public PlaceImporter(AdminDirectory directory, TableReader.Limits limits) {
+    public PlaceImporter(AdminDirectory directory) {
         this.directory = directory;
-        this.limits = limits;
     }
 
     /**
@@ -117,43 +114,21 @@ public final class PlaceImporter {
      *
      * @throws ApiException when the file cannot be used, with a message for the user
      */
-    public Result read(InputStream file) throws IOException {
-        return read(content(file));
-    }
-
-    public Result read(byte[] content) {
-        return read(TableReaders.forFile(content), content);
+    public Result read(Path file) throws IOException {
+        return read(TableReaders.forFile(file), file);
     }
 
     /** Reads a JSON array of objects, numbered from 1. */
-    public Result readJson(InputStream file) throws IOException {
-        return readJson(content(file));
-    }
-
-    public Result readJson(byte[] content) {
-        return read(new JsonReader(), content);
-    }
-
-    /**
-     * Reads the places that were saved, as a JSON array. The limits are those of one request, and the places saved can
-     * be many requests together.
-     */
-    public Result readSaved(byte[] content) {
-        return toPlaces(new JsonReader().read(content, TableReader.Limits.NONE), false);
+    public Result readJson(Path file) throws IOException {
+        return read(new JsonReader(), file);
     }
 
     public Result read(List<? extends Map<String, ?>> records) {
-        return toPlaces(Table.of(records, limits), false);
+        return toPlaces(Table.of(records), false);
     }
 
-    private Result read(TableReader reader, byte[] content) {
-        return toPlaces(reader.read(content, limits), reader.strictWidth());
-    }
-
-    /** Of a file on the disk, whose size is known before it is read. */
-    private static byte[] content(InputStream file) throws IOException {
-        FreeMemory.require(file.available());
-        return file.readAllBytes();
+    private Result read(TableReader reader, Path file) throws IOException {
+        return toPlaces(reader.read(file), reader.strictWidth());
     }
 
     /**
@@ -173,7 +148,8 @@ public final class PlaceImporter {
                     if (strictWidth
                             && row.cells().stream().skip(row.columns().size()).anyMatch(cell -> !cell.isEmpty())) {
                         return new Read(null,
-                                "The row has more values than there are columns, check for a comma without quotes");
+                                "The row has more values than there are columns. Put values that contain the "
+                                        + "separator into double quotes");
                     }
                     return toPlace(row, layouts.get(row.columns()));
                 })

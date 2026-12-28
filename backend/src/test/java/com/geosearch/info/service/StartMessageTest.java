@@ -3,9 +3,12 @@ package com.geosearch.info.service;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.geosearch.vietmap.config.VietmapProperties;
+import java.io.IOException;
+import java.nio.file.Path;
 import java.time.Duration;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.core.io.ByteArrayResource;
@@ -41,6 +44,25 @@ class StartMessageTest {
         new StartMessage(new MockEnvironment(), vietmap(""), PAGE, true, true).write();
 
         assertThat(output).isEmpty();
+    }
+
+    @Test
+    void tellsHowToStopItAndKeepsItsProcess(CapturedOutput output, @TempDir Path folder) throws IOException {
+        environment.setProperty("logging.file.name", folder.resolve("geosearch.log").toString());
+
+        message("", PAGE, true, true).write();
+
+        assertThat(output).contains("stop --port 8081");
+        assertThat(folder.resolve("geosearch-8081.pid")).hasContent(Long.toString(ProcessHandle.current().pid()));
+    }
+
+    @Test
+    void startsWithoutAFolderForTheProcess(CapturedOutput output, @TempDir Path folder) {
+        environment.setProperty("logging.file.name", folder.resolve("missing/geosearch.log").toString());
+
+        message("", PAGE, true, true).write();
+
+        assertThat(output).contains("Web page: ").doesNotContain("stop --port");
     }
 
     private StartMessage message(String key, Resource page, boolean pageEnabled, boolean apiDocs) {

@@ -1,7 +1,7 @@
 package com.geosearch.cli.client;
 
 import com.geosearch.cli.support.CommandFailedException;
-import com.geosearch.cli.support.Program;
+import com.geosearch.common.config.Program;
 import com.geosearch.dataset.dto.DatasetChangeResponse;
 import com.geosearch.dataset.dto.DatasetStatusResponse;
 import com.geosearch.info.dto.InfoResponse;
@@ -38,14 +38,14 @@ public final class GeoSearchClient {
     private static final String API = "/api/v1";
     private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(10);
     private static final Duration READ_TIMEOUT = Duration.ofSeconds(60);
-    /** A change waits for those before it, and a large file with a slow database takes minutes. */
-    private static final Duration CHANGE_TIMEOUT = Duration.ofMinutes(30);
+    /** A change waits for those before it, and a large file on a slow network takes long. */
+    private static final Duration CHANGE_TIMEOUT = Duration.ofHours(2);
     static final int TOO_LARGE = 413;
     private static final int TOO_MANY_REQUESTS = 429;
     private static final int MAX_TRIES = 5;
     private static final long LONGEST_WAIT_SECONDS = 60;
-    static final String TOO_LARGE_ADVICE = "Raise GEOSEARCH_MAX_UPLOAD_SIZE of the server, or put the file into its "
-            + "import folder and run: " + Program.call("sync");
+    static final String TOO_LARGE_ADVICE = "The limit is the memory of the server. Give it more, or send only the "
+            + "columns that are needed";
     /** What the user can do, where the server speaks to programs. By the code of the error. */
     private static final Map<String, String> ADVICE = Map.of(
             "DELETIONS_NOT_CONFIRMED", "To delete them, add --delete-missing. To keep them, leave out --replace.",
@@ -197,8 +197,9 @@ public final class GeoSearchClient {
         } catch (SSLException e) {
             throw new CommandFailedException("No secure connection to " + url + ": " + e.getMessage());
         } catch (IOException e) {
-            throw new CommandFailedException("The connection to " + url + " broke. Is this the address of GeoSearch, "
-                    + "and does it start with the right one of http:// and https://?");
+            throw new CommandFailedException("The connection to " + url + " broke. If the server was stopped, start it "
+                    + "and run the command again. Otherwise check the address, also whether it starts with the right one "
+                    + "of http:// and https://");
         } catch (InterruptedException e) {
             throw interrupted();
         }

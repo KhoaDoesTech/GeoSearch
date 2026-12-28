@@ -11,15 +11,16 @@ Use a test server, not production. Turn the request limits off, because all requ
 of the project:
 
 ```bash
-docker build -t geosearch .
+docker build -t geosearch-test .
 docker run -d --name geosearch-test -p 18080:8080 \
   -e GEOSEARCH_API_REQUESTS_PER_MINUTE=0 -e GEOSEARCH_API_CHANGES_PER_MINUTE=0 \
-  -v "$PWD/backend/import/samples/places-10000.csv:/app/import/places.csv:ro" geosearch
+  -v "$PWD/backend/import/samples/places-10000.csv:/app/import/places.csv:ro" geosearch-test
 ```
 
 ```bash
 k6 run -e BASE_URL=http://localhost:18080 -e PROFILE=load load-tests/search.js
 k6 run -e BASE_URL=http://localhost:18080 -e ALLOW_WRITES=true load-tests/update.js
+docker rm -f geosearch-test     # afterwards
 ```
 
 | `search.js` with | What it does                                                            | Passes when                                         |
@@ -43,4 +44,4 @@ thousands of searches: point `GEOSEARCH_VIETMAP_BASE_URL` of the test server to 
 
 ## Results
 
-Chapter 10 of the [documentation](../docs/GeoSearch-Documentation.pdf) has the measured numbers.
+The chapter Test results of the [documentation](../docs/GeoSearch-Documentation.pdf) has the measured numbers.

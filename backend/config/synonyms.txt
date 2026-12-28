@@ -1,0 +1,76 @@
+# Short forms and synonyms, with which your places are found.
+# Change this file as you like, then restart GeoSearch. It is a synonyms file of Apache Solr and Lucene, in UTF-8.
+#
+# The left side is read as the right side:
+#   nthm => nhà thuốc hoa mai
+# Several spellings can stand on the left side:
+#   cafe, coffee, coffe => cà phê
+# Without an arrow, all of them are the same:
+#   hmp, hoa mai pharma, dược hoa mai
+# A search for the left side finds each of the right side:
+#   sài gòn => sài gòn, hồ chí minh
+#
+# Upper case and accents do not matter. "q => quận" also covers q5, Q.5 and q 05, in every district.
+# VietMap gets the text as it was typed and has short forms of its own.
+# A comment starts with # and needs a line of its own. Inside a name write \, and \# for , and #.
+
+# Districts, wards and cities
+q => quận
+p => phường
+tp => thành phố
+tx => thị xã
+hcm => hồ chí minh
+tphcm, hcmc => thành phố hồ chí minh
+hn => hà nội
+sài gòn, saigon, sg => sài gòn, thành phố hồ chí minh
+vn, vietnam => việt nam
+# A bank, not a city
+tp bank => tp bank
+
+# Health
+bv => bệnh viện
+bvdk => bệnh viện đa khoa
+pkdk => phòng khám đa khoa
+tyt => trạm y tế
+ttyt => trung tâm y tế
+
+# Education
+mn => mầm non
+thcs => trung học cơ sở
+thpt, ptth => trung học phổ thông
+dh => đại học
+dhyd => đại học y dược
+ktx => ký túc xá
+
+# Companies and offices
+cty => công ty
+ctcp => công ty cổ phần
+dntn => doanh nghiệp tư nhân
+htx => hợp tác xã
+tmcp => thương mại cổ phần
+tm => thương mại
+dv => dịch vụ
+tmdv => thương mại dịch vụ
+sx => sản xuất
+xnk => xuất nhập khẩu
+pgd => phòng giao dịch
+vpcc => văn phòng công chứng
+ubnd => uỷ ban nhân dân
+tw => trung ương
+
+# Other places
+ks => khách sạn
+bx => bến xe
+cv => công viên
+gx => giáo xứ
+nvh => nhà văn hóa
+tttm => trung tâm thương mại
+kcn => khu công nghiệp
+kdc => khu dân cư
+kdt => khu đô thị
+chxd => cửa hàng xăng dầu
+vlxd => vật liệu xây dựng
+cafe, coffee, coffe => cà phê
+
+# Your own, for example the short name of a brand or the old name of a shop. When a line above has the same words, change
+# that line instead

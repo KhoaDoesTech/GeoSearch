@@ -7,30 +7,49 @@ refuse() {
     exit 1
 }
 
+# A line of .env with a secret, up to its value.
+SECRET='^[[:space:]]*[A-Z_]*(KEY|PASSWORD|SECRET|TOKEN|DATABASE_URL)[[:space:]]*=[[:space:]]*'
+
 branch="$(git symbolic-ref --quiet --short HEAD || true)"
 case "$branch" in
     main | dev) refuse "$branch only changes through pull requests. Start a branch: git switch -c feature/<name>" ;;
 esac
 
 while IFS= read -r -d '' file; do
+    case "/$file" in
+        */secrets/*) refuse "$file can hold secrets." ;;
+    esac
     case "${file##*/}" in
-        .env.example) ;;
-        .env | .env.* | *.pem | *.p12 | *.jks | *.key | id_rsa* | id_ed25519*) refuse "$file can hold secrets." ;;
+        .env.example)
+            ! grep -qE "$SECRET"'[^[:space:]#]' <<<"$(git show ":$file")" \
+                || refuse "$file is the template. Settings belong into .env beside it."
+            ;;
+        .env* | *" of .env"* | *.env | env | env.txt | *.pem | *.p12 | *.jks | *.key | id_rsa* | id_ed25519*) refuse "$file can hold secrets." ;;
     esac
     size="$(git cat-file -s ":$file" 2>/dev/null || echo 0)"
     [ "$size" -le 5242880 ] || refuse "$file is larger than 5 MB."
 done < <(git diff --cached --name-only --diff-filter=ACMR -z)
 
 # The secrets of this machine, wherever they were pasted.
+as_utf8() {
+    case "$(head -c 2 "$1" | od -An -tx1 | tr -d ' \n')" in
+        fffe | feff) iconv -f UTF-16 -t UTF-8 "$1" ;;
+        *) LC_ALL=C sed $'1s/^\xef\xbb\xbf//' "$1" ;;
+    esac
+}
 added="$(git diff --cached --no-color --unified=0 --text | tr -d '\r\000' | grep -a '^+' || true)"
-for settings in .env backend/.env frontend/.env.local; do
+for settings in .env backend/.env docker/.env frontend/.env.local; do
     [ -f "$settings" ] || continue
     while IFS='=' read -r name value; do
-        value="${value%$'\r'}"
-        value="${value#[\"\']}"
-        value="${value%[\"\']}"
+        # As the server reads it: without blanks and quotes, and without a comment behind it.
+        read -r value <<<"${value%$'\r'}" || true
+        if [[ "$value" =~ ^\'([^\']*)\' || "$value" =~ ^\"([^\"]*)\" ]]; then
+            value="${BASH_REMATCH[1]}"
+        elif [[ "$value" =~ ^(.*[^[:space:]])[[:space:]]+# ]]; then
+            value="${BASH_REMATCH[1]}"
+        fi
         if [ "${#value}" -ge 8 ] && grep -aqF -- "$value" <<<"$added"; then
             refuse "the value of $name in $settings is in the staged changes."
         fi
-    done < <(grep -E '^[[:space:]]*[A-Z_]*(KEY|PASSWORD|SECRET|TOKEN|DATABASE_URL)=' "$settings" || true)
+    done < <(as_utf8 "$settings" | grep -aE "$SECRET" || true)
 done

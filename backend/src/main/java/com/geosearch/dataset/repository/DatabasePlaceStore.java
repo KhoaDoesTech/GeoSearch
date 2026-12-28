@@ -60,19 +60,17 @@ public class DatabasePlaceStore implements PlaceStore {
     private final DatabaseUrl url;
     private final String table;
     private final Duration timeout;
-    private final int maxRows;
     private final PlaceImporter importer;
     /** The table as it was at the last connection, null before that. */
     private volatile PlaceTable lastTable;
 
-    public DatabasePlaceStore(DatasetProperties.Database config, int maxRows, PlaceImporter importer) {
+    public DatabasePlaceStore(DatasetProperties.Database config, PlaceImporter importer) {
         this.url = DatabaseUrl.parse(config.url().strip());
         this.table = config.table().strip();
         if (!TABLE_NAME.matcher(table).matches()) {
             throw new InvalidSettingException("GEOSEARCH_DATASET_DATABASE_TABLE", "This is not a table name: " + table);
         }
         this.timeout = config.timeout();
-        this.maxRows = maxRows;
         this.importer = importer;
     }
 
@@ -111,7 +109,6 @@ public class DatabasePlaceStore implements PlaceStore {
             PlaceTable columns = describe(connection);
             Map<String, List<Map<String, Object>>> rows = columns.rowsById(places);
             write(connection, columns, rows);
-            requireReadable(connection);
             PlaceImporter.Result stored = places(select(connection, columns, rows.keySet()));
             connection.commit();
             return stored;
@@ -192,18 +189,6 @@ public class DatabasePlaceStore implements PlaceStore {
         }
     }
 
-    /** Before the change is made: a table with more rows than are read could never be loaded again. */
-    private void requireReadable(Connection connection) throws SQLException {
-        try (Statement statement = statement(connection.createStatement());
-                ResultSet count = statement.executeQuery("SELECT COUNT(*) FROM " + table)) {
-            count.next();
-            if (count.getLong(1) > maxRows) {
-                throw new ApiException(ErrorCode.INVALID_DATA, "The table " + table + " would have more than "
-                        + maxRows + " rows");
-            }
-        }
-    }
-
     private PlaceImporter.Result places(List<Map<String, Object>> records) {
         return records.isEmpty() ? new PlaceImporter.Result(List.of(), List.of()) : importer.read(records);
     }
@@ -211,8 +196,6 @@ public class DatabasePlaceStore implements PlaceStore {
     private List<Map<String, Object>> readAll(Connection connection) throws SQLException {
         try (Statement statement = statement(connection.createStatement())) {
             statement.setFetchSize(CHUNK);
-            // One more than allowed tells that there are too many, without reading them all.
-            statement.setMaxRows(maxRows + 1);
             try (ResultSet results = statement.executeQuery("SELECT * FROM " + table)) {
                 return records(results);
             }
@@ -477,7 +460,9 @@ public class DatabasePlaceStore implements PlaceStore {
         String reason = switch (state.length() < 2 ? "" : state.substring(0, 2).toUpperCase(Locale.ROOT)) {
             case "08" -> "The database cannot be reached";
             case "28" -> "The database rejects the user or the password";
-            case "57" -> "The database did not answer in time";
+            case "57" -> state.equals("57014")
+                    ? "The database did not answer in time"
+                    : "The database is starting or was stopped";
             default -> state.equals("42P01") || state.equals("42S02")
                     ? "The database has no table " + table
                     : "The database cannot be " + (write ? "changed" : "read");

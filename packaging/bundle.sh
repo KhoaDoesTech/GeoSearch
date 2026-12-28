@@ -36,7 +36,7 @@ cp backend/target/geosearch.jar "$bundle/"
 cp -R frontend/dist "$work/page/BOOT-INF/classes/static"
 "${jdk}jar" --update --file "$bundle/geosearch.jar" -C "$work/page" BOOT-INF
 
-cp -R packaging/nginx backend/.env.example LICENSE NOTICE packaging/README.txt "$bundle/"
+cp -R packaging/nginx backend/config backend/.env.example LICENSE NOTICE packaging/README.txt "$bundle/"
 # By name: the import folder of a developer can hold data that must not be published.
 mkdir "$bundle/import"
 cp -R backend/import/.gitkeep backend/import/samples "$bundle/import/"
@@ -69,11 +69,13 @@ write_openapi() {
 case "$platform" in
     windows-*)
         cp geosearch.cmd "$bundle/"
+        cp -R packaging/service/windows "$bundle/service"
         "${jdk}jar" --create --no-manifest --file "dist/$name.zip" -C dist "$name"
         ;;
     *)
         cp geosearch.sh "$bundle/"
-        chmod +x "$bundle/geosearch.sh"
+        cp -R packaging/service/unix "$bundle/service"
+        chmod +x "$bundle/geosearch.sh" "$bundle/service/"*.sh
         # Without the extra files that the tar of macOS adds for its own attributes.
         COPYFILE_DISABLE=1 tar -czf "dist/$name.tar.gz" -C dist "$name"
         ;;

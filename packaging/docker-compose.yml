@@ -1,7 +1,9 @@
 # GeoSearch from the published image, no source code needed: docker compose up -d
 # Then open http://localhost:8080. Put your .xlsx, .csv and .json files into the folder "import" next to this file.
-# Settings go into a file .env next to it, for example VIETMAP_API_KEY=... and GEOSEARCH_ADMIN_KEY=... The file
-# .env.example of the download lists all of them.
+# To change the short forms and synonyms of the search, put the synonyms.txt of the release into the folder "config".
+# Settings go into a file .env next to it, for example VIETMAP_API_KEY=... and GEOSEARCH_ADMIN_KEY=... All of them are in
+# https://github.com/KhoaDoesTech/GeoSearch/blob/main/backend/.env.example
+# GEOSEARCH_VERSION=... chooses the version of the image.
 name: geosearch
 
 services:
@@ -24,6 +26,7 @@ services:
     volumes:
       - app-data:/app/data
       - ./import:/app/import:ro
+      - ./config:/app/config:ro
     # So that host.docker.internal also reaches a database on this machine on Linux.
     extra_hosts:
       - "host.docker.internal:host-gateway"

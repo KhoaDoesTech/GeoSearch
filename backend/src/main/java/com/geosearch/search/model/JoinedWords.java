@@ -19,7 +19,7 @@ public record JoinedWords(List<String> query, int position, int count, boolean s
 
     /** All that can be one word, the longest first. As they were typed: "moon coffee" is MoonCoffee. */
     static List<JoinedWords> of(List<AccentedWord> typed) {
-        List<List<String>> words = TextNormalizer.searchWordsOfEach(typed.stream().map(AccentedWord::plain).toList());
+        List<List<String>> words = TextNormalizer.queryWordsOfEach(typed.stream().map(AccentedWord::plain).toList());
         List<JoinedWords> found = new ArrayList<>();
         for (int count = Math.min(PlaceText.MAX_JOINED_WORDS, typed.size()); count > 0; count--) {
             for (int first = 0; first + count <= typed.size(); first++) {
@@ -27,7 +27,7 @@ public record JoinedWords(List<String> query, int position, int count, boolean s
                 String joined = together.stream().map(AccentedWord::plain).collect(Collectors.joining());
                 boolean possible = count > 1
                         ? canBeOne(together, joined)
-                        : first == typed.size() - 1 && !words.get(first).equals(List.of(joined))
+                        : first == typed.size() - 1 && !words.get(first).isEmpty() && !words.get(first).equals(List.of(joined))
                                 && !TextNormalizer.isGluedUnit(joined);
                 if (possible) {
                     List<String> query = flat(words.subList(0, first));

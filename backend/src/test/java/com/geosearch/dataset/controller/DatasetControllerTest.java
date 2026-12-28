@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.geosearch.support.AdminKeyHeader;
 import com.geosearch.support.SampleData;
+import jakarta.servlet.MultipartConfigElement;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.URI;
@@ -29,6 +30,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.test.context.bean.override.convention.TestBean;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpMethod;
@@ -39,11 +41,19 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-@SpringBootTest(properties = {"GEOSEARCH_MAX_UPLOAD_SIZE=20MB", "geosearch.api.changes-per-minute=0"},
+@SpringBootTest(properties = "geosearch.api.changes-per-minute=0",
         webEnvironment = WebEnvironment.RANDOM_PORT)
 @AutoConfigureMockMvc
 @Import(AdminKeyHeader.class)
 class DatasetControllerTest {
+
+    private static final long MAX_UPLOAD = 20 << 20;
+    @TestBean
+    private MultipartConfigElement uploads;
+
+    private static MultipartConfigElement uploads() {
+        return new MultipartConfigElement(System.getProperty("java.io.tmpdir"), MAX_UPLOAD, MAX_UPLOAD, 0);
+    }
 
     private static final String MISSING_COLUMNS = "The columns Id, Name and Point are required (Lat and Lng can be "
             + "used instead of Point). The columns found are: ";
@@ -102,8 +112,7 @@ class DatasetControllerTest {
         mvc.perform(get("/api/v1/dataset")).andExpect(jsonPath("$.places").value(108));
         search("cho phuong").andExpect(jsonPath("$.results[0].name").value("Nhà Thuốc Hoa Mai Chợ Phượng Vĩ"))
                 .andExpect(jsonPath("$.results[0].source").value("dataset"))
-                .andExpect(jsonPath("$.results[0].id").value("HM-001"))
-                .andExpect(jsonPath("$.results[0].ref_id").isEmpty());
+                .andExpect(jsonPath("$.results[0].ref_id").value("HM-001"));
     }
 
     @Test
@@ -121,8 +130,8 @@ class DatasetControllerTest {
                 .andExpect(jsonPath("$.skipped_rows[0].row").value(3))
                 .andExpect(jsonPath("$.skipped_rows[0].reason", startsWith("Point is not")));
 
-        search("cho").andExpect(jsonPath("$.results", hasSize(1)))
-                .andExpect(jsonPath("$.results[0].payload.Phone").value("1900"));
+        search("cho").andExpect(jsonPath("$.results", hasSize(1)));
+        mvc.perform(get("/api/v1/dataset/places/a")).andExpect(jsonPath("$[0].Phone").value("1900"));
     }
 
     @Test
@@ -132,15 +141,16 @@ class DatasetControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.places").value(1));
         search("cho moi").andExpect(jsonPath("$.results[0].address").value("Số 1, phố Huế"))
-                .andExpect(jsonPath("$.results[0].display").value("Chợ Mới, Số 1, phố Huế"))
-                .andExpect(jsonPath("$.results[0].payload.Phone").value("1900"));
+                .andExpect(jsonPath("$.results[0].display").value("Chợ Mới, Số 1, phố Huế"));
+        mvc.perform(get("/api/v1/dataset/places/a")).andExpect(jsonPath("$[0].Phone").value("1900"));
 
         upload("""
                 [{"Id": "j", "Name": "Chợ Đêm", "Lat": 10.5, "Lng": 105.5, "Phone": 1900}]"""
                 .getBytes(StandardCharsets.UTF_8))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.places").value(1));
-        search("cho dem").andExpect(jsonPath("$.results[0].payload.Phone").value("1900"));
+        search("cho dem").andExpect(jsonPath("$.results[0].ref_id").value("j"));
+        mvc.perform(get("/api/v1/dataset/places/j")).andExpect(jsonPath("$[0].Phone").value("1900"));
     }
 
     @Test
@@ -220,7 +230,7 @@ class DatasetControllerTest {
         mvc.perform(get("/api/v1/dataset"))
                 .andExpect(jsonPath("$.places").value(1))
                 .andExpect(jsonPath("$.updated_at").isString())
-                .andExpect(jsonPath("$.max_file_size").value(20 * 1024 * 1024));
+                .andExpect(jsonPath("$.max_file_size").value(MAX_UPLOAD));
         search("cho moi").andExpect(jsonPath("$.results", hasSize(0)));
     }
 
@@ -269,7 +279,7 @@ class DatasetControllerTest {
             "{}                                           | 400 | JSON must be an array of objects, in UTF-8",
             "[1, 2]                                       | 400 | JSON must be an array of objects, in UTF-8",
             "[null]                                       | 400 | JSON must be an array of objects, in UTF-8",
-            "not json                                     | 400 | JSON must be an array of objects, in UTF-8",
+            "[{\"Id\": 1},]                                 | 400 | The JSON is not valid at line 1, column 12. It must be an array of objects, in UTF-8",
             "[{\"Id\": \"a\", \"Name\": \"A\", \"Point\": [1]}] | 422 | The value of Point must be text, a number or a boolean",
             "[]                                           | 422 | The columns Id, Name and Point are required (Lat and Lng can be used instead of Point). The columns found are: none",
     })
@@ -305,7 +315,7 @@ class DatasetControllerTest {
     @CsvSource({
             "multipart/form-data, 100, 400, The request is not valid multipart/form-data",
             "multipart/form-data; boundary=x, 100, 400, The request is not valid multipart/form-data",
-            "multipart/form-data; boundary=x, 22000000, 413, Maximum upload size exceeded",
+            "multipart/form-data; boundary=x, 110000000, 413, Maximum upload size exceeded",
     })
     void explainsAnUnreadableUpload(String contentType, int size, int status, String detail) throws Exception {
         String start = "--x\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.xlsx\"\r\n\r\n";

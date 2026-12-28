@@ -106,10 +106,12 @@ jobs:
         with:
           persist-credentials: false
       - name: Start, load the basic sample and search it
+        working-directory: docker
         run: |
           docker compose up -d --build --wait --wait-timeout 180
           docker compose exec -T app geosearch import import/samples/places-basic.xlsx
           curl -fsS "http://localhost:8080/api/v1/autocomplete?text=nha%20thuoc" | grep -q '"source":"dataset"'
           curl -fsS http://localhost:8080/ | grep -q '<div id="root">'
       - if: failure()
+        working-directory: docker
         run: docker compose logs

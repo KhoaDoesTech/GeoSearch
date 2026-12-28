@@ -7,18 +7,25 @@ Bug reports, ideas and pull requests are welcome. For a larger change, open an i
 JDK 21 and Node.js 22.12 or newer.
 
 ```bash
-git clone https://github.com/KhoaDoesTech/GeoSearch.git && cd GeoSearch
+git clone https://github.com/KhoaDoesTech/GeoSearch.git
+cd GeoSearch
 git switch dev
 git config core.hooksPath .githooks      # once per clone: stops commits and pushes that would be refused later
 ./start.sh                               # Windows: powershell -ExecutionPolicy Bypass -File start.ps1
 ```
 
-The page is then on <http://localhost:5173> and the API on <http://localhost:8080>. No settings are needed, and
+The page and the API are then on <http://localhost:8080>. No settings are needed, and
 [`backend/.env.example`](backend/.env.example) lists the ones there are. The server starts without places: load
 `backend/import/samples/places-basic.xlsx` on the page.
 
-`./start.sh --database`, on Windows `start.ps1 -Database`, also starts a PostgreSQL with sample places. This needs Docker.
-`./start.sh --backend-only` and `start.ps1 -BackendOnly` start the server without the page and need no Node.js.
+The start script can also run the server without the page, or with a PostgreSQL that has sample places. See
+[its options](docs/src/installation-guide.md#start-script).
+
+While you change the page, run `npm run dev` in [`frontend`](frontend/README.md) beside the server. It shows every change at
+once on <http://localhost:5173>.
+
+To run `GeoSearchApplication` in an IDE, set its working directory to `backend`: `.env`, `import`, `config` and `data` are
+read from there.
 
 ## Branches
 
@@ -37,7 +44,7 @@ Nobody commits or pushes to `main` and `dev` directly. The hooks in `.githooks/`
 1. `git switch dev && git pull`, then `git switch -c feature/<short-name>`.
 2. Make small commits with messages in the form of [Conventional Commits](https://www.conventionalcommits.org):
    `type(scope): what changes`, with the types feat, fix, perf, refactor, docs, test, build, ci and chore.
-3. Run the checks:
+3. Run the checks, on Windows in Git Bash:
 
    ```bash
    (cd backend && ./mvnw verify)                    # tests of the server
@@ -47,7 +54,8 @@ Nobody commits or pushes to `main` and `dev` directly. The hooks in `.githooks/`
 
 4. When users notice the change, add a line under `## Unreleased` at the top of `CHANGELOG.md`. Add this heading when it is
    missing.
-5. Push the branch and open a pull request against `dev`. It is merged when all checks pass.
+5. Push the branch and open a pull request against `dev`. If you may not push to this repository, push to a
+   [fork](https://github.com/KhoaDoesTech/GeoSearch/fork) of yours. It is merged when all checks pass.
 
 ## Rules for the code
 
@@ -55,26 +63,26 @@ Nobody commits or pushes to `main` and `dev` directly. The hooks in `.githooks/`
 - Code, comments and documents are in English, the visible text of the page in Vietnamese.
 - Comments say why, not what. Prefer a clear name.
 - New behaviour comes with a test. Tests never call VietMap: use `VietmapStub`.
-- A new setting needs a default that works without it, a line in `backend/.env.example` and its explanation in
-  `docs/src/configuration-reference.md`.
+- A new setting needs a default that works without it, a line in `backend/.env.example`, or in `docker/.env.example` when
+  only Docker uses it, and its explanation in `docs/src/configuration-reference.md`.
 - For changes of the search, run the [load tests](load-tests/README.md) before and after.
 - Never commit keys, `.env` files or real customer data. The places in samples and documents are made up. Tests can also
   name well-known public ones.
 - The administrative units in `backend/src/main/resources/vietnam-admin/` are an unmodified copy of
   [their source](https://github.com/vietmap-company/vietnam_administrative_address), with its `LICENSE`. To update them,
-  copy the new files over.
+  copy the new files over, then change `frontend/src/features/search/provinces.ts` until its test passes.
 
-Chapter 9 of the [documentation](docs/GeoSearch-Documentation.pdf) explains how searching and ranking work and where the code is.
-Contributions are licensed under the [Apache License 2.0](LICENSE).
+The chapter Architecture of the [documentation](docs/GeoSearch-Documentation.pdf) explains how searching and ranking work
+and where the code is. Contributions are licensed under the [Apache License 2.0](LICENSE).
 
 ## Release
 
 Only maintainers release, and only on purpose: the hook refuses a version tag without `RELEASE`, and the workflow waits
 for the approval of the environment `release` when reviewers are set there.
 
-1. In a branch from `dev`, move the entries of `CHANGELOG.md` from "Unreleased" to the new version, set it as `revision`
-   in `backend/pom.xml`, set the date in `docs/src/document.yml` and build the PDF. Merge it into `dev`, then `dev`
-   into `main`.
+1. In a branch from `dev`, move the entries of `CHANGELOG.md` from "Unreleased" to the new version, and set it as
+   `revision` in `backend/pom.xml` and as `version` in `frontend/package.json`, with `npm install` for its lock file. Set
+   the date in `docs/src/document.yml` and build the PDF. Merge the branch into `dev`, then `dev` into `main`.
 2. Tag that commit of `main`:
 
    ```bash

@@ -1,6 +1,7 @@
-import { CHANGE_TIMEOUT_MS, isDamaged, type DatasetMode } from '../../shared/api/dataset'
+import { isDamaged, type DatasetMode } from '../../shared/api/dataset'
 import { hasCode, problemOf, type Problem } from '../../shared/api/errors'
 import type { DatasetChange, DatasetStatus } from '../../shared/api/types'
+import type { SentFile } from '../../shared/api/upload'
 import { formatFileSize, formatNumber } from '../../shared/lib/format'
 
 export const MODES: { mode: DatasetMode; label: string; description: string }[] = [
@@ -16,8 +17,8 @@ export const MODES: { mode: DatasetMode; label: string; description: string }[] 
   },
 ]
 
-const tooLarge = (file: File, maxBytes: number) =>
-  `${file.name} lớn hơn ${formatFileSize(maxBytes)}, là mức tối đa máy chủ nhận.`
+const tooLarge = (file: SentFile, maxBytes: number) =>
+  `${file.name} lớn hơn bộ nhớ của máy chủ${Number.isFinite(maxBytes) ? ` (${formatFileSize(maxBytes)})` : ''}.`
 
 /** A reason not to send a file at all, or null. */
 export function rejection(file: File, maxBytes: number): string | null {
@@ -46,25 +47,39 @@ function explainData(reason: string): string | null {
   return quote && `Dòng ${quote[1]} có dấu ngoặc kép chưa đúng. Ô chứa dấu " cần đặt trong ngoặc kép và viết "" thay cho ".`
 }
 
+const OTHER_SERVER =
+  'Một GeoSearch khác đang dùng chung thư mục dữ liệu, nên chưa thay đổi gì. Hãy tắt bản kia rồi khởi động lại máy chủ này.'
+
 /** Why a file could not be loaded. A size names the limit, in the words of the check before sending. */
-export function describeUploadFailure(cause: unknown, file: File, maxBytes: number): Problem {
+export function describeUploadFailure(cause: unknown, file: SentFile, maxBytes: number): Problem {
   const { message, detail } = problemOf(cause)
   if (hasCode(cause, 'PAYLOAD_TOO_LARGE')) return { message: tooLarge(file, maxBytes), detail }
   if (hasCode(cause, 'TIMEOUT')) {
-    const minutes = CHANGE_TIMEOUT_MS / 60_000
     return {
-      message: `Máy chủ chưa trả lời sau ${minutes} phút. Dữ liệu có thể đã được nạp, hãy xem lại số địa điểm trước khi thử lại.`,
+      message: `Máy chủ chưa trả lời. Dữ liệu có thể đã được nạp, hãy xem lại số địa điểm trước khi thử lại.`,
     }
   }
   if (hasCode(cause, 'INVALID_REQUEST')) {
     return { message: `Chưa nạp được ${file.name}. Nội dung file không đúng cú pháp.`, detail }
   }
+  if (hasCode(cause, 'SOURCE_UNAVAILABLE') && /second GeoSearch/.test(detail ?? '')) return { message: OTHER_SERVER, detail }
   const reason = hasCode(cause, 'INVALID_DATA', 'INVALID_FILE') && detail ? explainData(detail) : null
   return { message: `Chưa nạp được ${file.name}. ${reason ?? message}`, detail }
 }
 
+/** Why a file was not loaded that was sent by a page which is closed now. Only that page had the file. */
+export function describeResumedFailure(cause: unknown, file: SentFile): Problem {
+  if (hasCode(cause, 'NETWORK_ERROR')) {
+    return { message: `Việc nạp ${file.name} bị ngắt giữa chừng. Hãy nạp lại file, địa điểm đã có sẽ không bị trùng.` }
+  }
+  const problem = describeUploadFailure(cause, file, Infinity)
+  if (!hasCode(cause, 'UNAUTHORIZED', 'DELETIONS_NOT_CONFIRMED')) return problem
+  return { message: `${problem.message} Hãy chọn lại file để tiếp tục.` }
+}
+
 export function describeSaveFailure(cause: unknown): Problem {
   const { message, detail } = problemOf(cause)
+  if (hasCode(cause, 'SOURCE_UNAVAILABLE') && /second GeoSearch/.test(detail ?? '')) return { message: OTHER_SERVER, detail }
   if (!hasCode(cause, 'INVALID_DATA') || !detail) return { message, detail }
   return { message: `Chưa lưu được địa điểm này. ${explainPlace(detail)}`.trim(), detail }
 }
@@ -105,7 +120,7 @@ const SKIP_REASONS: [reason: RegExp, text: string][] = [
   [/Name is longer than/, 'Tên (Name) dài quá 500 ký tự.'],
   [/Lat must be a number/, 'Vĩ độ (Lat) hoặc kinh độ (Lng) không phải là số hợp lệ.'],
   [/Point is not "lat,lng"/, 'Toạ độ (Point) chưa đúng dạng vĩ độ,kinh độ. Ví dụ 10.7731,106.7031.'],
-  [/more values than there are columns/, 'Dòng có nhiều ô hơn số cột. Chữ có dấu phẩy cần đặt trong ngoặc kép.'],
+  [/more values than there are columns/, 'Dòng có nhiều ô hơn số cột. Ô có dấu phẩy hoặc chấm phẩy cần đặt trong ngoặc kép.'],
 ]
 
 /** A reason in plain words, or as the server said it when it is a new one. */

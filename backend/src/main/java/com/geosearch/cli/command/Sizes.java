@@ -11,8 +11,11 @@ final class Sizes {
     }
 
     static String text(long bytes) {
-        return bytes < KB * KB
-                ? String.format(Locale.ROOT, "%.0f KB", Math.ceil(bytes / KB))
-                : String.format(Locale.ROOT, "%.1f MB", bytes / KB / KB).replace(".0 ", " ");
+        if (bytes < KB * KB) {
+            return String.format(Locale.ROOT, "%.0f KB", Math.ceil(bytes / KB));
+        }
+        double size = bytes / KB / KB;
+        return String.format(Locale.ROOT, size < KB ? "%.1f MB" : "%.1f GB", size < KB ? size : size / KB)
+                .replace(".0 ", " ");
     }
 }

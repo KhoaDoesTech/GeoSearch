@@ -23,9 +23,8 @@ const IS_WINDOWS = navigator.userAgent.includes('Windows')
 const RESULT_FIELDS = [
   ['display', 'Tên và địa chỉ, để hiện cho người dùng'],
   ['source', 'dataset là dữ liệu riêng, vietmap là VietMap'],
-  ['id, ref_id', 'Mã trong dữ liệu của bạn, mã của VietMap'],
+  ['ref_id', 'Mã trong dữ liệu của bạn, hoặc mã của VietMap'],
   ['point', 'Vĩ độ,kinh độ. VietMap không gửi kèm kết quả tìm'],
-  ['payload', 'Mọi cột trong file của bạn, đúng như trong file'],
 ]
 
 interface Props {

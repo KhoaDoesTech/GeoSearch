@@ -2,12 +2,13 @@
 title: Documentation
 subtitle: Hybrid autocomplete over your own places and VietMap, in one ranked list
 file: GeoSearch-Documentation.pdf
-date: 2026-12-25
+date: 2026-12-28
 audience: Users, administrators and developers
 chapters:
   - about
-  - user-guide
+  - installation-guide
   - data-guide
+  - user-guide
   - deployment-guide
   - configuration-reference
   - command-line-reference
